@@ -15,9 +15,9 @@
 //     away 100% of the bytes sent so far, not just the interrupted chunk.
 //
 // This module replaces that single PUT with Supabase Storage's resumable
-// (TUS) upload endpoint via tus-js-client: each file is split into chunks,
-// several chunks go out concurrently (fewer on a slow/metered link, more on
-// a good one — net.js's isSlowNetwork() decides), and an interrupted upload
+// (TUS) upload endpoint via tus-js-client: each file is split into chunks
+// sent one after another (Supabase's TUS server doesn't support parallel
+// chunk uploads — see CHUNK_SIZE below), and an interrupted upload
 // resumes from its last confirmed byte. The blob itself is staged into
 // IndexedDB first — the same durability move outbox.js makes for message
 // text — so resumePendingUploads() can finish the job after a full tab kill
@@ -25,7 +25,6 @@
 import * as tus from 'https://esm.sh/tus-js-client@4.2.2';
 import { sb } from './db.js';
 import { loadEnv } from './env.js';
-import { isSlowNetwork } from './net.js';
 
 const DB_NAME = 'wisp-uploads';
 const STORE = 'queue';
@@ -103,9 +102,9 @@ async function diskAll() {
 }
 
 /* Cross-file concurrency cap: N files in flight at once, each file itself
-   further split into parallel chunks by tus below. Uncapped would mean a
-   10-photo album opens dozens of simultaneous streams, which congests a weak
-   link rather than speeding it up. */
+   sent in chunks by tus below. Uncapped would mean a 10-photo album opens
+   ten simultaneous streams, which congests a weak link rather than speeding
+   it up. */
 const MAX_CONCURRENT_FILES = 3;
 let activeFiles = 0;
 const waiters = [];
@@ -120,12 +119,12 @@ function releaseSlot() {
   if (next) next();
 }
 
-/* 6MB matches Supabase's documented resumable-upload chunk size. What we do
-   adapt to the link is how many of those chunks go out at once: 1 at a time
-   on a slow/metered connection (net.js's isSlowNetwork() — Data Saver or
-   2G/3G effectiveType), several at once otherwise. */
+/* 6MB matches Supabase's documented resumable-upload chunk size. Chunks go
+   out one at a time: parallelUploads > 1 makes tus-js-client use the TUS
+   "concatenation" extension, which Supabase Storage doesn't implement (it
+   answers 501), so every upload would fail. Cross-file concurrency above
+   (MAX_CONCURRENT_FILES) keeps several files moving at once. */
 const CHUNK_SIZE = 6 * 1024 * 1024;
-const parallelism = () => isSlowNetwork() ? 1 : 4;
 
 let envPromise = null;
 const getEnv = () => envPromise || (envPromise = loadEnv());
@@ -145,7 +144,6 @@ function runTus({ bucket, path, blob, contentType, onProgress }) {
       endpoint: `${env.url}/storage/v1/upload/resumable`,
       retryDelays: [0, 1000, 3000, 5000, 10000, 20000],
       chunkSize: CHUNK_SIZE,
-      parallelUploads: parallelism(),
       removeFingerprintOnSuccess: true,
       headers: { authorization: `Bearer ${token}`, apikey: env.anonKey, 'x-upsert': 'true' },
       uploadDataDuringCreation: true,
