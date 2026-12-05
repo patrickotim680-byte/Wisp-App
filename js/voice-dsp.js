@@ -9,17 +9,16 @@
 // enhanced profiles add a chain of real DSP stages on top of that, built
 // from stock Web Audio nodes plus three small AudioWorkletProcessors (see
 // voice-worklet.js) for the pieces a built-in node can't do: adaptive
-// noise-floor tracking, split-band de-essing, and an automatic-gain limiter.
+// noise suppression, split-band de-essing, and a speech-gated gain limiter.
 //
 // Note on "AI": this ships as pure, real-time signal processing rather than
 // a trained neural model, since a genuine model's weights would have to be
 // fetched from somewhere, and this build has no network access to do that.
-// The spectral-gate stage uses the same adaptive-noise-floor technique that
-// sits underneath most non-ML "remove background noise" tools (Audacity's
-// Noise Reduction, early RNNoise-era de-noisers), tuned to run in real time
-// on modest hardware. voice-worklet.js is written as a single drop-in stage
-// so a WASM/ONNX model can be swapped in later behind the same interface
-// without touching this file's graph wiring.
+// The denoiser is a minimum-statistics noise tracker feeding a
+// decision-directed Wiener filter — the same family of technique that sits
+// underneath most non-ML "remove background noise" tools. voice-worklet.js
+// is written as a single drop-in stage so a WASM/ONNX model can be swapped in
+// later behind the same interface without touching this file's graph wiring.
 
 export const VOICE_PROFILES = [
   { id: 'clean', label: 'Clean Voice', icon: 'mic', blurb: 'Original mic quality' },
@@ -40,38 +39,65 @@ export function setVoiceProfile(id) {
 
 export const DSP_SUPPORTED = typeof AudioWorkletNode !== 'undefined';
 
-let workletReady = null;
+// An AudioWorklet module belongs to ONE AudioContext: addModule() on context A
+// registers the processors in A's global scope only. Every recording builds a
+// fresh context, so the load has to happen per context. (It used to be cached
+// in a single module-level promise, which meant the cleaner worked for the
+// first recording of a page load and every later one silently fell back to
+// the raw microphone.) A failed load is also not remembered, so a transient
+// error doesn't disable the cleaner until the next reload.
+const workletLoads = new WeakMap();
 function ensureWorklet(ctx) {
-  if (!workletReady) workletReady = ctx.audioWorklet.addModule(new URL('./voice-worklet.js', import.meta.url));
-  return workletReady;
+  let p = workletLoads.get(ctx);
+  if (!p) {
+    p = ctx.audioWorklet.addModule(new URL('./voice-worklet.js', import.meta.url));
+    workletLoads.set(ctx, p);
+    p.catch(() => workletLoads.delete(ctx));
+  }
+  return p;
 }
 
 /* Builds the processing graph for one recording.
-   Returns { processedStream, context, cleanup() }.
+   Returns { processedStream, context, cleanup(), ok }.
    `context` is the AudioContext the graph runs on (null for Clean Voice,
    which builds no graph at all) — the recorder reuses it for the live
    waveform/noise meter instead of opening a second one. `cleanup()` tears
    every node down and must be called exactly once, when the recording (and
-   any metering off of it) is completely done. */
+   any metering off of it) is completely done. `ok` is false only when an
+   enhanced profile was requested but the graph could not be built and the
+   raw microphone is being returned instead. */
 export async function buildVoiceGraph(micStream, profileId) {
   if (profileId === 'clean' || !DSP_SUPPORTED) {
-    return { processedStream: micStream, context: null, cleanup() {} };
+    return { processedStream: micStream, context: null, cleanup() {}, ok: profileId === 'clean' };
   }
 
-  const ctx = new AudioContext();
+  // 'playback' = larger render buffer: this graph is recorded, not monitored,
+  // so trading a few ms of latency for no underruns on a weak phone is right.
+  let ctx;
+  try { ctx = new AudioContext({ latencyHint: 'playback' }); } catch { ctx = new AudioContext(); }
   try {
+    // A context created outside a user gesture (the mic permission prompt can
+    // eat the gesture) starts suspended and would record pure silence.
+    if (ctx.state === 'suspended') await ctx.resume();
     await ensureWorklet(ctx);
+
+    // The browser's own auto-gain pumps the level up in every pause, which
+    // makes the noise floor move around under the denoiser. Our chain does its
+    // own (speech-gated) levelling, so turn the browser's off.
+    try {
+      const track = micStream.getAudioTracks && micStream.getAudioTracks()[0];
+      if (track && track.applyConstraints) await track.applyConstraints({ autoGainControl: false });
+    } catch { /* not supported on this browser/track: carry on */ }
+
     const src = ctx.createMediaStreamSource(micStream);
 
     // Rumble/wind cut — shared by both enhanced profiles.
     const rumble = ctx.createBiquadFilter();
     rumble.type = 'highpass'; rumble.frequency.value = 80; rumble.Q.value = 0.7;
 
-    // The noise-isolation core: adaptive spectral gating that keeps learning
-    // the room's noise print, plus a level-based expander that leans on
-    // whichever voice is loudest (the person holding the phone) and eases
-    // back anything quieter behind it — another conversation, a TV — without
-    // ever fully muting a word.
+    // The noise-isolation core: a minimum-statistics noise tracker that keeps
+    // learning the room (but never learns the speaker), driving a
+    // decision-directed Wiener filter smoothed to avoid warbly "musical noise".
     const gate = new AudioWorkletNode(ctx, 'wisp-spectral-gate', {
       numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit',
       processorOptions: { strength: profileId === 'studio' ? 0.8 : 1 },
@@ -110,8 +136,8 @@ export async function buildVoiceGraph(micStream, profileId) {
       const deEq = ctx.createBiquadFilter();
       deEq.type = 'peaking'; deEq.frequency.value = 6500; deEq.Q.value = 1.1; deEq.gain.value = 0;
 
-      // Automatic loudness balancing + a soft-knee limiter, so nothing ever
-      // hard-clips — even a sudden loud word right after a quiet one.
+      // Speech-gated loudness balancing + a transparent soft-knee limiter, so
+      // nothing ever hard-clips — and the pauses are never boosted.
       const loud = new AudioWorkletNode(ctx, 'wisp-loudness-limiter', {
         numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit',
         processorOptions: { targetRms: 0.09, maxGain: 6, minGain: 0.4 },
@@ -129,6 +155,7 @@ export async function buildVoiceGraph(micStream, profileId) {
     return {
       processedStream: dest.stream,
       context: ctx,
+      ok: true,
       cleanup() {
         try { src.disconnect(); } catch { /* already torn down */ }
         try { ctx.close(); } catch { /* already closed */ }
@@ -137,6 +164,6 @@ export async function buildVoiceGraph(micStream, profileId) {
   } catch (e) {
     try { ctx.close(); } catch { /* ignore */ }
     console.error('Voice DSP graph failed, falling back to raw mic audio', e);
-    return { processedStream: micStream, context: null, cleanup() {} };
+    return { processedStream: micStream, context: null, cleanup() {}, ok: false, error: e };
   }
 }
