@@ -135,27 +135,38 @@ async function authToken() {
 }
 
 function runTus({ bucket, path, blob, contentType, onProgress }) {
-  return new Promise(async (resolve, reject) => {
-    const env = await getEnv();
-    const token = await authToken();
-    if (!env || !token) return reject(new Error('Not signed in to a project — cannot upload.'));
+  // Deferred promise + async IIFE instead of `new Promise(async ...)`: an
+  // async executor's rejections (e.g. getEnv()/authToken() throwing) are
+  // swallowed by the Promise constructor instead of rejecting the promise,
+  // which would leave an upload hung forever with no error surfaced.
+  let resolve, reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
 
-    const upload = new tus.Upload(blob, {
-      endpoint: `${env.url}/storage/v1/upload/resumable`,
-      retryDelays: [0, 1000, 3000, 5000, 10000, 20000],
-      chunkSize: CHUNK_SIZE,
-      removeFingerprintOnSuccess: true,
-      headers: { authorization: `Bearer ${token}`, apikey: env.anonKey, 'x-upsert': 'true' },
-      uploadDataDuringCreation: true,
-      metadata: { bucketName: bucket, objectName: path, contentType: contentType || 'application/octet-stream', cacheControl: '3600' },
-      onError: reject,
-      onProgress: (sent, total) => onProgress?.(sent, total),
-      onSuccess: () => resolve(),
-    });
-    const previous = await upload.findPreviousUploads().catch(() => []);
-    if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
-    upload.start();
-  });
+  (async () => {
+    try {
+      const env = await getEnv();
+      const token = await authToken();
+      if (!env || !token) throw new Error('Not signed in to a project — cannot upload.');
+
+      const upload = new tus.Upload(blob, {
+        endpoint: `${env.url}/storage/v1/upload/resumable`,
+        retryDelays: [0, 1000, 3000, 5000, 10000, 20000],
+        chunkSize: CHUNK_SIZE,
+        removeFingerprintOnSuccess: true,
+        headers: { authorization: `Bearer ${token}`, apikey: env.anonKey, 'x-upsert': 'true' },
+        uploadDataDuringCreation: true,
+        metadata: { bucketName: bucket, objectName: path, contentType: contentType || 'application/octet-stream', cacheControl: '3600' },
+        onError: reject,
+        onProgress: (sent, total) => onProgress?.(sent, total),
+        onSuccess: () => resolve(),
+      });
+      const previous = await upload.findPreviousUploads().catch(() => []);
+      if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+      upload.start();
+    } catch (e) { reject(e); }
+  })();
+
+  return promise;
 }
 
 /**

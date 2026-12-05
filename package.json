@@ -1,0 +1,26 @@
+{
+  "name": "wisp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wisp — real-time chat, calls and presence on Supabase.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "test:voice": "node tests/voice/dsp.test.mjs && node tests/voice/graph.test.mjs",
+    "test:calls": "node tests/calls/run.js",
+    "test": "npm run test:voice",
+    "test:all": "npm run test:voice && npm run test:calls"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "playwright": "^1.49.1",
+    "prettier": "^3.4.2"
+  }
+}
