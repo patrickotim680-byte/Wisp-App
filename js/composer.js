@@ -7,6 +7,7 @@ import { renderThread, appendMessage } from './thread.js';
 import { unlockKeysInteractive } from './auth.js';
 import { enqueue } from './outbox.js';
 import { isSlowNetwork } from './net.js';
+import { buildVoiceGraph, getVoiceProfile, setVoiceProfile, VOICE_PROFILES } from './voice-dsp.js';
 
 const input = () => $('#input');
 
@@ -277,33 +278,76 @@ let rec = null;
 let starting = false;
 let pendingRelease = null;
 let held = false;
+let activeProfile = getVoiceProfile();
 
 function recUI(state) {
   const strip = $('#rec-strip');
   strip.hidden = state === 'off';
   strip.classList.toggle('is-locked', state === 'locked');
   $('#btn-mic')?.classList.toggle('is-live', state !== 'off');
+  const profileBtn = $('#btn-voice-profile');
+  if (profileBtn) profileBtn.disabled = state !== 'off';
   const hint = $('#rec-hint');
   if (hint) hint.textContent = state === 'holding' ? 'Release to send · slide left to cancel' : '';
+}
+
+/* ── voice profile: Clean Voice / Voice Isolator / Studio Voice ─────────── */
+function paintProfileBtn() {
+  const btn = $('#btn-voice-profile');
+  if (!btn) return;
+  const p = VOICE_PROFILES.find(x => x.id === activeProfile) || VOICE_PROFILES[0];
+  btn.innerHTML = icon(p.icon, 16);
+  btn.title = `${p.label} — tap to change voice profile`;
+}
+function openProfileMenu(anchor) {
+  if (rec) return;
+  popMenu(VOICE_PROFILES.map(p => ({
+    icon: p.icon, label: p.label, trail: p.blurb, on: p.id === activeProfile,
+    onclick: () => { activeProfile = p.id; setVoiceProfile(p.id); paintProfileBtn(); },
+  })), { anchor, title: 'Voice profile' });
 }
 
 async function startRec() {
   if (rec || starting) return;
   starting = true;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    const mr = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm' });
+    const profileId = activeProfile;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      // Our own pipeline replaces the browser's noise suppression for the
+      // enhanced profiles (running both at once just double-processes and
+      // can sound worse); echo cancellation is always worth keeping.
+      audio: { echoCancellation: true, noiseSuppression: profileId === 'clean' },
+    });
+    const graph = await buildVoiceGraph(stream, profileId);
+    const { processedStream, cleanup: graphCleanup } = graph;
+    const enhanced = processedStream !== stream;
+
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+    const mr = new MediaRecorder(processedStream, { mimeType });
     const chunks = [], peaks = [];
-    const ctx = new AudioContext();
+
+    // A second, lightweight recorder on the raw mic feed — kept only in
+    // memory for the preview's "hear original" comparison, never uploaded,
+    // discarded the moment the note is sent, retaken or cancelled.
+    let origMr = null, origChunks = null;
+    if (enhanced) {
+      origChunks = [];
+      origMr = new MediaRecorder(stream, { mimeType });
+      origMr.ondataavailable = e => origChunks.push(e.data);
+    }
+
+    const ownCtx = !graph.context;
+    const ctx = graph.context || new AudioContext();
     const an = ctx.createAnalyser(); an.fftSize = 512;
-    ctx.createMediaStreamSource(stream).connect(an);
+    ctx.createMediaStreamSource(processedStream).connect(an);
     const buf = new Uint8Array(an.frequencyBinCount);
     const cv = $('#rec-wave');
     const noiseDot = $('#noise-dot');
     if (noiseDot) { noiseDot.className = 'noise-dot'; noiseDot.title = 'Background noise: checking…'; }
     rec = {
-      mr, stream, chunks, peaks, ctx, t0: Date.now(), pausedAt: 0, pausedTotal: 0, paused: false,
-      noiseFloor: 0, noiseLevel: null, noiseSince: 0,
+      mr, stream, processedStream, graphCleanup, origMr, origChunks, chunks, peaks, ctx, ownCtx,
+      t0: Date.now(), pausedAt: 0, pausedTotal: 0, paused: false,
+      noiseFloor: 0, noiseLevel: null, noiseSince: 0, profileId,
     };
     recUI(held ? 'holding' : 'locked');
     setPauseUI(false);
@@ -317,7 +361,9 @@ async function startRec() {
         // Ambient noise sits under the voice, in the gaps between words — so
         // the floor should fall to a new quiet moment almost immediately but
         // only rise slowly, otherwise a loud word reads as "the room got
-        // noisier" instead of "someone is talking over a quiet room".
+        // noisier" instead of "someone is talking over a quiet room". This
+        // reads off the already-enhanced signal, so it reflects what will
+        // actually be sent.
         const rms = Math.sqrt(sumSq / buf.length);
         rec.noiseFloor += (rms - rec.noiseFloor) * (rms < rec.noiseFloor ? 0.3 : 0.01);
         const raw = rec.noiseFloor < 0.02 ? 'quiet' : rec.noiseFloor < 0.05 ? 'some' : 'noisy';
@@ -345,6 +391,7 @@ async function startRec() {
     };
     mr.ondataavailable = e => chunks.push(e.data);
     mr.start(120);
+    origMr?.start(120);
     requestAnimationFrame(tick);
   } catch (e) {
     pendingRelease = null;
@@ -358,7 +405,10 @@ async function startRec() {
 
 function applyRelease(kind) {
   if (kind === 'lock') { held = false; recUI('locked'); return; }
-  stopRec(kind === 'send');
+  // A quick hold-and-release is the fast "talk and it sends" gesture — kept
+  // instant on purpose, same as before. The deliberate Send button in
+  // hands-free mode goes through a preview first (see stopRec's `instant`).
+  stopRec(kind === 'send', { instant: kind === 'send' });
 }
 function release(kind) {
   if (!rec) { if (starting) pendingRelease = kind; return; }
@@ -368,11 +418,11 @@ function release(kind) {
 function toggleRecPause() {
   if (!rec || rec.mr.state === 'inactive') return;
   if (rec.paused) {
-    rec.mr.resume();
+    rec.mr.resume(); rec.origMr?.resume();
     rec.pausedTotal += Date.now() - rec.pausedAt;
     rec.paused = false;
   } else {
-    rec.mr.pause();
+    rec.mr.pause(); rec.origMr?.pause();
     rec.pausedAt = Date.now();
     rec.paused = true;
   }
@@ -384,23 +434,80 @@ function setPauseUI(isPaused) {
   $('#rec-dot')?.classList.toggle('paused', isPaused);
 }
 
-async function stopRec(sendIt) {
+/* Compare + retake, before the enhanced take actually goes out. Only shown
+   for a deliberate Send (hands-free lock mode); the quick hold-and-release
+   gesture still sends instantly, same as the recorder always has. Resolves
+   'send' or null (treated as a retake/discard either way). */
+function showVoicePreview({ enhancedBlob, originalBlob, duration, profile }) {
+  return new Promise(resolve => {
+    const enhancedUrl = URL.createObjectURL(enhancedBlob);
+    const originalUrl = originalBlob ? URL.createObjectURL(originalBlob) : null;
+    const audio = h('audio', { controls: true, preload: 'auto', src: enhancedUrl, class: 'voice-preview-audio' });
+    let hearingOriginal = false;
+    const abBtn = originalUrl ? h('button', {
+      class: 'btn small ghost', type: 'button',
+      onclick: () => {
+        hearingOriginal = !hearingOriginal;
+        const wasPlaying = !audio.paused, t = audio.currentTime;
+        audio.src = hearingOriginal ? originalUrl : enhancedUrl;
+        audio.currentTime = t;
+        if (wasPlaying) audio.play().catch(() => {});
+        abBtn.textContent = hearingOriginal ? 'Hear enhanced' : 'Hear original';
+      },
+    }, 'Hear original') : null;
+    let done = false;
+    const finish = val => {
+      if (done) return;
+      done = true;
+      URL.revokeObjectURL(enhancedUrl);
+      if (originalUrl) URL.revokeObjectURL(originalUrl);
+      closeModal();
+      resolve(val);
+    };
+    const dlg = modal(
+      h('h3', { class: 'display', text: 'Preview voice note' }),
+      h('p', { class: 'hint', text: `${profile.label} · ${dur(duration)}` }),
+      audio,
+      h('div', { class: 'modal-actions' },
+        abBtn,
+        h('button', { class: 'btn ghost', onclick: () => finish(null) }, 'Retake'),
+        h('button', { class: 'btn primary', onclick: () => finish('send') }, 'Send')));
+    dlg.addEventListener('close', () => finish(null), { once: true });
+  });
+}
+
+async function stopRec(sendIt, { instant = false } = {}) {
   if (!rec) return;
-  const { mr, stream, chunks, peaks, t0, ctx, pausedTotal, paused, pausedAt, noiseLevel } = rec;
+  const {
+    mr, stream, processedStream, graphCleanup, origMr, origChunks, chunks, peaks,
+    t0, ctx, ownCtx, pausedTotal, paused, pausedAt, noiseLevel, profileId,
+  } = rec;
   rec = null;
   held = false;
   recUI('off');
   const finalPausedTotal = pausedTotal + (paused ? Date.now() - pausedAt : 0);
-  await new Promise(r => { if (mr.state === 'inactive') return r(); mr.onstop = r; mr.stop(); });
+  await Promise.all([
+    new Promise(r => { if (mr.state === 'inactive') return r(); mr.onstop = r; mr.stop(); }),
+    origMr ? new Promise(r => { if (origMr.state === 'inactive') return r(); origMr.onstop = r; origMr.stop(); }) : null,
+  ].filter(Boolean));
   stream.getTracks().forEach(t => t.stop());
-  ctx.close();
+  if (processedStream !== stream) processedStream.getTracks().forEach(t => t.stop());
+  if (ownCtx) { try { ctx.close(); } catch { /* ignore */ } }
+  graphCleanup();
   if (!sendIt) return;
-  const blob = new Blob(chunks, { type: mr.mimeType });
   const duration = (Date.now() - t0 - finalPausedTotal) / 1000;
   if (duration < 0.4) return toast('Too short — hold the mic a moment longer.');
+  const blob = new Blob(chunks, { type: mr.mimeType });
   const step = Math.max(1, Math.floor(peaks.length / 48));
   const wave = [];
   for (let i = 0; i < peaks.length; i += step) wave.push(+peaks.slice(i, i + step).reduce((a, b) => Math.max(a, b), 0).toFixed(2));
+
+  if (origMr && !instant) {
+    const profile = VOICE_PROFILES.find(p => p.id === profileId) || VOICE_PROFILES[0];
+    const originalBlob = new Blob(origChunks, { type: origMr.mimeType });
+    const action = await showVoicePreview({ enhancedBlob: blob, originalBlob, duration, profile });
+    if (action !== 'send') { toast('Discarded.'); return; }
+  }
   try {
     const att = await uploadStaged(S.chat.chat_id, { kind: 'voice', blob, name: 'voice.webm', duration, waveform: wave, noiseLevel });
     await pushMessage({ kind: 'voice', attachment: att });
@@ -491,8 +598,10 @@ export function mountComposer() {
   $('#btn-attach').onclick = attachMenu;
   wireMic();
   $('#rec-pause').onclick = toggleRecPause;
-  $('#rec-send').onclick = () => stopRec(true);
+  $('#rec-send').onclick = () => stopRec(true, { instant: false });
   $('#rec-cancel').onclick = () => stopRec(false);
+  paintProfileBtn();
+  $('#btn-voice-profile')?.addEventListener('click', e => openProfileMenu(e.currentTarget));
   syncComposer();
 
   $('#file-input').onchange = async e => {

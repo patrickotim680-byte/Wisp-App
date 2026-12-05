@@ -14,13 +14,13 @@
 // file changes; the old cache is dropped on activate, and a stale-while-
 // revalidate fetch handler means even a missed bump self-heals within one
 // extra load instead of sticking forever.
-const CACHE_VERSION = 'wisp-shell-v2';
+const CACHE_VERSION = 'wisp-shell-v3';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css', '/manifest.webmanifest',
   '/js/app.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/chats.js', '/js/composer.js',
   '/js/crypto.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
-  '/js/thread.js', '/js/util.js',
+  '/js/thread.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/wisp-logo.png',
   '/assets/softronics-logo-dark.png', '/assets/softronics-logo-light.png',
 ];

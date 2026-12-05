@@ -511,6 +511,8 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
 .composer-main #btn-send { display: none }
 .composer-main.has-draft #btn-send { display: grid }
 .composer-main.has-draft #btn-mic { display: none }
+.composer-main.has-draft #btn-voice-profile { display: none }
+#btn-voice-profile:disabled { opacity: 0.4; pointer-events: none }
 
 .reply-chip, .attach-row {
   background: var(--sunken); border-radius: 14px; padding: 8px 12px; font-size: 0.86em;
@@ -532,6 +534,7 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
 .noise-dot.is-some  { background: oklch(0.7 0.14 78) }
 .noise-dot.is-noisy { background: var(--danger) }
 .rec-strip #rec-pause { width: 34px; height: 34px; flex: none }
+.voice-preview-audio { width: 100%; height: 40px }
 .mention-pop { position: absolute; bottom: calc(100% + 6px); left: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--lift); overflow: hidden; min-width: 220px; z-index: 5 }
 .mention-pop button { display: flex; gap: 8px; align-items: center; width: 100%; border: none; background: none; padding: 8px 12px; cursor: pointer; text-align: left; color: inherit }
 .mention-pop button:hover, .mention-pop button.on { background: var(--sunken) }
