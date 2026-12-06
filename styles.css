@@ -63,6 +63,9 @@
 [data-density="compact"]   { --pad: 9px;  --gap: 6px;  --row-h: 58px; }
 [data-density="spacious"]  { --pad: 20px; --gap: 15px; --row-h: 84px; }
 [data-motion="reduce"] *   { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) * { animation: none !important; transition: none !important; }
+}
 
 * { box-sizing: border-box; margin: 0; min-width: 0; }
 html, body { height: 100%; }
@@ -407,6 +410,48 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
   overflow-y: auto; overflow-x: hidden; padding: 18px clamp(12px, 4vw, 46px) 10px; display: grid; gap: 3px;
   align-content: start;
 }
+/* Shown only while scrolled up and a new message lands below the fold —
+   the alternative (silently auto-scrolling, or saying nothing) either
+   yanks the view away from whatever the person was reading, or lets a
+   reply go unnoticed. Position sits just above the composer, inside
+   .conv-inner's own stacking context. */
+.jump-new {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(6px);
+  display: flex; align-items: center; gap: 6px; z-index: 2;
+  background: var(--ink); color: var(--surface); border: none; border-radius: 999px;
+  padding: 7px 14px 7px 11px; font-size: 0.82em; font-weight: 600; cursor: pointer;
+  box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+  transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+}
+.jump-new.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.jump-new .ico { color: var(--surface) }
+
+/* Typing indicator: three dots bouncing in sequence, in place of (not
+   alongside) the plain "X is typing…" text — the text still exists, as
+   this element's aria-label, so screen readers get it either way. */
+.typing-dots { display: inline-flex; align-items: center; gap: 3px; height: 1em; vertical-align: middle; }
+.typing-dots b {
+  width: 5px; height: 5px; border-radius: 50%; background: currentColor;
+  animation: typing-bounce calc(1.1s / var(--speed)) ease-in-out infinite;
+}
+.typing-dots b:nth-child(2) { animation-delay: 0.15s }
+.typing-dots b:nth-child(3) { animation-delay: 0.3s }
+@keyframes typing-bounce { 0%, 60%, 100% { opacity: 0.35; transform: translateY(0) } 30% { opacity: 1; transform: translateY(-3px) } }
+
+/* Chat list skeleton: shown the instant the app boots, replaced by real
+   rows (or the real "nothing here" empty state) the moment chat_overview
+   resolves — so a slow connection shows a shape instead of a blank pane. */
+.row-skel { display: flex; align-items: center; gap: 12px; padding: 0 var(--pad); height: var(--row-h); }
+.row-skel .av { background: var(--sunken); flex: none; }
+.row-skel .row-main { flex: 1; display: grid; gap: 7px; }
+.skel-bar { height: 10px; border-radius: 6px; background: var(--sunken); }
+.skel-bar.w1 { width: 46% } .skel-bar.w2 { width: 78% }
+.row-skel .skel-bar, .row-skel .av { animation: skel-shimmer calc(1.4s / var(--speed)) ease-in-out infinite; }
+.row-skel:nth-child(2) .skel-bar, .row-skel:nth-child(2) .av { animation-delay: 0.08s }
+.row-skel:nth-child(3) .skel-bar, .row-skel:nth-child(3) .av { animation-delay: 0.16s }
+.row-skel:nth-child(4) .skel-bar, .row-skel:nth-child(4) .av { animation-delay: 0.24s }
+@keyframes skel-shimmer { 0%, 100% { opacity: 0.5 } 50% { opacity: 1 } }
+
 .day-sep {
   justify-self: center; font-size: 0.74em; font-weight: 550; color: var(--ink-2);
   background: color-mix(in oklab, var(--surface) 82%, transparent);

@@ -25,6 +25,17 @@ const MSG_COLS = 'id, chat_id, sender_id, kind, body, cipher, iv, attachment, me
   'forwarded_from, client_id, view_once, edited_at, deleted_all, pinned_at, pinned_by, expires_at, created_at';
 
 let atBottom = true;
+let unseenBelow = 0;
+
+function paintJumpPill() {
+  const el = $('#jump-new');
+  el.classList.toggle('show', unseenBelow > 0);
+  $('#jump-new-count').textContent = unseenBelow > 1 ? `${unseenBelow} new` : 'New messages';
+}
+
+// Exported so openChat() can reset the counter when switching conversations
+// — a pill left over from the chat you just left makes no sense in the new one.
+export function resetJumpPill() { unseenBelow = 0; paintJumpPill(); }
 
 // Applies a cached {msgs, status, reacts} payload onto live state without
 // rendering — shared by openChat() (synchronous, from the in-memory layer)
@@ -122,6 +133,7 @@ export async function appendMessage(m) {
   S.msgs.push(m);
   await hydrate([m]);
   const wasBottom = atBottom;
+  if (!wasBottom && m.sender_id !== S.me.id) { unseenBelow++; paintJumpPill(); }
   renderThread(wasBottom);
 }
 
@@ -663,8 +675,13 @@ export function mountThread() {
   const thread = $('#thread');
   thread.addEventListener('scroll', () => {
     atBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+    if (atBottom && unseenBelow) { unseenBelow = 0; paintJumpPill(); }
     if (thread.scrollTop < 60) loadOlder();
   });
+  $('#jump-new').onclick = () => {
+    thread.scrollTop = thread.scrollHeight;
+    unseenBelow = 0; paintJumpPill();
+  };
   $('#sel-forward').onclick = () => forwardPicker([...S.selection]);
   $('#sel-star').onclick = async () => { for (const id of S.selection) if (!S.starred.has(id)) await toggleStar(id); clearSelection(); };
   $('#sel-cancel').onclick = clearSelection;

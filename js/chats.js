@@ -2,7 +2,7 @@ import { rpc, sel, upd, del, ins, channel, drop } from './db.js';
 import { S, person } from './state.js';
 import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, shortWhen, initials, lastSeenText, debounce, setActiveNav, avatarData, clearToasts } from './util.js';
 import { applyChatStyle, applyWallpaper, applySettings, rememberChatStyle } from './theme.js';
-import { renderThread, appendMessage, patchStatus, patchReaction, loadMessages, applyCachedThread } from './thread.js';
+import { renderThread, appendMessage, patchStatus, patchReaction, loadMessages, applyCachedThread, resetJumpPill } from './thread.js';
 import { renderAttachRow } from './composer.js';
 import { notify } from './notify.js';
 import { getMemThread, warmCache } from './cache.js';
@@ -52,7 +52,17 @@ function renderFolders() {
   }, '+ Tab'));
 }
 
+function paintListSkeleton() {
+  const body = clear($('#list-body'));
+  for (let i = 0; i < 6; i++) {
+    body.append(h('div', { class: 'row-skel' },
+      h('div', { class: 'av' }),
+      h('div', { class: 'row-main' }, h('div', { class: 'skel-bar w1' }), h('div', { class: 'skel-bar w2' }))));
+  }
+}
+
 export async function loadChats() {
+  if (!S.chats.length) paintListSkeleton();
   S.chats = await rpc('chat_overview');
   await loadPeople(S.chats.map(c => c.other_id));
   renderChatList();
@@ -209,6 +219,7 @@ export async function openChat(chatId) {
 
   S.chat = c; S.msgs = []; S.members = []; S.selection.clear(); S.replyTo = null;
   S.msgsReady = false;
+  resetJumpPill();
   // This chat's own accent and wallpaper, right now, synchronously, before
   // anything paints a pixel. Per-chat appearance lives on chat_members, which
   // hasn't loaded yet at this point — so applyChatStyle() falls back to the
@@ -291,11 +302,17 @@ export function renderConvHeader() {
   // the way into someone's photo and profile now, so it can't be missing.
   img.src = chatPhoto(c) || avatarData(c.name || 'Chat');
   const typers = activeTypers(c.chat_id);
-  let sub;
-  if (typers.length) sub = typers.length === 1 ? `${person(typers[0])?.display_name?.split(' ')[0] || 'Someone'} is typing\u2026` : `${typers.length} people typing\u2026`;
-  else if (c.type === 'dm') sub = lastSeenText(p) || (p?.about ?? '');
-  else sub = S.members.map(m => m.user_id === S.me.id ? 'You' : (person(m.user_id)?.display_name || '')).filter(Boolean).slice(0, 6).join(', ');
-  $('#conv-sub').textContent = sub;
+  const subEl = clear($('#conv-sub'));
+  if (typers.length) {
+    const label = typers.length === 1 ? `${person(typers[0])?.display_name?.split(' ')[0] || 'Someone'} is typing\u2026` : `${typers.length} people typing\u2026`;
+    subEl.append(h('span', { class: 'typing-dots', role: 'status', 'aria-label': label },
+      h('b'), h('b'), h('b')));
+  } else {
+    const sub = c.type === 'dm'
+      ? (lastSeenText(p) || (p?.about ?? ''))
+      : S.members.map(m => m.user_id === S.me.id ? 'You' : (person(m.user_id)?.display_name || '')).filter(Boolean).slice(0, 6).join(', ');
+    subEl.textContent = sub;
+  }
   $('#btn-call-video').hidden = c.type === 'broadcast';
   $('#btn-call-audio').hidden = c.type === 'broadcast';
 }
