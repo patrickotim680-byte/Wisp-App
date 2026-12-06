@@ -21,10 +21,10 @@
 //     The call ends for you when nobody is left.
 //   * A callee that accepts re-reads call_signals from the database, so an
 //     offer sent before their subscription finished is not lost for good.
-import { sb, rpc, ins, upd, sel, channel, drop } from './db.js';
+import { ins, upd, sel, channel, drop } from './db.js';
 import { S, person, nameOf } from './state.js';
-import { $, h, clear, toast, oops, dur, iconEl, initials, swapIcon, modal, closeModal, clock, dayLabel, avatarData } from './util.js';
-import { playCallTone, startRing, stopRing, notifyIncomingCall } from './notify.js';
+import { $, h, toast, oops, dur, iconEl, initials, swapIcon, modal, closeModal, clock, dayLabel, avatarData } from './util.js';
+import { startRing, stopRing, notifyIncomingCall } from './notify.js';
 
 let ice = [{ urls: 'stun:stun.l.google.com:19302' }];
 export function setIceServers(list) { if (list?.length) ice = list; }
@@ -252,8 +252,6 @@ function stopMeters() {
 }
 
 /* ── peers ──────────────────────────────────────────────────────────────── */
-const anyRemoteVideo = () => [...peers.values()].some(p =>
-  p.pc.getReceivers().some(r => r.track?.kind === 'video' && r.track.readyState === 'live'));
 
 // Trickle ICE through a database table is chatty: every candidate is a row.
 // A group call has several links gathering at once, so candidates are batched

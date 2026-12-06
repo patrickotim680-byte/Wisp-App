@@ -1,19 +1,16 @@
 import { initDb, sb, rpc } from './db.js';
 import { saveEnvLocally, forgetEnvLocally, normalizeUrl, normalizeKey, envError } from './env.js';
 import { S } from './state.js';
-import { $, $$, h, clear, toast, oops, paintIcons, initials, modal, closeModal, promptBox, popMenu, closePop, setActiveNav, clearToasts, paintRailAvatar } from './util.js';
-import { mountAuthUI, loadMe, twoStepGate, initIdentity, startPresence, signOut } from './auth.js';
-import { applySettings, saveSettings } from './theme.js';
-import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal,
-         updateBadge, newGroupFlow, startDm, renderConvHeader, chatPhoto } from './chats.js';
+import { $, $$, h, clear, toast, oops, paintIcons, modal, closeModal, promptBox, popMenu, setActiveNav, clearToasts, paintRailAvatar } from './util.js';
+import { mountAuthUI, loadMe, twoStepGate, initIdentity, startPresence } from './auth.js';
+import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal, newGroupFlow, startDm, chatPhoto } from './chats.js';
 import { warmAllCached } from './cache.js';
 import { initOutbox } from './outbox.js';
 import { resumePendingUploads } from './upload.js';
-import { mountThread, loadMessages } from './thread.js';
+import { mountThread } from './thread.js';
 import { mountComposer } from './composer.js';
 import { mountCalls, setIceServers } from './calls.js';
-import { openChatInfo, openDigest, searchInChat, runSearch, viewPeople, viewCalls,
-         viewSaved, openSide, personRow, convMenu, openPhotoViewer, openProfileCard } from './panels.js';
+import { openChatInfo, searchInChat, runSearch, viewPeople, viewCalls, viewSaved, openSide, convMenu, openPhotoViewer, openProfileCard } from './panels.js';
 import { openSettings } from './settings.js';
 import { registerDevice, askPermission } from './notify.js';
 
