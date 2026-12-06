@@ -1,9 +1,9 @@
-import { sb, rpc, ins, upd, del } from './db.js';
-import { S, person, nameOf } from './state.js';
-import { $, h, clear, toast, oops, modal, closeModal, promptBox, popMenu, uuid, dur, debounce, icon, iconEl, initials } from './util.js';
+import { sb, rpc, ins, upd } from './db.js';
+import { S, person } from './state.js';
+import { $, h, clear, toast, oops, modal, closeModal, promptBox, popMenu, uuid, dur, debounce, icon, initials } from './util.js';
 import { stageFile, uploadStaged } from './media.js';
 import { sealBody } from './crypto.js';
-import { renderThread, appendMessage } from './thread.js';
+import { renderThread } from './thread.js';
 import { unlockKeysInteractive } from './auth.js';
 import { enqueue } from './outbox.js';
 import { isSlowNetwork } from './net.js';

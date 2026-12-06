@@ -1,7 +1,7 @@
-import { sb, rpc, sel, upd, del, ins, upload, publicUrl } from './db.js';
-import { S, person } from './state.js';
+import { sb, rpc, sel, upd, del, upload, publicUrl } from './db.js';
+import { S } from './state.js';
 import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, initials, bytes, shortWhen, debounce, iconEl, avatarData, paintRailAvatar } from './util.js';
-import { ACCENTS, FONTS, WALLPAPERS, applySettings, saveSettings, toCustom, parseCustom, applyWallpaper, paintWall } from './theme.js';
+import { ACCENTS, WALLPAPERS, saveSettings, toCustom, parseCustom, applyWallpaper, paintWall } from './theme.js';
 import { signOut, signOutEverywhere } from './auth.js';
 import { compressImage } from './media.js';
 import { openSide, openPhotoViewer } from './panels.js';

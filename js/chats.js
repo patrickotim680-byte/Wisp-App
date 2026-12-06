@@ -1,8 +1,6 @@
-import { sb, rpc, sel, upd, del, ins, channel, drop } from './db.js';
-import { S, emit, person } from './state.js';
-import { $, $$, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu,
-         longPress, shortWhen, initials, lastSeenText, iconEl, debounce, esc, setActiveNav, avatarData,
-         clearToasts } from './util.js';
+import { rpc, sel, upd, del, ins, channel, drop } from './db.js';
+import { S, person } from './state.js';
+import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, shortWhen, initials, lastSeenText, debounce, setActiveNav, avatarData, clearToasts } from './util.js';
 import { applyChatStyle, applyWallpaper, applySettings, rememberChatStyle } from './theme.js';
 import { renderThread, appendMessage, patchStatus, patchReaction, loadMessages, applyCachedThread } from './thread.js';
 import { renderAttachRow } from './composer.js';

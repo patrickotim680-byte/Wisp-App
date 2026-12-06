@@ -1,10 +1,7 @@
 import { sb, rpc, sel, ins, upd, del, upload } from './db.js';
 import { S, person, nameOf } from './state.js';
-import { $, $$, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress,
-         initials, shortWhen, clock, dur, bytes, iconEl, debounce, lastSeenText, avatarData, copyText,
-         setActiveNav } from './util.js';
-import { applyWallpaper, applyChatStyle, saveSettings, saveChatStyle, startStyleDraft, setStyleDraft,
-         cancelStyleDraft, styleDraft, paintWall, WALLPAPERS, ACCENTS, toCustom } from './theme.js';
+import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, initials, shortWhen, clock, dur, bytes, iconEl, debounce, lastSeenText, avatarData, copyText, setActiveNav } from './util.js';
+import { saveChatStyle, startStyleDraft, setStyleDraft, cancelStyleDraft, styleDraft, paintWall, WALLPAPERS, ACCENTS, toCustom } from './theme.js';
 import { thumbUrl, compressImage } from './media.js';
 import { jumpTo } from './thread.js';
 

@@ -1,5 +1,5 @@
 import { sb, rpc, sel, dropAll } from './db.js';
-import { S, emit } from './state.js';
+import { S } from './state.js';
 import { $, $$, h, toast, oops, modal, closeModal, clear, paintIcons } from './util.js';
 import { applySettings } from './theme.js';
 import { unlockIdentity, createIdentity, forgetKeys } from './crypto.js';

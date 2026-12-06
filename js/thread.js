@@ -1,7 +1,6 @@
-import { sb, rpc, sel, ins, upd, del } from './db.js';
-import { S, person, nameOf } from './state.js';
-import { $, $$, h, clear, esc, linkify, firstUrl, clock, dayLabel, dur, bytes, initials,
-         toast, oops, modal, closeModal, confirmBox, promptBox, iconEl, debounce } from './util.js';
+import { sb, rpc, ins, del } from './db.js';
+import { S, nameOf } from './state.js';
+import { $, h, clear, linkify, firstUrl, clock, dayLabel, dur, bytes, initials, toast, oops, modal, closeModal, confirmBox, promptBox, iconEl, debounce } from './util.js';
 import { attUrl, thumbUrl } from './media.js';
 import { openBody } from './crypto.js';
 import { getCachedThread, setCachedThread } from './cache.js';

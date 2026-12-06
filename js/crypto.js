@@ -11,7 +11,7 @@
 // verification/safety numbers, no ratchet. Server-side full-text search and
 // the SQL digest cannot read encrypted chats, by design.
 
-import { sb, rpc } from './db.js';
+import { sb } from './db.js';
 import { S } from './state.js';
 
 const enc = new TextEncoder(), dec = new TextDecoder();

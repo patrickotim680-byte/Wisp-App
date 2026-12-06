@@ -2,7 +2,7 @@
 // hours. Background/closed-app delivery needs the push Edge Function + FCM
 // (see README): the device token registered here is what that function reads.
 import { S } from './state.js';
-import { sb, ins, publicUrl } from './db.js';
+import { sb, publicUrl } from './db.js';
 import { toast } from './util.js';
 
 export async function askPermission() {
