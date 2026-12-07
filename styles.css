@@ -465,6 +465,20 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
 }
 
 .msg { display: grid; gap: 2px; max-width: min(66ch, 78%); position: relative; z-index: 1 }
+.msg { touch-action: pan-y }
+.msg.swiping, .msg.swipe-back { transform: translateX(var(--pull, 0px)) }
+.msg.swipe-back { transition: transform 0.22s var(--ease) }
+.msg.swiping { user-select: none; -webkit-user-select: none }
+/* The reply glyph rides along just left of the bubble and fades/scales in as the
+   pull approaches the arming distance, then fills with the accent once armed. */
+.swipe-cue {
+  position: absolute; left: -36px; top: 50%; width: 28px; height: 28px; margin-top: -14px;
+  display: grid; place-items: center; border-radius: 50%; pointer-events: none;
+  background: var(--sunken); color: var(--ink-2);
+  opacity: var(--swipe-p, 0); transform: scale(calc(0.6 + 0.4 * var(--swipe-p, 0)));
+  transition: background 0.12s var(--ease), color 0.12s var(--ease);
+}
+.msg.armed .swipe-cue { background: var(--accent); color: var(--on-accent) }
 .msg.out { justify-self: end }
 .msg.in  { justify-self: start }
 .msg.sel { background: var(--accent-quiet); border-radius: var(--radius); box-shadow: 0 0 0 6px var(--accent-quiet) }
