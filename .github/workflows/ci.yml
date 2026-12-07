@@ -7,7 +7,7 @@ on:
 
 jobs:
   lint-and-unit:
-    name: Lint + voice DSP tests
+    name: Lint + unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,8 +22,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Voice DSP / audio-graph tests (offline, no browser needed)
-        run: npm run test:voice
+      - name: Voice DSP / audio-graph + UI gesture tests (offline, no browser needed)
+        run: npm test
 
   call-stack-e2e:
     name: Call-stack end-to-end (Playwright)

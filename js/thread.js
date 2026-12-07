@@ -230,6 +230,79 @@ export function renderThread(scroll = true) {
   renderPinStrip();
 }
 
+/* Swipe a message to the right to reply to it — the gesture every chat app
+   trained people on. Touch/pen only (a mouse already has the hover toolbar).
+   A drag only counts as a swipe once it is clearly more horizontal than
+   vertical, so scrolling the thread is never hijacked; touch-action: pan-y on
+   .msg (styles.css) is what lets the browser hand us the horizontal moves. */
+const SWIPE_ARM = 44;     // px of pull at which release will trigger the reply
+const SWIPE_MAX = 72;     // the bubble never travels further than this
+function attachSwipeReply(wrap, m) {
+  if (m.deleted_all) return;
+  const cue = h('span', { class: 'swipe-cue', 'aria-hidden': 'true' }, iconEl('reply', 18));
+  wrap.append(cue);
+  let sx = 0, sy = 0, id = null, mode = 'idle', armed = false, swallow = false;
+
+  let backTimer = null;
+  const reset = () => {
+    // Glide back: swipe-back keeps the transform rule alive while --pull eases
+    // to 0, then everything is removed so a resting message carries no transform
+    // (one compositing layer per message in a long thread is not free).
+    wrap.classList.remove('swiping', 'armed');
+    wrap.classList.add('swipe-back');
+    wrap.style.setProperty('--pull', '0px');
+    wrap.style.setProperty('--swipe-p', '0');
+    clearTimeout(backTimer);
+    backTimer = setTimeout(() => {
+      wrap.classList.remove('swipe-back');
+      wrap.style.removeProperty('--pull');
+      wrap.style.removeProperty('--swipe-p');
+    }, 260);
+    mode = 'idle'; armed = false; id = null;
+  };
+
+  wrap.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || S.selection.size || e.target.closest('button, a, input, video, audio')) return;
+    sx = e.clientX; sy = e.clientY; id = e.pointerId; mode = 'pending'; armed = false;
+  }, { passive: true });
+
+  wrap.addEventListener('pointermove', e => {
+    if (e.pointerId !== id || mode === 'idle' || mode === 'ignore') return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (mode === 'pending') {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      // Leftwards, or more vertical than horizontal: that is scrolling.
+      if (dx <= 0 || Math.abs(dy) > Math.abs(dx)) { mode = 'ignore'; return; }
+      mode = 'swipe';
+      clearTimeout(backTimer);
+      wrap.classList.remove('swipe-back');
+      wrap.classList.add('swiping');
+      try { wrap.setPointerCapture(id); } catch { /* pointer already gone */ }
+    }
+    const pull = Math.max(0, Math.min(SWIPE_MAX, dx * 0.6));
+    wrap.style.setProperty('--pull', pull + 'px');
+    wrap.style.setProperty('--swipe-p', String(Math.min(1, pull / SWIPE_ARM)));
+    const nowArmed = pull >= SWIPE_ARM;
+    if (nowArmed && !armed) { try { navigator.vibrate?.(10); } catch { /* not everywhere */ } }
+    armed = nowArmed;
+    wrap.classList.toggle('armed', armed);
+  }, { passive: true });
+
+  const finish = fire => {
+    const wasSwipe = mode === 'swipe';
+    const shouldReply = fire && armed;
+    reset();
+    if (wasSwipe) swallow = true;      // the tap that follows a drag is not a tap
+    if (shouldReply) setReply(m);
+  };
+  wrap.addEventListener('pointerup', e => { if (e.pointerId === id) finish(true); }, { passive: true });
+  wrap.addEventListener('pointercancel', e => { if (e.pointerId === id) finish(false); }, { passive: true });
+  wrap.addEventListener('click', e => {
+    if (!swallow) return;
+    swallow = false; e.stopPropagation(); e.preventDefault();
+  }, true);
+}
+
 function bubble(m, showAuthor) {
   const out = m.sender_id === S.me.id;
   const selected = S.selection.has(m.id);
@@ -270,6 +343,7 @@ function bubble(m, showAuthor) {
   bub.append(foot);
   bub.append(tools(m, out));
   wrap.append(bub);
+  attachSwipeReply(wrap, m);
 
   const rx = S.reacts.get(m.id) || [];
   if (rx.length) {
