@@ -66,7 +66,7 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
     // notes never send these messages, so their behaviour is unchanged.
     this._bypass = false;
     this._liveCall = !!(options.processorOptions && options.processorOptions.liveCall);
-    this._mFrames = 0; this._mLast = 0;
+    this._mFrames = 0; this._mLast = 0; this._warm = 0;
     this.port.onmessage = (e) => {
       const m = e.data || {};
       if (m.type === 'set-enabled') this._bypass = !m.enabled;
@@ -142,6 +142,20 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
       this.init = true;
     }
     this.frames++;
+
+    // Live calls only: the mic graph starts with a burst of digital silence, which
+    // would seed the noise estimate ~100 dB too low and leave it climbing at
+    // 1.5 dB/s (about 15 s of unfiltered audio for the other person). Until we
+    // have heard ~1 s of real signal, follow the smoothed power directly. Seeding
+    // high is safe: the estimate falls straight back at the first pause.
+    if (this._liveCall && this._warm < 188) {
+      let e = 0;
+      for (let k = 0; k <= half; k++) e += y2[k];
+      if (e > 1e-6 * half) {
+        this._warm++;
+        for (let k = 0; k <= half; k++) { ps[k] = 0.6 * ps[k] + 0.4 * y2[k]; noise[k] = ps[k]; }
+      }
+    }
 
     // --- noise tracking (minimum statistics, VAD-aware) -------------------
     let sp = 0, np = 0;

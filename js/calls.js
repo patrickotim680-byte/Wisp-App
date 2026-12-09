@@ -148,11 +148,12 @@ async function getLocal(kind) {
   // this returns the raw track unchanged, so the call still works.
   await closeDenoiser();
   denoiser = await createCallDenoiser(rawLocal, {
-    enabled: denoiseOn, strength: 0.85,
+    enabled: true, strength: 0.85,   // always build the graph so NR can be switched on mid-call
     onstatus: st => { setDenoiseBtn(denoiseOn, !!st.active && denoiseOn);
       window.__wispDenoiser = { status: denoiserDebug(rawLocal, local, denoiser) }; },
     onmetrics: m => { window.__wispDenoiser = { status: denoiserDebug(rawLocal, local, denoiser), metrics: m }; },
   });
+  if (!denoiseOn) denoiser.setEnabled?.(false);   // saved preference was off: start in bypass
   local = denoiser.outputStream || rawLocal;
 
   // The preview shows your camera; audio is never played back locally.
