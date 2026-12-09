@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+const allHeaders = vercel.headers.flatMap(h => h.headers || []);
+const header = name => allHeaders.find(h => h.key.toLowerCase() === name.toLowerCase())?.value || '';
+
+assert.match(header('Content-Security-Policy'), /default-src 'self'/, 'CSP must define default-src self');
+assert.match(header('Content-Security-Policy'), /object-src 'none'/, 'CSP must block object embedding');
+assert.match(header('Content-Security-Policy'), /frame-ancestors 'none'/, 'CSP must block framing');
+assert.match(header('Strict-Transport-Security'), /max-age=31536000/, 'HSTS must be enabled');
+assert.match(header('X-Frame-Options'), /DENY/, 'X-Frame-Options must be DENY');
+
+const apiConfig = fs.readFileSync('api/config.js', 'utf8');
+assert.match(apiConfig, /TURN_SHARED_SECRET/, 'api/config.js must support ephemeral TURN credentials');
+assert.match(apiConfig, /createHmac\('sha1'/, 'api/config.js must mint coturn REST credentials');
+assert.match(apiConfig, /no-store/, 'api/config.js must not cache runtime credentials');
+
+const pushNotify = fs.readFileSync('supabase/functions/push-notify/index.ts', 'utf8');
+assert.match(pushNotify, /PUSH_WEBHOOK_SECRET/, 'push-notify must support a webhook secret');
+assert.match(pushNotify, /x-wisp-webhook-secret/, 'push-notify must check the webhook secret header');
+assert.match(pushNotify, /from\('messages'\)/, 'push-notify must re-read the message from the database');
+assert.match(pushNotify, /sender is not a chat member/, 'push-notify must validate sender membership');
+
+const linkPreview = fs.readFileSync('supabase/functions/link-preview/index.ts', 'utf8');
+assert.match(linkPreview, /auth\.getUser/, 'link-preview must verify the caller JWT');
+assert.match(linkPreview, /redirect:\s*'manual'/, 'link-preview must validate redirects manually');
+assert.match(linkPreview, /Deno\.resolveDns/, 'link-preview must check DNS targets');
+assert.match(linkPreview, /MAX_BYTES/, 'link-preview must cap response size');
+
+const migration = fs.readFileSync('supabase/migrations/20261209_security_hardening_pass_1.sql', 'utf8');
+assert.match(migration, /revoke execute on all functions in schema public from anon/i, 'migration must remove anon function execution');
+assert.match(migration, /sender_id = auth\.uid\(\) or public\.is_admin\(chat_id\)/i, 'migration must restrict message updates');
+
+console.log('security config hardening checks passed');

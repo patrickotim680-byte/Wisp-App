@@ -2,7 +2,7 @@
   "name": "wisp",
   "version": "1.0.0",
   "private": true,
-  "description": "Wisp \u2014 real-time chat, calls and presence on Supabase.",
+  "description": "Wisp — real-time chat, calls and presence on Supabase.",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=20"
@@ -13,7 +13,8 @@
     "format:fix": "prettier --write .",
     "test:voice": "node tests/voice/dsp.test.mjs && node tests/voice/graph.test.mjs",
     "test:calls": "node tests/calls/run.js",
-    "test": "npm run test:voice && npm run test:ui",
+    "test:security": "node tests/security/config-hardening.test.mjs",
+    "test": "npm run test:voice && npm run test:ui && npm run test:security",
     "test:all": "npm test && npm run test:calls",
     "test:ui": "node tests/ui/swipe-reply.test.mjs"
   },
