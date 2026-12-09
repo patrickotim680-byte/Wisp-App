@@ -1,150 +1,92 @@
 /* ==========================================================================
    Wisp — craft-floor corrections.
 
-   This file intentionally loads after the incumbent design system and call
-   chrome. It does not introduce a new visual world. It corrects measurable
-   accessibility and interaction defects while preserving Wisp's existing
-   colour, type, spacing and motion language.
+   Loaded last (styles.css -> call.css -> theme-packs.css -> this file).
+   It does not introduce a new visual world. It only corrects accessibility
+   and interaction defects, keeping Wisp's colour, type, spacing and motion.
+
+   Contrast values below are chosen to move text further from the 4.5:1
+   line; they are not a recorded measurement. Verify with a contrast checker
+   (DevTools > Inspect > colour picker shows the ratio) before claiming AA.
    ========================================================================== */
 
-/* The base light palette's tertiary ink was below 4.5:1 on both page and
-   surface backgrounds. Theme packs already ship their own checked values, so
-   only the un-packed light default is corrected here. */
+/* Tertiary ink in the un-packed light default (pre-login screens). Theme
+   packs ship their own checked --ink-3, so they are left alone. */
 html:not([data-theme="dark"]):not([data-pack]) {
   --ink-3: oklch(0.555 0.010 var(--hue-n));
+}
+
+/* Status colours used as text (auth errors, danger buttons) on light
+   surfaces. Darker for every light theme; dark mode keeps the originals. */
+html:not([data-theme="dark"]) {
   --danger: oklch(0.485 0.17 25);
   --good: oklch(0.49 0.13 155);
 }
 
-/* Keyboard focus must remain visible on every control, including components
-   that remove the browser outline for their pointer-focused state. The outer
-   white keyline keeps the accent ring readable over accent-coloured buttons,
-   dark call chrome, wallpapers and message bubbles. */
-:where(
-  button,
-  [href],
-  input,
-  textarea,
-  select,
-  [tabindex]:not([tabindex="-1"])
-):focus-visible {
+/* Keyboard focus: one consistent, thick ring on every operable element.
+   Outline only, so the incumbent input focus halo (box-shadow) survives. */
+:where(button, [href], input, textarea, select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 3px solid var(--accent) !important;
-  outline-offset: 3px !important;
-  box-shadow: 0 0 0 1px var(--surface) !important;
+  outline-offset: 2px !important;
 }
-
+/* On accent fills and the dark call chrome an accent ring disappears. */
 .call :where(button, [tabindex]):focus-visible,
-.out .bub :where(button, [href], [tabindex]):focus-visible {
-  outline-color: var(--on-accent) !important;
-  box-shadow: 0 0 0 2px oklch(0 0 0 / 0.55) !important;
+.out .bub :where(button, [href], [tabindex]):focus-visible,
+:where(.btn.primary, .icon-btn.send, .icon-btn.rec):focus-visible {
+  outline-color: var(--ink) !important;
 }
+.call :where(button, [tabindex]):focus-visible { outline-color: oklch(0.98 0 0) !important; }
 
-/* Inputs use an inset-style focus treatment in the incumbent design. Keep it,
-   but restore an explicit outline for forced-colours and keyboard users. */
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline-width: 2px !important;
-  outline-offset: 1px !important;
-}
-
-/* 44px is the interaction floor on touch surfaces. Compact density may reduce
-   visual padding, but never the operable hit area. */
-.icon-btn,
-.icon-btn.small-btn,
-.pw-eye,
-.msg-tools button,
-.chip,
-.btn.small,
-.react,
-.jump-new,
-.search-cancel {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.icon-btn.small-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-}
-
-.pw-eye {
-  width: 44px;
-  height: 44px;
-  right: 0;
-}
-.pw-shell input { padding-right: 48px; }
-
-.msg-tools { top: -22px; padding: 2px; }
-.msg-tools button {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-block: 8px;
-}
-
-.btn.small {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-block: 8px;
-}
-
-/* Keep the loading signature quiet and deliberate. The former 0.22em tracking
-   read as an unrelated display treatment rather than part of the product. */
+/* Boot mark: 0.22em tracking read as an ad treatment, not product chrome. */
 .boot-mark { letter-spacing: 0.12em; }
 
-/* The requested variable axis tops out at 700. */
+/* The loaded variable axis tops out at 700; 800 was silently clamped. */
 .auth-word { font-weight: 700; }
 
-/* Prevent initial content shifts while the nav settles and ensure the rail's
-   destinations retain comfortable touch height. */
-.rail-nav { min-height: 58px; }
-.rail-btn { min-height: 46px; }
+/* Fine pointers (mouse, trackpad): WCAG 2.2 2.5.8 floor of 24px. Only the
+   two controls that were under it change. */
+.msg-tools button { min-width: 28px; min-height: 28px; display: grid; place-items: center; }
 
-/* The conversation identity controls are custom buttons and need the same
-   minimum operable size as standard controls. */
-.conv-face { min-width: 44px; min-height: 44px; }
-.conv-id { min-height: 44px; }
-
-/* A compact desktop toolbar can be visually small, but touch devices need the
-   full target and should not depend on hover to expose it. */
-@media (hover: none), (pointer: coarse) {
-  .msg-tools {
-    position: static;
-    justify-self: end;
-    width: max-content;
-    margin-top: 2px;
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
-    box-shadow: none;
-    background: transparent;
-    border-color: transparent;
+/* Touch: 44px operable area everywhere a finger lands. Visual size of
+   pills is kept by growing padding, not the glyph. */
+@media (pointer: coarse) {
+  .icon-btn,
+  .icon-btn.small-btn,
+  .icon-btn.send,
+  .icon-btn.rec {
+    min-width: 44px;
+    min-height: 44px;
   }
+  .icon-btn.small-btn { width: 44px; height: 44px; border-radius: 12px; }
+
+  .pw-eye { width: 44px; height: 44px; right: 0; }
+  .pw-shell input { padding-right: 48px; }
+
+  .conv-face { width: 44px; height: 44px; }
+  .conv-id { min-height: 44px; }
+
+  .chip,
+  .btn.small {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .msg-tools { top: -24px; }
+  .msg-tools button { min-width: 44px; min-height: 44px; }
+
+  .rail-btn { min-height: 46px; }
 }
 
-/* Preserve affordances in Windows high-contrast mode instead of relying on
-   translucent fills and colour alone. */
+/* Windows high-contrast: selected states otherwise rely on translucent fills
+   that the forced palette removes. A real border keeps them distinguishable. */
 @media (forced-colors: active) {
-  .rail-glow,
   .tab.is-on,
   .chip.is-on,
-  .row.is-on {
-    border: 2px solid Highlight;
-  }
-  .round,
-  .icon-btn.send,
-  .icon-btn.rec,
-  .btn.primary {
-    forced-color-adjust: none;
+  .row.is-on,
+  .rail-btn.is-on {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
