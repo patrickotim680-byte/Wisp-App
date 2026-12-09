@@ -108,7 +108,7 @@
         <button class="conv-face" id="btn-conv-photo" title="View photo and profile" aria-label="View photo and profile">
           <img id="conv-avatar" alt="" />
         </button>
-        <button class="conv-id" id="conv-id" title="Details" aria-label="Conversation details">
+        <button class="conv-id" id="conv-id" title="Details">
           <b id="conv-name"></b><small id="conv-sub"></small>
         </button>
         <div class="conv-tools">
@@ -128,7 +128,7 @@
       </div>
 
       <div class="thread" id="thread"></div>
-      <button class="jump-new" id="jump-new" type="button" aria-label="Jump to newest messages" hidden>
+      <button class="jump-new" id="jump-new" type="button" hidden>
         <span class="ico" data-size="16" aria-hidden="true">down</span><span id="jump-new-count"></span>
       </button>
 
@@ -143,16 +143,16 @@
           </div>
           <!-- exactly one of these is visible at a time: mic on an empty
                composer, send the moment there is something to send -->
-          <button class="icon-btn small-btn" id="btn-voice-profile" title="Voice profile" aria-label="Voice profile"><span class="ico" data-size="16" aria-hidden="true">wave</span></button>
-          <button class="icon-btn rec" id="btn-mic" title="Hold to record, tap to record hands-free" aria-label="Record a voice message"><span class="ico" aria-hidden="true">mic</span></button>
-          <button class="icon-btn send" id="btn-send" title="Send" aria-label="Send message"><span class="ico" aria-hidden="true">send</span></button>
+          <button class="icon-btn small-btn" id="btn-voice-profile" title="Voice profile"><span class="ico" data-size="16" aria-hidden="true">wave</span></button>
+          <button class="icon-btn rec" id="btn-mic" title="Hold to record, tap to record hands-free"><span class="ico" aria-hidden="true">mic</span></button>
+          <button class="icon-btn send" id="btn-send" title="Send"><span class="ico" aria-hidden="true">send</span></button>
         </div>
         <div class="rec-strip" id="rec-strip" hidden>
           <span class="rec-dot" id="rec-dot"></span><span id="rec-time">0:00</span>
           <span class="noise-dot" id="noise-dot" title="Background noise: checking…"></span>
           <canvas id="rec-wave" height="28"></canvas>
           <small class="hint" id="rec-hint"></small>
-          <button class="icon-btn" id="rec-pause" title="Pause" aria-label="Pause recording"><span class="ico" aria-hidden="true">pause</span></button>
+          <button class="icon-btn" id="rec-pause" title="Pause"><span class="ico" aria-hidden="true">pause</span></button>
           <button class="btn small ghost" id="rec-cancel">Discard</button>
           <button class="btn small primary" id="rec-send">Send</button>
         </div>
@@ -168,19 +168,19 @@
   <nav class="rail" id="rail" aria-label="Main">
     <div class="rail-nav" id="rail-nav" role="tablist">
       <span class="rail-glow" aria-hidden="true"></span>
-      <button class="rail-btn is-on" role="tab" aria-selected="true" data-nav="chats" aria-label="Chats">
+      <button class="rail-btn is-on" role="tab" aria-selected="true" data-nav="chats">
         <span class="ico" aria-hidden="true">chat</span><span class="rail-label">Chats</span><b id="badge-unread" class="badge" hidden>0</b>
       </button>
-      <button class="rail-btn" role="tab" aria-selected="false" data-nav="calls" aria-label="Calls">
+      <button class="rail-btn" role="tab" aria-selected="false" data-nav="calls">
         <span class="ico" aria-hidden="true">call</span><span class="rail-label">Calls</span>
       </button>
-      <button class="rail-btn" role="tab" aria-selected="false" data-nav="people" aria-label="People">
+      <button class="rail-btn" role="tab" aria-selected="false" data-nav="people">
         <span class="ico" aria-hidden="true">person</span><span class="rail-label">People</span>
       </button>
-      <button class="rail-btn" role="tab" aria-selected="false" data-nav="saved" aria-label="Saved">
+      <button class="rail-btn" role="tab" aria-selected="false" data-nav="saved">
         <span class="ico" aria-hidden="true">star</span><span class="rail-label">Saved</span>
       </button>
-      <button class="rail-btn rail-btn-me" role="tab" aria-selected="false" data-nav="settings" aria-label="Settings">
+      <button class="rail-btn rail-btn-me" role="tab" aria-selected="false" data-nav="settings">
         <span class="rail-avatar" id="rail-avatar"><span class="ico" aria-hidden="true">gear</span></span><span class="rail-label">Settings</span>
       </button>
     </div>
@@ -213,18 +213,18 @@
       <rect class="call-glow-base" x="0" y="0" width="100%" height="100%" rx="40" ry="40" pathLength="100"/>
       <rect class="call-glow-rect" x="0" y="0" width="100%" height="100%" rx="40" ry="40" pathLength="100"/>
     </svg>
-    <button class="round" id="call-mute" title="Mute" aria-label="Mute microphone"><span class="ico" data-size="26" aria-hidden="true">mic-fill</span></button>
-    <button class="round" id="call-denoise" title="Noise removal on" aria-label="Noise removal" aria-pressed="true"><span class="ico" data-size="26" aria-hidden="true">wave</span></button>
-    <button class="round" id="call-share" title="Share screen" aria-label="Share screen"><span class="ico" data-size="26" aria-hidden="true">screen-fill</span></button>
-    <button class="round" id="call-cam" title="Camera" aria-label="Toggle camera"><span class="ico" data-size="26" aria-hidden="true">video-fill</span></button>
-    <button class="round" id="call-speaker" title="Speaker" aria-label="Toggle speaker"><span class="ico" data-size="26" aria-hidden="true">speaker-fill</span></button>
+    <button class="round" id="call-mute" title="Mute"><span class="ico" data-size="26" aria-hidden="true">mic-fill</span></button>
+    <button class="round" id="call-denoise" title="Noise removal on" aria-pressed="true"><span class="ico" data-size="26" aria-hidden="true">wave</span></button>
+    <button class="round" id="call-share" title="Share screen"><span class="ico" data-size="26" aria-hidden="true">screen-fill</span></button>
+    <button class="round" id="call-cam" title="Camera"><span class="ico" data-size="26" aria-hidden="true">video-fill</span></button>
+    <button class="round" id="call-speaker" title="Speaker"><span class="ico" data-size="26" aria-hidden="true">speaker-fill</span></button>
     <button class="round accept" id="call-accept" title="Accept" aria-label="Accept call"><span class="ico" data-size="26" aria-hidden="true">phone-fill</span></button>
     <button class="round hang" id="call-hang" title="End call" aria-label="End call"><span class="ico" data-size="26" aria-hidden="true">phone-down-fill</span></button>
   </div>
 </div>
 
 <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
-<dialog id="modal" aria-labelledby="modal-body"><div id="modal-body"></div></dialog>
+<dialog id="modal"><div id="modal-body"></div></dialog>
 <div id="lock" class="pane-center" hidden></div>
 
 <script type="module" src="/js/app.js"></script>
