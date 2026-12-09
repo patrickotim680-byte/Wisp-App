@@ -3,11 +3,11 @@
 // model weights, nothing leaves the phone. Three processors live here:
 //
 //   wisp-spectral-gate     the denoiser. STFT (1024-pt, 75% overlap, sqrt-Hann
-//                          analysis + synthesis) with a minimum-statistics
-//                          noise tracker that is VAD-aware (it will not learn
-//                          your voice as "noise"), and a decision-directed
-//                          Wiener gain (Ephraim–Malah) smoothed over time and
-//                          frequency to avoid "musical noise" warble.
+//                          analysis + synthesis) with VAD-aware two-stage
+//                          noise tracking, decision-directed Wiener gain,
+//                          speech-presence-shaped spectral flooring and
+//                          adaptive over-subtraction. It is still DSP, not a
+//                          neural source-separation model.
 //   wisp-deesser-envelope  a sidechain envelope follower for a split-band
 //                          de-esser (see voice-dsp.js for how its output
 //                          drives a filter's gain AudioParam).
@@ -71,9 +71,12 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
       const m = e.data || {};
       if (m.type === 'set-enabled') this._bypass = !m.enabled;
       else if (m.type === 'set-strength') {
-        // strength is baked into floor/bias at construction, so recompute them here
+        // strength controls both how deep pure-noise gaps go and how much of
+        // the old floor we keep under likely speech bins.
         const k = Math.max(0, Math.min(1, +m.strength || 0));
-        this.floor = 0.16 - 0.09 * k;
+        this.floorSpeech = 0.16 - 0.09 * k;
+        this.floorNoise = Math.max(0.025, this.floorSpeech * 0.42);
+        this.floor = this.floorSpeech;
         this.bias = 1.8 + 0.7 * k;
       }
       else if (m.type === 'close') this._bypass = true;
@@ -83,13 +86,17 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
     const N = FFT_SIZE, H = HOP, half = N / 2;
     this.N = N; this.H = H; this.half = half;
 
-    // How hard to suppress. `floor` is the deepest cut (never full silence,
-    // which sounds robotic); `bias` compensates the minimum tracker reading
-    // slightly below the true noise mean.
-    this.floor = o.floor ?? (0.16 - 0.09 * strength);      // strength 1 → -23 dB, 0.8 → -21 dB
+    // How hard to suppress. `floorSpeech` protects natural voice bins from
+    // metallic over-cutting; `floorNoise` lets pauses and noise-dominated bins
+    // go much deeper than the previous single floor. `bias` compensates the
+    // minimum tracker reading slightly below the true noise mean.
+    this.floorSpeech = o.floor ?? (0.16 - 0.09 * strength);      // strength 1 → -23 dB speech floor
+    this.floorNoise = o.floorNoise ?? Math.max(0.025, this.floorSpeech * 0.42); // ~-32 dB in likely noise
+    this.floor = this.floorSpeech;                              // kept for backward/debug compatibility
     this.bias = o.bias ?? (1.8 + 0.7 * strength);
-    this.ddAlpha = o.ddAlpha ?? 0.98;                       // decision-directed smoothing
-    this.beta = o.beta ?? 1.3;                              // >1 trades a little speech for deeper noise cuts
+    this.ddAlpha = o.ddAlpha ?? 0.98;                            // decision-directed smoothing
+    this.beta = o.beta ?? 1.3;                                   // base over-subtraction
+    this.betaMax = o.betaMax ?? 2.45;                            // stronger cut when SNR says "mostly noise"
 
     this.inRing = new Float32Array(N);
     this.writePtr = 0;
@@ -110,7 +117,8 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
     this.im = new Float32Array(N);
     this.y2 = new Float32Array(half + 1);      // instantaneous power
     this.ps = new Float32Array(half + 1);      // smoothed power
-    this.noise = new Float32Array(half + 1);   // tracked noise power
+    this.noise = new Float32Array(half + 1);   // slow tracked noise power
+    this.noiseFast = new Float32Array(half + 1); // fast tracker for non-stationary noise steps
     this.prev2 = new Float32Array(half + 1);   // enhanced power of the previous frame (decision-directed)
     this.gTmp = new Float32Array(half + 1);
     this.gain = new Float32Array(half + 1).fill(1);
@@ -120,8 +128,9 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
     this.speechFrames = 0;
 
     const hopSec = H / SR;
-    this.riseQuiet = Math.pow(10, (18 / 10) * hopSec);   // noise estimate may rise 18 dB/s when nobody is talking
+    this.riseQuiet = Math.pow(10, (18 / 10) * hopSec);   // slow floor may rise 18 dB/s when nobody is talking
     this.riseTalk = Math.pow(10, (1.5 / 10) * hopSec);   // ...but only 1.5 dB/s while someone is, so a long sentence is never learned as noise
+    this.riseFastQuiet = Math.pow(10, (48 / 10) * hopSec); // catches fan/traffic steps in a few frames
     this.escStart = o.escStart ?? 2.5; this.escRamp = o.escRamp ?? 2.5;
     this.riseEsc = Math.pow(10, ((o.escDb ?? 7.5) / 10) * hopSec);    // extra climb allowed once "speech" has persisted unnaturally long
     const binHz = SR / N;
@@ -131,14 +140,14 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
 
   processFrame() {
     const N = this.N, half = this.half, re = this.re, im = this.im;
-    const y2 = this.y2, ps = this.ps, noise = this.noise;
+    const y2 = this.y2, ps = this.ps, noise = this.noise, noiseFast = this.noiseFast;
 
     for (let i = 0; i < N; i++) { re[i] = this.frame[i] * this.win[i]; im[i] = 0; }
     fftInPlace(re, im, false);
     for (let k = 0; k <= half; k++) y2[k] = re[k] * re[k] + im[k] * im[k] + 1e-14;
 
     if (!this.init) {
-      for (let k = 0; k <= half; k++) { ps[k] = y2[k]; noise[k] = y2[k]; }
+      for (let k = 0; k <= half; k++) { ps[k] = y2[k]; noise[k] = y2[k]; noiseFast[k] = y2[k]; }
       this.init = true;
     }
     this.frames++;
@@ -153,11 +162,11 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
       for (let k = 0; k <= half; k++) e += y2[k];
       if (e > 1e-6 * half) {
         this._warm++;
-        for (let k = 0; k <= half; k++) { ps[k] = 0.6 * ps[k] + 0.4 * y2[k]; noise[k] = ps[k]; }
+        for (let k = 0; k <= half; k++) { ps[k] = 0.6 * ps[k] + 0.4 * y2[k]; noise[k] = ps[k]; noiseFast[k] = ps[k]; }
       }
     }
 
-    // --- noise tracking (minimum statistics, VAD-aware) -------------------
+    // --- noise tracking (minimum statistics, VAD-aware, two-stage) --------
     let sp = 0, np = 0;
     for (let k = 0; k <= half; k++) ps[k] = 0.6 * ps[k] + 0.4 * y2[k];
     for (let k = this.kLo; k <= this.kHi; k++) { sp += ps[k]; np += noise[k]; }
@@ -166,29 +175,52 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
     if (this.speech) { if (ratio < 3) this.speech = false; } else if (ratio > 5) this.speech = true;
     // "Speech" that never lets up for >2.5s is far more likely a noise step
     // (fan switches on, car passes) than a sentence, so the allowed climb
-    // rate ramps up the longer it persists instead of staying stuck (a normal sentence
-    // is well under the start time).
+    // rate ramps up the longer it persists instead of staying stuck.
     let rise = this.riseQuiet;
     if (this.speech) {
       const k = Math.min(1, Math.max(0, (this.speechFrames * this.H / SR - this.escStart) / this.escRamp));
       rise = this.riseTalk * Math.pow(this.riseEsc, k);
       this.speechFrames++;
     } else this.speechFrames = 0;
+
+    // The fast tracker exists to catch non-stationary noise (a fan switching on,
+    // a car passing, a wind gust) during PAUSES, long before the slow minimum
+    // tracker catches up. It must never climb while speech is present: a 6 dB/s
+    // climb across a multi-second sentence would learn vowels as noise and the
+    // deeper floorNoise would then cut the voice. So it is frozen during speech
+    // and only re-climbs once the VAD says the voice band has dropped away.
+    const fastFrozen = this.speech;
     for (let k = 0; k <= half; k++) {
       if (ps[k] < noise[k]) noise[k] += (ps[k] - noise[k]) * 0.5;   // fall to a quiet moment right away
       else noise[k] = Math.min(ps[k], noise[k] * rise);             // climb only slowly
+
+      if (ps[k] < noiseFast[k]) noiseFast[k] += (ps[k] - noiseFast[k]) * 0.75;
+      else if (!fastFrozen) noiseFast[k] = Math.min(ps[k], Math.max(noise[k], noiseFast[k] * this.riseFastQuiet));
     }
 
     // --- decision-directed Wiener gain -----------------------------------
     // The first ~300ms the estimator has seen nothing yet (and the person may
     // already be talking), so cap how hard it is allowed to cut.
-    const floorEff = this.frames < 56 ? Math.max(this.floor, 0.5) : this.floor;
+    const floorSpeech = this.frames < 56 ? Math.max(this.floorSpeech, 0.5) : this.floorSpeech;
+    const floorNoise = this.frames < 56 ? Math.max(this.floorNoise, 0.5) : this.floorNoise;
     const a = this.ddAlpha, bias = this.bias, g = this.gTmp, prev2 = this.prev2;
+    // While speech is present the fast tracker is not allowed to raise the noise
+    // floor on voice bins; it only deepens suppression in pauses and noise-only
+    // steps. This keeps the voice natural (passes the long-sentence floor) while
+    // still cleaning the gaps harder than the single-tracker engine did.
+    const useFast = !this.speech;
     for (let k = 0; k <= half; k++) {
-      const nk = noise[k] * bias;
+      const combinedNoise = useFast ? Math.max(noise[k], noiseFast[k] * 0.9) : noise[k];
+      const nk = combinedNoise * bias;
       const gamma = y2[k] / nk;
       const xi = a * prev2[k] / nk + (1 - a) * Math.max(gamma - 1, 0);
-      g[k] = Math.max(floorEff, xi / (this.beta + xi));
+      // Soft speech-presence proxy: low xi bins are probably background, high
+      // xi bins are probably voice partials. It shapes both the floor and the
+      // over-subtraction strength, giving deeper pauses without a robotic voice.
+      const spp = xi / (xi + 0.45);
+      const floor = floorNoise + (floorSpeech - floorNoise) * spp;
+      const betaEff = this.beta + (this.betaMax - this.beta) * (1 - spp);
+      g[k] = Math.max(floor, xi / (betaEff + xi));
     }
     // light smoothing over frequency and time: this is what removes the
     // random "bubbling" (musical noise) plain spectral subtraction leaves.

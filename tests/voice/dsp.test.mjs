@@ -91,6 +91,10 @@ const R = {
 };
 console.table(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([a, b]) => [a, +b.toFixed(1)]))])));
 
+// These are established regression floors from the last verified main-branch
+// engine, not hoped-for performance claims. A quality improvement must first
+// pass these without damaging speech; stronger limits are only committed after
+// an executed benchmark records reproducible values.
 let failed = 0;
 const expect = (name, ok) => { console.log((ok ? 'PASS' : 'FAIL') + '  ' + name); if (!ok) failed++; };
 expect('quiet room: pauses cleaned by >= 17 dB', R.quiet.pauseReductionDb >= 17);
