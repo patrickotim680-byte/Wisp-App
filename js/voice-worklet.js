@@ -131,7 +131,6 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
     this.riseQuiet = Math.pow(10, (18 / 10) * hopSec);   // slow floor may rise 18 dB/s when nobody is talking
     this.riseTalk = Math.pow(10, (1.5 / 10) * hopSec);   // ...but only 1.5 dB/s while someone is, so a long sentence is never learned as noise
     this.riseFastQuiet = Math.pow(10, (48 / 10) * hopSec); // catches fan/traffic steps in a few frames
-    this.riseFastTalk = Math.pow(10, (6 / 10) * hopSec);   // still conservative under speech
     this.escStart = o.escStart ?? 2.5; this.escRamp = o.escRamp ?? 2.5;
     this.riseEsc = Math.pow(10, ((o.escDb ?? 7.5) / 10) * hopSec);    // extra climb allowed once "speech" has persisted unnaturally long
     const binHz = SR / N;
@@ -184,17 +183,19 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
       this.speechFrames++;
     } else this.speechFrames = 0;
 
-    const fastRise = this.speech ? this.riseFastTalk : this.riseFastQuiet;
+    // The fast tracker exists to catch non-stationary noise (a fan switching on,
+    // a car passing, a wind gust) during PAUSES, long before the slow minimum
+    // tracker catches up. It must never climb while speech is present: a 6 dB/s
+    // climb across a multi-second sentence would learn vowels as noise and the
+    // deeper floorNoise would then cut the voice. So it is frozen during speech
+    // and only re-climbs once the VAD says the voice band has dropped away.
+    const fastFrozen = this.speech;
     for (let k = 0; k <= half; k++) {
       if (ps[k] < noise[k]) noise[k] += (ps[k] - noise[k]) * 0.5;   // fall to a quiet moment right away
       else noise[k] = Math.min(ps[k], noise[k] * rise);             // climb only slowly
 
-      // The fast tracker is not used alone, because that would learn vowels as
-      // noise. It is combined with the slow tracker below and protected by the
-      // same global VAD, but it lets a traffic/fan/wind step be suppressed long
-      // before the slow minimum tracker catches up.
       if (ps[k] < noiseFast[k]) noiseFast[k] += (ps[k] - noiseFast[k]) * 0.75;
-      else noiseFast[k] = Math.min(ps[k], Math.max(noise[k], noiseFast[k] * fastRise));
+      else if (!fastFrozen) noiseFast[k] = Math.min(ps[k], Math.max(noise[k], noiseFast[k] * this.riseFastQuiet));
     }
 
     // --- decision-directed Wiener gain -----------------------------------
@@ -203,8 +204,13 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
     const floorSpeech = this.frames < 56 ? Math.max(this.floorSpeech, 0.5) : this.floorSpeech;
     const floorNoise = this.frames < 56 ? Math.max(this.floorNoise, 0.5) : this.floorNoise;
     const a = this.ddAlpha, bias = this.bias, g = this.gTmp, prev2 = this.prev2;
+    // While speech is present the fast tracker is not allowed to raise the noise
+    // floor on voice bins; it only deepens suppression in pauses and noise-only
+    // steps. This keeps the voice natural (passes the long-sentence floor) while
+    // still cleaning the gaps harder than the single-tracker engine did.
+    const useFast = !this.speech;
     for (let k = 0; k <= half; k++) {
-      const combinedNoise = Math.max(noise[k], noiseFast[k] * 0.9);
+      const combinedNoise = useFast ? Math.max(noise[k], noiseFast[k] * 0.9) : noise[k];
       const nk = combinedNoise * bias;
       const gamma = y2[k] / nk;
       const xi = a * prev2[k] / nk + (1 - a) * Math.max(gamma - 1, 0);
