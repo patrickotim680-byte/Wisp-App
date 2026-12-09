@@ -4,14 +4,18 @@
 //     The private key is wrapped with AES-GCM using a PBKDF2 key derived from
 //     the account password, so the server stores only ciphertext.
 //   • Each e2ee chat has one AES-256-GCM key, wrapped once per member with
-//     that member's public key (chat_keys).
+//     that member's public key (chat_keys). Public keys are retrieved via the
+//     get_chat_public_keys() RPC, which only returns them for verified chat
+//     members — the old direct user_keys table read was removed in the
+//     security hardening pass because it exposed every private key backup to
+//     any signed-in account.
 //   • Message bodies are AES-GCM encrypted client-side; the server sees only
 //     ciphertext + IV.
 // Limitations: no forward secrecy, no post-compromise security, no key
 // verification/safety numbers, no ratchet. Server-side full-text search and
 // the SQL digest cannot read encrypted chats, by design.
 
-import { sb } from './db.js';
+import { sb, rpc } from './db.js';
 import { S } from './state.js';
 
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -46,6 +50,7 @@ export async function createIdentity(password) {
 
 export async function unlockIdentity(password) {
   const cached = sessionStorage.getItem('wisp.priv');
+  // Only reads own row; RLS restricts user_keys to the owner's row.
   const { data } = await sb.from('user_keys').select('*').eq('user_id', S.me.id).maybeSingle();
   if (!data) { if (password) await createIdentity(password); return !!S.keys; }
   const pub = await crypto.subtle.importKey('jwk', data.public_jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, true, ['encrypt']);
@@ -75,10 +80,13 @@ export async function chatKey(chatId, memberIds) {
     S.chatKeys.set(chatId, key);
     return key;
   }
-  // first member to turn encryption on mints the key and wraps it for everyone
+  // First member to turn encryption on mints the key and wraps it for everyone.
+  // Fetched via RPC — the direct user_keys table read was replaced because it
+  // returned every user's key backup to any signed-in account. The RPC limits
+  // results to users who are verified members of p_chat.
   const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
   const raw = await crypto.subtle.exportKey('raw', key);
-  const { data: keys } = await sb.from('user_keys').select('user_id, public_jwk').in('user_id', memberIds);
+  const keys = await rpc('get_chat_public_keys', { p_chat: chatId, p_users: memberIds });
   const rows = [];
   for (const k of keys || []) {
     const pub = await crypto.subtle.importKey('jwk', k.public_jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, true, ['encrypt']);

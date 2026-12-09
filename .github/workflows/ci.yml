@@ -22,7 +22,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Voice DSP / audio-graph + UI gesture tests (offline, no browser needed)
+      - name: Voice DSP / audio-graph + UI gesture + security config tests
         run: npm test
 
   call-stack-e2e:
