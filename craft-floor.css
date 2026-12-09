@@ -1,0 +1,150 @@
+/* ==========================================================================
+   Wisp — craft-floor corrections.
+
+   This file intentionally loads after the incumbent design system and call
+   chrome. It does not introduce a new visual world. It corrects measurable
+   accessibility and interaction defects while preserving Wisp's existing
+   colour, type, spacing and motion language.
+   ========================================================================== */
+
+/* The base light palette's tertiary ink was below 4.5:1 on both page and
+   surface backgrounds. Theme packs already ship their own checked values, so
+   only the un-packed light default is corrected here. */
+html:not([data-theme="dark"]):not([data-pack]) {
+  --ink-3: oklch(0.555 0.010 var(--hue-n));
+  --danger: oklch(0.485 0.17 25);
+  --good: oklch(0.49 0.13 155);
+}
+
+/* Keyboard focus must remain visible on every control, including components
+   that remove the browser outline for their pointer-focused state. The outer
+   white keyline keeps the accent ring readable over accent-coloured buttons,
+   dark call chrome, wallpapers and message bubbles. */
+:where(
+  button,
+  [href],
+  input,
+  textarea,
+  select,
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 1px var(--surface) !important;
+}
+
+.call :where(button, [tabindex]):focus-visible,
+.out .bub :where(button, [href], [tabindex]):focus-visible {
+  outline-color: var(--on-accent) !important;
+  box-shadow: 0 0 0 2px oklch(0 0 0 / 0.55) !important;
+}
+
+/* Inputs use an inset-style focus treatment in the incumbent design. Keep it,
+   but restore an explicit outline for forced-colours and keyboard users. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-width: 2px !important;
+  outline-offset: 1px !important;
+}
+
+/* 44px is the interaction floor on touch surfaces. Compact density may reduce
+   visual padding, but never the operable hit area. */
+.icon-btn,
+.icon-btn.small-btn,
+.pw-eye,
+.msg-tools button,
+.chip,
+.btn.small,
+.react,
+.jump-new,
+.search-cancel {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.icon-btn.small-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.pw-eye {
+  width: 44px;
+  height: 44px;
+  right: 0;
+}
+.pw-shell input { padding-right: 48px; }
+
+.msg-tools { top: -22px; padding: 2px; }
+.msg-tools button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 8px;
+}
+
+.btn.small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 8px;
+}
+
+/* Keep the loading signature quiet and deliberate. The former 0.22em tracking
+   read as an unrelated display treatment rather than part of the product. */
+.boot-mark { letter-spacing: 0.12em; }
+
+/* The requested variable axis tops out at 700. */
+.auth-word { font-weight: 700; }
+
+/* Prevent initial content shifts while the nav settles and ensure the rail's
+   destinations retain comfortable touch height. */
+.rail-nav { min-height: 58px; }
+.rail-btn { min-height: 46px; }
+
+/* The conversation identity controls are custom buttons and need the same
+   minimum operable size as standard controls. */
+.conv-face { min-width: 44px; min-height: 44px; }
+.conv-id { min-height: 44px; }
+
+/* A compact desktop toolbar can be visually small, but touch devices need the
+   full target and should not depend on hover to expose it. */
+@media (hover: none), (pointer: coarse) {
+  .msg-tools {
+    position: static;
+    justify-self: end;
+    width: max-content;
+    margin-top: 2px;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    box-shadow: none;
+    background: transparent;
+    border-color: transparent;
+  }
+}
+
+/* Preserve affordances in Windows high-contrast mode instead of relying on
+   translucent fills and colour alone. */
+@media (forced-colors: active) {
+  .rail-glow,
+  .tab.is-on,
+  .chip.is-on,
+  .row.is-on {
+    border: 2px solid Highlight;
+  }
+  .round,
+  .icon-btn.send,
+  .icon-btn.rec,
+  .btn.primary {
+    forced-color-adjust: none;
+  }
+}
