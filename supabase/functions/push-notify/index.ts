@@ -3,8 +3,13 @@
 // mode, quiet hours, notify_level and notification-preview privacy.
 //
 // Deploy:  supabase functions deploy push-notify --no-verify-jwt
-// Secrets: SERVICE_ROLE_KEY, SUPABASE_URL, FCM_PROJECT_ID, FCM_CLIENT_EMAIL,
-// FCM_PRIVATE_KEY. Optional but recommended: PUSH_WEBHOOK_SECRET.
+// Required secrets: SERVICE_ROLE_KEY, SUPABASE_URL, PUSH_WEBHOOK_SECRET.
+// Optional FCM secrets: FCM_PROJECT_ID, FCM_CLIENT_EMAIL, FCM_PRIVATE_KEY.
+//
+// Because verify_jwt=false is required for a database webhook, this function
+// authenticates the webhook itself with x-wisp-webhook-secret. Do not accept
+// service-role bearer tokens from request headers: those are too sensitive to
+// store in webhook definitions or trigger metadata.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
@@ -16,7 +21,6 @@ const FCM_EMAIL = Deno.env.get('FCM_CLIENT_EMAIL') ?? '';
 const FCM_KEY = (Deno.env.get('FCM_PRIVATE_KEY') ?? '').replace(/\\n/g, '\n');
 
 const db = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
-
 let cachedToken: { token: string; exp: number } | null = null;
 
 function json(data: unknown, init: ResponseInit = {}) {
@@ -26,16 +30,14 @@ function json(data: unknown, init: ResponseInit = {}) {
   });
 }
 
-function authorisedWebhook(req: Request): boolean {
-  const gotSecret = req.headers.get('x-wisp-webhook-secret') ?? '';
-  if (PUSH_WEBHOOK_SECRET && gotSecret === PUSH_WEBHOOK_SECRET) return true;
-
-  // Compatibility with the existing database webhook, which sends the service
-  // role token in the Authorization header. This is still far better than an
-  // unauthenticated public function. Move the webhook to PUSH_WEBHOOK_SECRET as
-  // soon as the secret is configured in Supabase.
-  const auth = req.headers.get('authorization') ?? '';
-  return auth === `Bearer ${SERVICE_ROLE}`;
+function requireWebhook(req: Request): Response | null {
+  if (!PUSH_WEBHOOK_SECRET) {
+    console.error('PUSH_WEBHOOK_SECRET is not configured');
+    return json({ error: 'server misconfigured' }, { status: 500 });
+  }
+  const got = req.headers.get('x-wisp-webhook-secret') ?? '';
+  if (got !== PUSH_WEBHOOK_SECRET) return json({ error: 'forbidden' }, { status: 403 });
+  return null;
 }
 
 async function accessToken(): Promise<string | null> {
@@ -104,7 +106,8 @@ function messageIdFromWebhook(body: any): string | null {
 Deno.serve(async req => {
   try {
     if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
-    if (!authorisedWebhook(req)) return json({ error: 'forbidden' }, { status: 403 });
+    const authError = requireWebhook(req);
+    if (authError) return authError;
 
     const body = await req.json();
     const messageId = messageIdFromWebhook(body);
@@ -166,7 +169,7 @@ Deno.serve(async req => {
 
       for (const d of (devices ?? []).filter(x => x.user_id === t.user_id)) {
         if (!token) {
-          console.log('no FCM credentials: would notify', d.token, title);
+          console.log('no FCM credentials: would notify', title);
           continue;
         }
 
@@ -200,6 +203,6 @@ Deno.serve(async req => {
     return json({ notified: sent.length });
   } catch (e) {
     console.error(e);
-    return new Response(String(e), { status: 500 });
+    return new Response('internal error', { status: 500 });
   }
 });

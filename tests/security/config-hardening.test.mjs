@@ -17,10 +17,11 @@ assert.match(apiConfig, /createHmac\('sha1'/, 'api/config.js must mint coturn RE
 assert.match(apiConfig, /no-store/, 'api/config.js must not cache runtime credentials');
 
 const pushNotify = fs.readFileSync('supabase/functions/push-notify/index.ts', 'utf8');
-assert.match(pushNotify, /PUSH_WEBHOOK_SECRET/, 'push-notify must support a webhook secret');
+assert.match(pushNotify, /PUSH_WEBHOOK_SECRET/, 'push-notify must require a webhook secret');
 assert.match(pushNotify, /x-wisp-webhook-secret/, 'push-notify must check the webhook secret header');
 assert.match(pushNotify, /from\('messages'\)/, 'push-notify must re-read the message from the database');
 assert.match(pushNotify, /sender is not a chat member/, 'push-notify must validate sender membership');
+assert.doesNotMatch(pushNotify, /Bearer \$\{SERVICE_ROLE\}/, 'push-notify must not accept service-role bearer tokens from request headers');
 
 const linkPreview = fs.readFileSync('supabase/functions/link-preview/index.ts', 'utf8');
 assert.match(linkPreview, /auth\.getUser/, 'link-preview must verify the caller JWT');
@@ -38,5 +39,9 @@ assert.match(migration, /user_id <> auth\.uid\(\)/i, 'migration must block direc
 assert.match(migration, /keys_read_own/i, 'migration must restrict user_keys reads to the owner');
 assert.match(migration, /get_chat_public_keys/i, 'migration must provide a safe public-key RPC');
 assert.match(migration, /sender_id = auth\.uid\(\) or public\.is_admin\(chat_id\)/i, 'migration must restrict message updates');
+
+const pushTriggerMigration = fs.readFileSync('supabase/migrations/20261209_remove_service_role_push_trigger.sql', 'utf8');
+assert.match(pushTriggerMigration, /drop trigger if exists "push-notify" on public\.messages/i, 'migration must remove the trigger with embedded service-role token');
+assert.doesNotMatch(pushTriggerMigration, /eyJ[A-Za-z0-9_-]+\./, 'migration must not contain JWT-looking tokens');
 
 console.log('security config hardening checks passed');
