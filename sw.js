@@ -14,7 +14,7 @@
 // file changes; the old cache is dropped on activate, and a stale-while-
 // revalidate fetch handler means even a missed bump self-heals within one
 // extra load instead of sticking forever.
-const CACHE_VERSION = 'wisp-shell-v3';
+const CACHE_VERSION = 'wisp-shell-v4';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css', '/manifest.webmanifest',
   '/js/app.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/chats.js', '/js/composer.js',
