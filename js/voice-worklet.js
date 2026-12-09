@@ -62,6 +62,22 @@ function fftInPlace(re, im, invert) {
 class SpectralGateProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
+    // Live-call control: toggle, strength and periodic timing metrics. Voice
+    // notes never send these messages, so their behaviour is unchanged.
+    this._bypass = false;
+    this._liveCall = !!(options.processorOptions && options.processorOptions.liveCall);
+    this._mFrames = 0; this._mLast = 0;
+    this.port.onmessage = (e) => {
+      const m = e.data || {};
+      if (m.type === 'set-enabled') this._bypass = !m.enabled;
+      else if (m.type === 'set-strength') {
+        // strength is baked into floor/bias at construction, so recompute them here
+        const k = Math.max(0, Math.min(1, +m.strength || 0));
+        this.floor = 0.16 - 0.09 * k;
+        this.bias = 1.8 + 0.7 * k;
+      }
+      else if (m.type === 'close') this._bypass = true;
+    };
     const o = options.processorOptions || {};
     const strength = o.strength ?? 1;
     const N = FFT_SIZE, H = HOP, half = N / 2;
@@ -183,6 +199,7 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
     const input = inputs[0] && inputs[0][0];
     const output = outputs[0][0];
     if (!input) { output.fill(0); return true; }
+    if (this._bypass) { output.set(input); return true; }
     const N = this.N, rlen = this.outRing.length;
     for (let i = 0; i < input.length; i++) {
       this.inRing[this.writePtr] = input[i];
@@ -198,6 +215,15 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
         this.outRead = (this.outRead + 1) % rlen;
       } else {
         output[i] = 0; // ~21ms startup latency: a silent lead-in, never a dropped word
+      }
+    }
+    if (this._liveCall && typeof currentTime === 'number') {
+      // currentTime only advances per 128-frame quantum, so per-call timing would
+      // read 0. Report a once-a-second heartbeat instead: proof the node is running.
+      this._mFrames++;
+      if (!this._mLast || currentTime - this._mLast > 1) {
+        this.port.postMessage({ type: 'metrics', quanta: this._mFrames, bypass: this._bypass });
+        this._mLast = currentTime; this._mFrames = 0;
       }
     }
     return true;

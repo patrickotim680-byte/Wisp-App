@@ -150,3 +150,15 @@
 .call.multi.audio .call-avatar { display: none }
 .call.multi.audio .call-meta { top: calc(18px + env(safe-area-inset-top, 0px)) }
 .call.multi.audio .call-grid { padding-top: calc(86px + env(safe-area-inset-top, 0px)); background: transparent }
+
+/* ── live-call noise removal toggle ───────────────────────────────────────
+   Same .round pill. Accent while the denoiser is live; the shared .round.off
+   rule (white) shows when the person switches it off. */
+#call-denoise.is-live { background: var(--accent, oklch(0.62 0.17 255)); }
+
+/* Five buttons now share the bar: tighten up on narrow phones so it never
+   overflows the screen edge. */
+@media (max-width: 400px) {
+  .call-bar { gap: 6px; padding: 10px; }
+  .call-bar .round { width: 52px; height: 52px; }
+}

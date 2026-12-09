@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Wisp Denoiser Test Harness</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:30px auto;padding:0 16px;color:#231f1b;background:#faf8f4}
+h1{letter-spacing:-.03em}.card{background:#fff;border:1px solid #e7dfd5;border-radius:16px;padding:18px;margin:14px 0}
+label{display:grid;gap:6px;margin:10px 0}input,button,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid #d8cfc3}
+button{cursor:pointer;background:#4f46e5;color:#fff;border-color:transparent;font-weight:650}
+pre{white-space:pre-wrap;background:#191714;color:#f8f4ea;border-radius:14px;padding:14px;overflow:auto}
+audio{width:100%;margin:8px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:720px){.grid{grid-template-columns:1fr}}</style></head>
+<body><h1>Wisp Denoiser Test Harness</h1>
+<p>Mixes clean speech + noise at a known SNR, runs it through the same <code>wisp-spectral-gate</code> AudioWorklet the live call uses, and reports objective before/after checks. Numbers come from your run.</p>
+<div class="card">
+<label>Clean speech file<input id="clean" type="file" accept="audio/*"></label>
+<label>Noise file (fan / car / wind / background talk)<input id="noise" type="file" accept="audio/*"></label>
+<label>Mix SNR<select id="snr"><option value="-5">-5 dB</option><option value="0" selected>0 dB</option><option value="5">5 dB</option><option value="10">10 dB</option></select></label>
+<button id="run">Run denoiser test</button></div>
+<div class="grid"><div class="card"><h3>Noisy input</h3><audio id="na" controls></audio></div>
+<div class="card"><h3>Denoised output</h3><audio id="oa" controls></audio></div></div>
+<div class="card"><h3>Results</h3><pre id="log">Waiting for files…</pre></div>
+<script type="module" src="./denoiser-test.js"></script></body></html>

@@ -25,6 +25,7 @@ import { ins, upd, sel, channel, drop } from './db.js';
 import { S, person, nameOf } from './state.js';
 import { $, h, toast, oops, dur, iconEl, initials, swapIcon, modal, closeModal, clock, dayLabel, avatarData } from './util.js';
 import { startRing, stopRing, notifyIncomingCall } from './notify.js';
+import { createCallDenoiser, syncDenoiserTrack, denoiserDebug } from './call-denoiser.js';
 
 let ice = [{ urls: 'stun:stun.l.google.com:19302' }];
 export function setIceServers(list) { if (list?.length) ice = list; }
@@ -39,6 +40,12 @@ const earlyIce = new Map();   // user_id -> candidates that beat their peer conn
 const meters = new Map();     // 'me' | user_id -> { an, buf, on, hold }   (who is talking)
 let call = null;              // { id, chat_id, kind, role, group, callerId, joined:Set, seen:Set, gate, queued[], timer, t0 }
 let local = null;
+let rawLocal = null;          // original getUserMedia stream (raw mic + camera)
+let denoiser = null;          // createCallDenoiser() handle
+let denoiseOn = true;         // live-call noise removal default/state
+const denoisePref = () => localStorage.getItem('wisp.callDenoise') !== 'off';
+const sendStream = () => local || rawLocal;
+const rawStream  = () => rawLocal || local;
 let screenTrack = null;
 let shareStream = null;
 let statsTimer = null;
@@ -100,18 +107,58 @@ function show(on) {
   $('#call-accept').style.display = call?.role === 'callee' && !call?.answered ? 'grid' : 'none';
 }
 
+function setDenoiseBtn(on, active) {
+  const btn = $('#call-denoise');
+  if (!btn) return;
+  btn.classList.toggle('off', !on);
+  btn.classList.toggle('is-live', !!active && on);
+  btn.setAttribute('aria-pressed', String(!!on));
+  btn.title = on ? (active ? 'Noise removal on' : 'Noise removal on (unavailable, using raw mic)') : 'Noise removal off';
+  swapIcon(btn, 'wave', GLYPH);
+}
+
+function applyDenoise(on) {
+  denoiseOn = !!on;
+  localStorage.setItem('wisp.callDenoise', denoiseOn ? 'on' : 'off');
+  denoiser?.setEnabled?.(denoiseOn);
+  syncDenoiserTrack(rawLocal, local);
+  setDenoiseBtn(denoiseOn, !!denoiser?.active && denoiseOn);
+  toast(denoiseOn ? 'Noise removal on' : 'Noise removal off');
+}
+
+async function closeDenoiser() {
+  const d = denoiser; denoiser = null;
+  if (d) { try { await d.close(); } catch (e) { console.warn('close denoiser', e); } }
+}
+
 async function getLocal(kind) {
   // A mesh sends your video once per person. Three links at 720p would swamp a
   // phone uplink, so a group call asks the camera for less up front.
   const group = !!call?.group;
-  local = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true },
+  denoiseOn = denoisePref();
+  rawLocal = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
     video: kind === 'video'
       ? (group ? { width: { ideal: 640 }, frameRate: { ideal: 24 }, facingMode: 'user' } : { width: { ideal: 1280 }, facingMode: 'user' })
       : false,
   });
+
+  // Route the mic through the on-device denoiser. The track added to each peer
+  // is the PROCESSED one, so the other side hears cleaned audio. On any failure
+  // this returns the raw track unchanged, so the call still works.
+  await closeDenoiser();
+  denoiser = await createCallDenoiser(rawLocal, {
+    enabled: denoiseOn, strength: 0.85,
+    onstatus: st => { setDenoiseBtn(denoiseOn, !!st.active && denoiseOn);
+      window.__wispDenoiser = { status: denoiserDebug(rawLocal, local, denoiser) }; },
+    onmetrics: m => { window.__wispDenoiser = { status: denoiserDebug(rawLocal, local, denoiser), metrics: m }; },
+  });
+  local = denoiser.outputStream || rawLocal;
+
+  // The preview shows your camera; audio is never played back locally.
   ui.self().srcObject = local;
   ui.self().hidden = kind !== 'video';
+  setDenoiseBtn(denoiseOn, !!denoiser?.active && denoiseOn);
   return local;
 }
 
@@ -636,6 +683,8 @@ export async function hangup(reason = 'ended') {
   peers.forEach(p => { clearTimeout(p.iceTimer); clearTimeout(p.failTimer); try { p.pc.close(); } catch {} });
   peers.clear(); earlyIce.clear();
   local?.getTracks().forEach(t => t.stop());
+  try { rawLocal?.getTracks().forEach(t => t.stop()); } catch {}
+  closeDenoiser(); rawLocal = null;
   shareStream?.getTracks().forEach(t => { try { t.stop(); } catch {} });
   try { screenTrack?.stop(); } catch {}
   local = null; screenTrack = null; shareStream = null;
@@ -770,6 +819,7 @@ async function toggleSpeaker(btn) {
 }
 
 export function mountCalls() {
+  { const b = $('#call-denoise'); if (b) b.onclick = () => applyDenoise(!denoiseOn); }
   $('#btn-call-audio').onclick = () => startCall('audio');
   $('#btn-call-video').onclick = () => startCall('video');
   $('#call-hang').onclick = () => hangup('ended');
@@ -777,10 +827,16 @@ export function mountCalls() {
   $('#call-share').onclick = toggleShare;
   $('#call-speaker').onclick = e => toggleSpeaker(e.currentTarget);
   $('#call-mute').onclick = e => {
-    const t = local?.getAudioTracks()[0]; if (!t) return;
-    t.enabled = !t.enabled;
-    e.currentTarget.classList.toggle('off', !t.enabled);
-    swapIcon(e.currentTarget, t.enabled ? 'mic-fill' : 'mic-off-fill', GLYPH);
+    const raw = rawStream()?.getAudioTracks()[0];
+    const snd = sendStream()?.getAudioTracks()[0];
+    const cur = raw || snd;
+    if (!cur) return;
+    const next = !cur.enabled;
+    if (raw) raw.enabled = next;
+    if (snd) snd.enabled = next;
+    e.currentTarget.classList.toggle('off', !next);
+    swapIcon(e.currentTarget, next ? 'mic-fill' : 'mic-off-fill', GLYPH);
+    syncDenoiserTrack(rawLocal, local);
   };
   $('#call-cam').onclick = e => {
     const t = local?.getVideoTracks()[0]; if (!t) return;
