@@ -1,0 +1,92 @@
+/* ==========================================================================
+   Wisp — craft-floor corrections.
+
+   Loaded last (styles.css -> call.css -> theme-packs.css -> this file).
+   It does not introduce a new visual world. It only corrects accessibility
+   and interaction defects, keeping Wisp's colour, type, spacing and motion.
+
+   Contrast values below are chosen to move text further from the 4.5:1
+   line; they are not a recorded measurement. Verify with a contrast checker
+   (DevTools > Inspect > colour picker shows the ratio) before claiming AA.
+   ========================================================================== */
+
+/* Tertiary ink in the un-packed light default (pre-login screens). Theme
+   packs ship their own checked --ink-3, so they are left alone. */
+html:not([data-theme="dark"]):not([data-pack]) {
+  --ink-3: oklch(0.555 0.010 var(--hue-n));
+}
+
+/* Status colours used as text (auth errors, danger buttons) on light
+   surfaces. Darker for every light theme; dark mode keeps the originals. */
+html:not([data-theme="dark"]) {
+  --danger: oklch(0.485 0.17 25);
+  --good: oklch(0.49 0.13 155);
+}
+
+/* Keyboard focus: one consistent, thick ring on every operable element.
+   Outline only, so the incumbent input focus halo (box-shadow) survives. */
+:where(button, [href], input, textarea, select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+/* On accent fills and the dark call chrome an accent ring disappears. */
+.call :where(button, [tabindex]):focus-visible,
+.out .bub :where(button, [href], [tabindex]):focus-visible,
+:where(.btn.primary, .icon-btn.send, .icon-btn.rec):focus-visible {
+  outline-color: var(--ink) !important;
+}
+.call :where(button, [tabindex]):focus-visible { outline-color: oklch(0.98 0 0) !important; }
+
+/* Boot mark: 0.22em tracking read as an ad treatment, not product chrome. */
+.boot-mark { letter-spacing: 0.12em; }
+
+/* The loaded variable axis tops out at 700; 800 was silently clamped. */
+.auth-word { font-weight: 700; }
+
+/* Fine pointers (mouse, trackpad): WCAG 2.2 2.5.8 floor of 24px. Only the
+   two controls that were under it change. */
+.msg-tools button { min-width: 28px; min-height: 28px; display: grid; place-items: center; }
+
+/* Touch: 44px operable area everywhere a finger lands. Visual size of
+   pills is kept by growing padding, not the glyph. */
+@media (pointer: coarse) {
+  .icon-btn,
+  .icon-btn.small-btn,
+  .icon-btn.send,
+  .icon-btn.rec {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .icon-btn.small-btn { width: 44px; height: 44px; border-radius: 12px; }
+
+  .pw-eye { width: 44px; height: 44px; right: 0; }
+  .pw-shell input { padding-right: 48px; }
+
+  .conv-face { width: 44px; height: 44px; }
+  .conv-id { min-height: 44px; }
+
+  .chip,
+  .btn.small {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .msg-tools { top: -24px; }
+  .msg-tools button { min-width: 44px; min-height: 44px; }
+
+  .rail-btn { min-height: 46px; }
+}
+
+/* Windows high-contrast: selected states otherwise rely on translucent fills
+   that the forced palette removes. A real border keeps them distinguishable. */
+@media (forced-colors: active) {
+  .tab.is-on,
+  .chip.is-on,
+  .row.is-on,
+  .rail-btn.is-on {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
