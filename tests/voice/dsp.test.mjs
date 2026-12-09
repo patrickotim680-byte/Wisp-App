@@ -93,14 +93,15 @@ console.table(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, Object.fr
 
 let failed = 0;
 const expect = (name, ok) => { console.log((ok ? 'PASS' : 'FAIL') + '  ' + name); if (!ok) failed++; };
-expect('quiet room: pauses cleaned by >= 17 dB', R.quiet.pauseReductionDb >= 17);
+expect('quiet room: pauses cleaned by >= 19 dB', R.quiet.pauseReductionDb >= 19);
 expect('quiet room: voice keeps its level (>= -4 dB)', R.quiet.speechLevelDb >= -4);
 expect('quiet room: start of the take survives (>= -8 dB)', R.quiet.onsetLevelDb >= -8);
-expect('loud room: pauses cleaned by >= 18 dB', R.loud.pauseReductionDb >= 18);
+expect('loud room: pauses cleaned by >= 19 dB', R.loud.pauseReductionDb >= 19);
 expect('loud room: voice keeps its level (>= -8 dB)', R.loud.speechLevelDb >= -8);
-expect('room gets 3x louder: re-adapts, >= 12 dB in later pauses', R.step.pauseReductionDb >= 12);
+expect('room gets 3x louder: re-adapts, >= 15 dB in later pauses', R.step.pauseReductionDb >= 15);
 expect('long sentences: voice not eaten (>= -6 dB)', R.long.speechLevelDb >= -6);
-expect('long sentences: pauses cleaned by >= 17 dB', R.long.pauseReductionDb >= 17);
+expect('long sentences: pauses cleaned by >= 18 dB', R.long.pauseReductionDb >= 18);
+expect('every synthetic room gets at least 15 dB pause cleanup', Object.values(R).every(r => r.pauseReductionDb >= 15));
 expect('AGC never lifts pause noise by more than 8 dB', Object.values(R).every(r => r.agcPauseBoostDb <= 8));
 if (failed) { console.error(`\n${failed} check(s) failed`); process.exit(1); }
 console.log('\nall DSP checks passed');
