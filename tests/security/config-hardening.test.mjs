@@ -28,8 +28,15 @@ assert.match(linkPreview, /redirect:\s*'manual'/, 'link-preview must validate re
 assert.match(linkPreview, /Deno\.resolveDns/, 'link-preview must check DNS targets');
 assert.match(linkPreview, /MAX_BYTES/, 'link-preview must cap response size');
 
+const crypto = fs.readFileSync('js/crypto.js', 'utf8');
+assert.match(crypto, /get_chat_public_keys/, 'crypto must fetch public keys through the restricted RPC');
+assert.doesNotMatch(crypto, /from\('user_keys'\)\.select\('user_id, public_jwk'\)/, 'crypto must not broadly read public keys from user_keys');
+
 const migration = fs.readFileSync('supabase/migrations/20261209_security_hardening_pass_1.sql', 'utf8');
 assert.match(migration, /revoke execute on all functions in schema public from anon/i, 'migration must remove anon function execution');
+assert.match(migration, /user_id <> auth\.uid\(\)/i, 'migration must block direct self-joins into arbitrary chats');
+assert.match(migration, /keys_read_own/i, 'migration must restrict user_keys reads to the owner');
+assert.match(migration, /get_chat_public_keys/i, 'migration must provide a safe public-key RPC');
 assert.match(migration, /sender_id = auth\.uid\(\) or public\.is_admin\(chat_id\)/i, 'migration must restrict message updates');
 
 console.log('security config hardening checks passed');
