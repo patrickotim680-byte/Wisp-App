@@ -28,6 +28,12 @@
 <!-- Exact reference layer from the supplied chat-list and navigation pictures.
      Loaded last so the screenshots, not the older skin, own these two surfaces. -->
 <link rel="stylesheet" href="/reference-ui.css" />
+<!-- Mobile precision pass. Corrects the geometry the earlier layers left
+     inconsistent: one divider owner instead of three overlapping ones, the
+     presence dot anchored to the avatar box rather than the name baseline,
+     square avatar boxes, and fluid type. Scoped to max-width:899px, so the
+     desktop two-pane layout is untouched. Must stay last. -->
+<link rel="stylesheet" href="/reference-precision.css" />
 </head>
 <body>
 <a href="#app" class="skip-link">Skip to conversations</a>
