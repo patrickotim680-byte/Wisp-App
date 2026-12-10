@@ -1,0 +1,130 @@
+@import url("/reference-skin.css");
+
+/*
+  Existing-control mapping
+  ------------------------
+  Keep all behaviour on the code paths already shipped:
+    #btn-new-group already opens the complete Start something menu. It is
+    repainted as the reference's three blue dots.
+    #btn-new-chat already opens the New chat picker. It is repositioned as
+    the reference's floating chat-bubble action.
+  No duplicate controls and no new JavaScript.
+*/
+
+/* Top-right menu: three solid blue dots. */
+.list-head .list-actions #btn-new-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--ref-blue-strong) !important;
+  box-shadow: none !important;
+  position: relative;
+  overflow: visible;
+  transition: transform 140ms ease-out, background-color 140ms ease-out !important;
+}
+.list-head .list-actions #btn-new-group svg { display: none !important; }
+.list-head .list-actions #btn-new-group::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: -11px 0 0 currentColor, 11px 0 0 currentColor;
+}
+.list-head .list-actions #btn-new-group:hover {
+  background: rgba(29, 78, 216, .07) !important;
+}
+.list-head .list-actions #btn-new-group:active { transform: scale(.96); }
+
+/* Existing New chat button becomes the floating black bubble from picture 1. */
+.list-head .list-actions #btn-new-chat {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: fixed !important;
+  z-index: 12 !important;
+  right: 18px !important;
+  bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  width: 54px !important;
+  height: 54px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #0b0b0f !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 24px -8px rgba(11, 11, 15, .45),
+              0 2px 6px rgba(11, 11, 15, .25) !important;
+  transition: transform 140ms ease-out !important;
+}
+.list-head .list-actions #btn-new-chat svg { display: none !important; }
+.list-head .list-actions #btn-new-chat::before,
+.list-head .list-actions #btn-new-chat::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+  border-radius: 50%;
+}
+/* two overlapping speech bubbles, intentionally simple and solid */
+.list-head .list-actions #btn-new-chat::before {
+  width: 24px;
+  height: 19px;
+  left: 12px;
+  top: 13px;
+  border-radius: 50%;
+}
+.list-head .list-actions #btn-new-chat::after {
+  width: 21px;
+  height: 17px;
+  right: 10px;
+  bottom: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #0b0b0f;
+}
+.list-head .list-actions #btn-new-chat:hover { transform: translateY(-2px); }
+.list-head .list-actions #btn-new-chat:active { transform: scale(.97); }
+
+/* Picture 2 rail: icon above label in every slot. */
+.rail .rail-btn {
+  flex-direction: column !important;
+  gap: 2px !important;
+  height: 56px !important;
+  padding: 4px 8px !important;
+  font-size: 13.5px !important;
+}
+.rail .rail-btn svg { width: 25px !important; height: 25px !important; }
+.rail .rail-btn.is-on {
+  min-width: 92px;
+}
+.rail .rail-btn-me .rail-avatar {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+/* Baseline-ui motion: no background-position shimmer. */
+.list-body .row-skel .skel-bar {
+  animation: none !important;
+  background: #eef0f8 !important;
+}
+
+/* The reference is the phone UI. Keep desktop's compact header action rather
+   than floating the action across the conversation column. */
+@media (min-width: 900px) {
+  .list-head .list-actions #btn-new-chat {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-head .list-actions #btn-new-chat,
+  .list-head .list-actions #btn-new-group { transition: none !important; }
+}
+html[data-motion="reduce"] .list-head .list-actions #btn-new-chat,
+html[data-motion="reduce"] .list-head .list-actions #btn-new-group {
+  transition: none !important;
+}
