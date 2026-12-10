@@ -13,7 +13,13 @@ const AUTH_COPY = {
 
 export function mountAuthUI() {
   document.querySelectorAll('[data-authtab]').forEach(b => b.onclick = () => {
-    document.querySelectorAll('[data-authtab]').forEach(x => x.classList.toggle('is-on', x === b));
+    document.querySelectorAll('[data-authtab]').forEach(x => {
+      const on = x === b;
+      x.classList.toggle('is-on', on);
+      // index.html marks these as role="tab"; keep assistive tech in step
+      // with the visual state instead of announcing both as unselected.
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
     $('#form-in').hidden = b.dataset.authtab !== 'in';
     $('#form-up').hidden = b.dataset.authtab !== 'up';
     const copy = AUTH_COPY[b.dataset.authtab];
