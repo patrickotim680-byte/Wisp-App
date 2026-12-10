@@ -20,6 +20,11 @@
 <!-- Impeccable polish pass: motion, states, focus, delight. Loaded after the
      craft floor so it refines it without replacing it. -->
 <link rel="stylesheet" href="/craft-floor-v2.css" />
+<!-- Visual transformation layer. Purely additive: it derives from the runtime
+     tokens the stylesheets above set (accent, surface, ink, line, hue, radius,
+     speed), so per-user settings, dark mode, theme packs and per-chat accents
+     all still compose. Load order: every sheet above, then this one. -->
+<link rel="stylesheet" href="/skin.css" />
 </head>
 <body>
 <a href="#app" class="skip-link">Skip to conversations</a>
@@ -165,7 +170,7 @@
           <button class="btn small ghost" id="rec-cancel">Discard</button>
           <button class="btn small primary" id="rec-send">Send</button>
         </div>
-        <input type="file" id="file-input" multiple hidden />
+        <input type="file" id="file-input" multiple hidden /> 
       </footer>
     </div>
   </section>
