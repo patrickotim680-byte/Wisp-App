@@ -14,9 +14,14 @@
 // file changes; the old cache is dropped on activate, and a stale-while-
 // revalidate fetch handler means even a missed bump self-heals within one
 // extra load instead of sticking forever.
-const CACHE_VERSION = 'wisp-shell-v3';
+//
+// v4: craft-floor.css was linked from index.html but missing here, and
+// craft-floor-v2.css (Impeccable polish pass) is new. Both are now
+// precached so the full UI is available offline from the first load.
+const CACHE_VERSION = 'wisp-shell-v4';
 const PRECACHE = [
-  '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css', '/manifest.webmanifest',
+  '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
+  '/craft-floor.css', '/craft-floor-v2.css', '/manifest.webmanifest',
   '/js/app.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/chats.js', '/js/composer.js',
   '/js/crypto.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',

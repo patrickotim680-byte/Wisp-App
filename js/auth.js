@@ -6,6 +6,22 @@ import { unlockIdentity, createIdentity, forgetKeys } from './crypto.js';
 
 const msg = (t, ok = false) => { const el = $('#auth-msg'); el.textContent = t; el.className = 'auth-msg' + (ok ? ' ok' : ''); };
 
+/* Mark one field as the thing to fix: aria-invalid for assistive tech and the
+   danger border (craft-floor-v2 styles [aria-invalid="true"]), focus so the
+   caret lands there, and a one-shot listener that clears the flag the instant
+   the person starts correcting it, so it never outlives the mistake. Passing
+   no field clears every flag in the form — used at the top of each submit so a
+   fresh attempt starts clean. */
+function flagField(form, name) {
+  $$('input', form).forEach(i => i.setAttribute('aria-invalid', 'false'));
+  if (!name) return;
+  const field = form.elements[name];
+  if (!field) return;
+  field.setAttribute('aria-invalid', 'true');
+  field.focus();
+  field.addEventListener('input', () => field.setAttribute('aria-invalid', 'false'), { once: true });
+}
+
 const AUTH_COPY = {
   in: { heading: 'Welcome back!', sub: 'Sign in to continue your conversations' },
   up: { heading: 'Create your account', sub: "Let's get you started" },
@@ -13,7 +29,13 @@ const AUTH_COPY = {
 
 export function mountAuthUI() {
   document.querySelectorAll('[data-authtab]').forEach(b => b.onclick = () => {
-    document.querySelectorAll('[data-authtab]').forEach(x => x.classList.toggle('is-on', x === b));
+    document.querySelectorAll('[data-authtab]').forEach(x => {
+      const on = x === b;
+      x.classList.toggle('is-on', on);
+      // index.html marks these as role="tab"; keep assistive tech in step
+      // with the visual state instead of announcing both as unselected.
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
     $('#form-in').hidden = b.dataset.authtab !== 'in';
     $('#form-up').hidden = b.dataset.authtab !== 'up';
     const copy = AUTH_COPY[b.dataset.authtab];
@@ -33,31 +55,49 @@ export function mountAuthUI() {
 
   $('#form-in').onsubmit = async e => {
     e.preventDefault();
+    flagField(e.target);
     const f = new FormData(e.target);
     msg('Signing in…');
     const { error } = await sb.auth.signInWithPassword({
       email: f.get('email').trim(), password: f.get('password') });
-    if (error) return msg(error.message);
+    if (error) {
+      // Supabase returns one opaque "Invalid login credentials" for a wrong
+      // email and a wrong password alike, so there is no honest way to know
+      // which is at fault. The password is the field people mistype and the
+      // one they can retry without consequence, so that is where the caret
+      // goes; an unconfirmed address is the other common case, named plainly.
+      const unconfirmed = /confirm|verify/i.test(error.message);
+      flagField(e.target, unconfirmed ? 'email' : 'password');
+      return msg(error.message);
+    }
     sessionStorage.setItem('wisp.pw', f.get('password'));   // kept in memory for key unwrap only
     msg('');
   };
 
   $('#form-up').onsubmit = async e => {
     e.preventDefault();
+    flagField(e.target);
     const f = new FormData(e.target);
     msg('Creating account…');
     const { data, error } = await sb.auth.signUp({
       email: f.get('email').trim(), password: f.get('password'),
       options: { data: { display_name: f.get('display_name') }, emailRedirectTo: location.origin },
     });
-    if (error) return msg(error.message);
+    if (error) {
+      // Point at the field the message is actually about: password-strength
+      // rejections at the password, everything else (taken/invalid address)
+      // at the email.
+      const pw = /password/i.test(error.message);
+      flagField(e.target, pw ? 'password' : 'email');
+      return msg(error.message);
+    }
     sessionStorage.setItem('wisp.pw', f.get('password'));
     if (!data.session) msg('Check your inbox to verify the address, then sign in.', true);
   };
 
   $('#link-forgot').onclick = async () => {
     const email = new FormData($('#form-in')).get('email');
-    if (!email) return msg('Type your email above first.');
+    if (!email) { flagField($('#form-in'), 'email'); return msg('Type your email above first.'); }
     const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + '/#reset' });
     msg(error ? error.message : 'Reset link sent.', !error);
   };
@@ -109,9 +149,10 @@ export async function twoStepGate() {
       h('button', {
         class: 'btn primary', onclick: async () => {
           if (await rpc('verify_two_step_pin', { p_pin: input.value })) { wrap.hidden = true; res(true); }
-          else err.textContent = 'Wrong PIN.';
+          else { err.textContent = 'Wrong PIN.'; input.setAttribute('aria-invalid', 'true'); input.select(); }
         },
       }, 'Unlock')));
+    input.addEventListener('input', () => input.setAttribute('aria-invalid', 'false'));
     input.focus();
   });
 }
