@@ -48,6 +48,19 @@ html[data-theme="dark"] {
   clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
+/* Skip link — the first thing a keyboard or screen-reader user meets. Hidden
+   until focused, then lands as a real pill at the top-left. */
+.skip-link {
+  position: fixed; top: 10px; left: 10px; z-index: 9999;
+  transform: translateY(-160%);
+  padding: 10px 16px; border-radius: 12px;
+  background: var(--accent); color: var(--on-accent);
+  font: 600 0.9rem/1 var(--font, system-ui);
+  text-decoration: none; box-shadow: var(--lift-soft);
+  transition: transform var(--dur-fast) var(--ease-out-firm);
+}
+.skip-link:focus { transform: translateY(0); outline: none; }
+
 /* ── Global shell ────────────────────────────────────────────────────────
    Three things ordinary chat apps forget:
    1. text selection in the chat column should read as part of the brand,
@@ -118,9 +131,8 @@ html, body { overscroll-behavior-x: none; }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Tabs: the pill under the active label slides between sign-in and sign-up
-   instead of swapping instantly. The already-existing .tab.is-on just gets
-   its background painted over a transitioned pseudo-track. */
+/* Tabs: the active label carries full ink; inactive labels sit quieter so
+   the current tab wins at a glance. */
 .tabs { position: relative; }
 .tab { transition: color var(--dur-fast) var(--ease-standard); }
 .tab.is-on { color: var(--ink); }
@@ -129,7 +141,7 @@ html, body { overscroll-behavior-x: none; }
    shape instead of two separate controls. */
 label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
 
-/* Success state for auth-msg uses the same green as other good-news chips. */
+/* Success / error glyph on the auth status line. */
 .auth-msg.ok::before {
   content: "✓ "; font-weight: 700;
 }
@@ -148,13 +160,10 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
 }
 
 /* ── Rail (tab bar) ──────────────────────────────────────────────────── */
-/* v1 already gives the rail a clean glass pill and a sliding glow. Three
-   small additions here:
+/* v1 already gives the rail a clean glass pill and a sliding glow. We add:
    1. the active tab's icon lifts by one pixel on activation — a real
-      selection reads as *weight*, not just a colour change,
-   2. the inactive tabs dim a touch more so the active one wins the row,
-   3. a hairline highlight at the top of the pill makes the glass sit in
-      the light the way a real object would. */
+      selection reads as weight, not just a colour change,
+   2. the inactive tabs dim a touch so the active one wins the row. */
 .rail-btn .ico {
   transition: transform var(--dur-fast) var(--ease-out-firm),
               opacity   var(--dur-fast) var(--ease-standard);
@@ -175,10 +184,10 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
 }
 
 /* ── List pane ───────────────────────────────────────────────────────── */
-/* The list head gains a touch of weight when its scroller has moved away
-   from the top. JS does not need to toggle a class — a sticky shadow does
-   the same job purely from CSS, and only paints when there is content
-   underneath to shadow. */
+/* Make the list head and the search field hold their ground when the list
+   scrolls under them, with a frosted backing so rows read through softly.
+   These panes already live at the top of a flex column, so sticky only
+   changes paint, not layout order. */
 .list-head {
   position: sticky; top: 0; z-index: 3;
   background: color-mix(in oklab, var(--surface) 92%, transparent);
@@ -192,34 +201,28 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
   -webkit-backdrop-filter: blur(16px) saturate(170%);
 }
 
-/* Rows: the hover state v1 adds (`background: var(--sunken)`) is right.
-   Add a left accent rail on the row that is currently open, so the eye can
-   always find "which chat am I in" without having to read names. */
+/* The row that is currently open gets a left accent rail, so the eye can
+   always find "which chat am I in" without reading names. */
+.row.is-on { position: relative; }
 .row.is-on::before {
   content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
   border-radius: 0 3px 3px 0; background: var(--accent);
 }
 
-/* The unread pill: tiny, glanceable, no larger than a letter — but always
-   legible. Gets the accent only; no extra shadow. v1 already gives .pill its
-   background, this just tightens the typography for one-digit counts. */
+/* Counts read better with even columns. */
 .pill { font-variant-numeric: tabular-nums; line-height: 1.1; }
+.row-side { font-variant-numeric: tabular-nums; }
 
-/* Online dot: a faint ring around it reads as "present" instead of a
-   stray pixel, and lands correctly on any background. */
+/* Online dot: a faint ring reads as "present" instead of a stray pixel, and
+   lands on any background. */
 .online-dot {
   box-shadow:
     0 0 0 2px color-mix(in oklab, var(--surface) 85%, transparent),
     0 0 0 3px color-mix(in oklab, var(--good) 55%, transparent);
 }
 
-/* Date/time group in .row-side: tabular numerals keep the right edge even
-   when the day rolls from 9:59 to 10:00. */
-.row-side { font-variant-numeric: tabular-nums; }
-
-/* Skeleton: slightly nicer shimmer by moving a gradient across the bar
-   instead of blinking opacity. Falls back to v1's opacity animation when
-   gradients-on-backgrounds would cost too much (reduced motion). */
+/* Skeleton: a gradient sweeps across the placeholder instead of blinking
+   opacity. */
 .row-skel .skel-bar, .row-skel .av {
   position: relative; overflow: hidden;
 }
@@ -240,38 +243,28 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
 }
 
 /* ── Conversation header ─────────────────────────────────────────────── */
-/* A subtle gradient under the name makes a long single line of text sit
-   more quietly against the wall, especially on a dark pack. */
-.conv-id b {
-  background: linear-gradient(180deg, var(--ink) 0%, color-mix(in oklab, var(--ink) 92%, var(--ink-2)) 100%);
-  -webkit-background-clip: text; background-clip: text;
-  color: transparent;
-}
-/* Sub line: tabular numerals if a status like "last seen 10:04" shows up. */
+/* Sub line gets tabular numerals for statuses like "last seen 10:04". The
+   name is left exactly as v1 paints it — no gradient clip, so an inline
+   presence glyph beside it is never clipped. */
 .conv-id small { font-variant-numeric: tabular-nums; }
 
-/* The audio/video call buttons get a very soft wash on hover so they read
-   as distinct from the "more" affordance. */
+/* The call buttons get a soft "go" wash on hover so they read as distinct
+   from the neutral "more" affordance. */
 #btn-call-audio:hover, #btn-call-video:hover {
   color: var(--good);
   background: color-mix(in oklab, var(--good) 14%, transparent);
 }
 
 /* ── Thread, bubbles, reactions ──────────────────────────────────────── */
-/* v1 keeps the pointer feedback right: bubbles do not move under the
-   pointer. We only tighten the shape here. */
-
-/* The entry animation is good; make the *exit* of message tools smoother
-   (mouse-out) by extending the transition for them specifically. */
+/* Smooth the fade-out of the hover tools (mouse-out). */
 .msg-tools {
   transition:
     opacity var(--dur-fast) var(--ease-standard),
     transform var(--dur-med) var(--ease-out-firm);
 }
 
-/* Reactions land with a tiny spring — v1 fades them with the bubble. One
-   extra: when a reaction is "mine", lift it one step above the rest so a
-   full-row of emoji does not read as a flat strip. */
+/* A reaction that is "mine" lifts one step so a full row of emoji does not
+   read as a flat strip; hover lifts a touch more where a pointer exists. */
 .react { transition: transform var(--dur-fast) var(--ease-out-firm), background var(--dur-fast) var(--ease-standard); }
 .react.mine { transform: translateY(-1px); }
 @media (hover: hover) and (pointer: fine) {
@@ -279,21 +272,10 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
   .react.mine:hover { transform: translateY(-3px); }
 }
 
-/* Day separators and sys lines share one visual grammar; v1 already does
-   this. Tighten letter-spacing a hair so they read as labels, not text. */
+/* Labels read as labels. */
 .day-sep, .sys { letter-spacing: 0.01em; }
 
-/* Typing dots: provide the aria-label stand-in so screen readers get "X is
-   typing" even when the visual is dots-only. Inject at render time by JS
-   if required; this is just the styling support. */
-.typing-dots::before {
-  content: attr(aria-label);
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
-}
-
 /* ── Jump-to-new ─────────────────────────────────────────────────────── */
-/* v1 fades + nudges; we add a hover lift and a ring so it reads as a live
-   call-to-action instead of a passive label. */
 .jump-new {
   box-shadow: 0 1px 2px oklch(0 0 0 / 0.1), 0 10px 26px -10px oklch(0 0 0 / 0.3);
 }
@@ -301,18 +283,16 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
 .jump-new:focus-visible { box-shadow: var(--ring-focus), 0 10px 26px -10px oklch(0 0 0 / 0.3); }
 
 /* ── Composer ────────────────────────────────────────────────────────── */
-/* The input shell lights up when either the textarea or the attach button
-   is focused — so the composer reads as one object, not three. */
+/* The input shell lights up when the textarea is focused, so the composer
+   reads as one object rather than three separate controls. */
 .input-shell { transition: box-shadow var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard); }
-.composer:focus-within .input-shell,
 .composer:has(textarea:focus) .input-shell {
   box-shadow: var(--ring-focus);
   border-color: var(--accent);
 }
 
-/* Mic ⇄ Send swap: when both are in the DOM and one is [hidden], the
-   visible one should enter with a soft scale rather than appear. One
-   animation covers either direction; JS already handles which is hidden. */
+/* Mic ⇄ Send swap: the visible one enters with a soft scale rather than a
+   hard appear. JS owns which is [hidden]. */
 #btn-mic:not([hidden]), #btn-send:not([hidden]) {
   animation: swap-in var(--dur-fast) var(--ease-out-firm) both;
 }
@@ -321,10 +301,9 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
   to   { opacity: 1; transform: scale(1); }
 }
 
-/* Mic recording pulse is already in v0; strengthen the halo just a touch so
-   it reads unmistakably in bright light. */
+/* Recording mic: a breathing danger halo makes "we are live" unmistakable
+   in bright light. */
 #btn-mic.is-live {
-  box-shadow: 0 0 0 0 color-mix(in oklab, var(--danger) 55%, transparent);
   animation: mic-breathe calc(1.5s / var(--speed)) ease-in-out infinite;
 }
 @keyframes mic-breathe {
@@ -332,16 +311,14 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
   50%      { box-shadow: 0 0 0 10px color-mix(in oklab, var(--danger) 0%, transparent); }
 }
 
-/* Recording strip bar: the waveform + timer combination reads better when
-   the strip itself has a breathing border, matching the mic. */
+/* The recording strip echoes the mic with a danger-tinted top edge. */
 .rec-strip {
   border-top: 1px solid color-mix(in oklab, var(--danger) 25%, var(--line));
 }
 
 /* ── Modal & toasts ──────────────────────────────────────────────────── */
-/* Dialog: a blurred backdrop plus a subtle scale-in makes the modal feel
-   like a sheet rather than a hard cut. Only applies to the native <dialog>
-   via ::backdrop, so it does not touch any custom overlay. */
+/* Native <dialog> only: a blurred backdrop and a subtle scale-in make it
+   read as a sheet rather than a hard cut. Custom overlays are untouched. */
 dialog#modal::backdrop {
   background: color-mix(in oklab, var(--bg) 70%, oklch(0 0 0 / 0.4));
   backdrop-filter: blur(6px);
@@ -355,8 +332,7 @@ dialog#modal[open] {
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Toasts: spring from the bottom, hold, leave quietly. Only the entry is
-   styled here — JS owns the dismiss. */
+/* Toasts spring from the bottom, then JS owns the dismiss. */
 #toasts > * {
   animation: toast-in calc(0.3s / var(--speed)) var(--ease-out-firm) both;
 }
@@ -366,8 +342,8 @@ dialog#modal[open] {
 }
 
 /* ── Buttons ─────────────────────────────────────────────────────────── */
-/* Primary buttons: a soft inset highlight makes them read like a pressed
-   piece of material instead of a flat rectangle. */
+/* Primary buttons gain a soft inset highlight so they read like a pressed
+   piece of material instead of a flat rectangle, and press in on :active. */
 .btn.primary {
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
@@ -386,23 +362,19 @@ dialog#modal[open] {
     0 1px 2px color-mix(in oklab, var(--accent-strong) 30%, transparent);
 }
 
-/* Disabled: pointer feedback is already handled by v1; dim the shadow too
-   so a disabled primary does not glow invitingly. */
+/* A disabled button should not glow invitingly. */
 .btn[disabled], .btn[aria-disabled="true"] { box-shadow: none; }
 
-/* Danger: a visible intent on hover so a destructive action never reads as
-   neutral. The borders in v1 set the shape; this adds the warmth. */
+/* Destructive actions warm up on hover so they never read as neutral. */
 .btn.danger:hover {
   background: color-mix(in oklab, var(--danger) 10%, var(--surface));
 }
 .btn.danger:focus-visible { box-shadow: var(--ring-danger); }
 
-/* Icon buttons in the composer: a slightly larger rounded hit target on
-   hover gives the sense of "coming into reach" — scale is already in v1;
-   this adds the quiet background. */
+/* Composer icon buttons get a quiet accent wash on hover. */
 .composer .icon-btn:hover { background: color-mix(in oklab, var(--accent-quiet) 70%, var(--sunken)); }
 
-/* ── Inputs: feedback, invalid state, caret ──────────────────────────── */
+/* ── Inputs: caret and invalid state ─────────────────────────────────── */
 input, textarea, select { caret-color: var(--accent); }
 input:invalid:not(:placeholder-shown),
 textarea:invalid:not(:placeholder-shown) {
@@ -414,29 +386,20 @@ textarea:invalid:not(:placeholder-shown):focus {
 }
 
 /* ── Chips ───────────────────────────────────────────────────────────── */
-/* An active chip in the folders rail should feel pressed-in, not painted.
-   Keep v1's ink/bg inversion; add a subtle shadow under the strip so the
-   row itself does not look like it starts flat on the pane. */
 .chip.is-on { box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent); }
 
 /* ── Images & media ──────────────────────────────────────────────────── */
-/* Inline media: a rounded accent ring on hover, inside the frame (v1 does
-   the scale). Communicates "this is a target you can tap for a lightbox." */
+/* Inline media: a rounded accent ring on hover says "tap for a lightbox." */
 .media img:hover, .media video:hover {
   outline: 2px solid color-mix(in oklab, var(--accent) 40%, transparent);
   outline-offset: -2px;
 }
 
-/* ── Keyboard accessibility nuance ───────────────────────────────────── */
-/* v1's focus ring uses outline, which some surfaces (menus, popovers) can
-   clip. For cases where we need the ring to live inside a pill, re-paint
-   with box-shadow at the same strength. */
+/* ── Keyboard focus: repaint rings that an outline would clip ─────────── */
 .btn:focus-visible { box-shadow: var(--ring-focus); outline-color: transparent !important; }
 .chip:focus-visible, .tab:focus-visible { box-shadow: var(--ring-focus); outline-color: transparent !important; }
 
-/* ── Dark mode: slightly firmer hairlines ────────────────────────────── */
-/* OLED-leaning dark themes eat 1px lines; a touch more opacity restores
-   the surface edges without over-inking the light theme. */
+/* ── Dark mode: firmer hairlines ─────────────────────────────────────── */
 html[data-theme="dark"] .list,
 html[data-theme="dark"] .conv-head,
 html[data-theme="dark"] .composer {
@@ -444,34 +407,32 @@ html[data-theme="dark"] .composer {
 }
 
 /* ── Container performance ──────────────────────────────────────────── */
-/* Long lists of rows paint faster when off-screen rows skip layout. This
-   is a pure optimisation and never affects visuals in-view. */
-.list-body .row { content-visibility: auto; contain-intrinsic-size: var(--row-h) 100%; }
+/* Off-screen rows skip layout. The intrinsic-size estimate carries a
+   concrete fallback so scroll height stays stable even if --row-h is unset. */
+.list-body .row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--row-h, 72px);
+}
 
 /* ── Honest reduced-data fallback ───────────────────────────────────── */
-/* Users on save-data turn off backdrop blur; the colour-mix background
-   keeps enough opacity that chrome is still legible. */
 @media (prefers-reduced-data: reduce) {
   .conv-head, .composer, .rail-nav, .list-head, .search-wrap,
-  .msg-tools, dialog#modal::backdrop {
+  .msg-tools {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
-  .conv-head, .composer, .rail-nav, .list-head, .search-wrap {
-    background: var(--surface);
-  }
+  .list-head, .search-wrap { background: var(--surface); }
 }
 
-/* ── Small motion refinements under reduced motion ──────────────────── */
-/* v1 globally clamps animations to 1ms — keep that — but make sure the
-   essentials (focus ring, selection ring) still READ. */
+/* ── Reduced motion: kill v2's entrances, keep the end states ─────────── */
 @media (prefers-reduced-motion: reduce) {
   #auth:not([hidden]) .auth-card,
   #auth:not([hidden]) .auth-card > *,
   .auth-logo, #app:not([hidden]),
   dialog#modal[open], #toasts > *,
   #btn-mic:not([hidden]), #btn-send:not([hidden]),
-  .badge:not([hidden]) {
+  #btn-mic.is-live, .badge:not([hidden]),
+  .row-skel .skel-bar::after, .row-skel .av::after {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -483,4 +444,5 @@ html[data-theme="dark"] .composer {
   .btn.primary, .icon-btn.send, .icon-btn.rec { forced-color-adjust: none; }
   .row.is-on::before { background: Highlight; }
   .online-dot { box-shadow: 0 0 0 2px Canvas, 0 0 0 3px Highlight; }
+  .skip-link { border: 1px solid; }
 }
