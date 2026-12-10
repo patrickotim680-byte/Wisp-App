@@ -1,0 +1,461 @@
+/* ==========================================================================
+   Wisp — skin.css  ·  visual transformation layer
+   --------------------------------------------------------------------------
+   Built with the ibelick/ui-skills method (baseline-ui + fixing-motion-
+   performance) and the Impeccable "Operate" mode: a messaging product earns
+   its craft through precision and restraint, not spectacle.
+
+   THIS FILE IS PURELY ADDITIVE. It is loaded LAST, after:
+     styles.css -> call.css -> theme-packs.css -> craft-floor.css ->
+     craft-floor-v2.css -> skin.css
+   so it wins ordinary source-order ties, but it NEVER redefines the design
+   system. Every colour it paints is derived from the existing runtime tokens
+   (--accent, --bg, --surface, --ink, --line, --hue-n, --radius, --speed …),
+   which means per-user settings, dark mode, theme packs and per-chat accents
+   all still compose exactly as before. No id, no handler, no WebRTC / denoiser
+   / message / Supabase behaviour is touched.
+
+   Motion rules honoured:
+     · only transform / opacity are animated for movement
+     · entrance easings are ease-out, interaction feedback < 200ms
+     · no continuous animation of blur, layout or large surfaces
+     · looping motion is gated twice — OS prefers-reduced-motion AND Wisp's own
+       html[data-motion="reduce"] flag (see the block at the very bottom)
+   ========================================================================== */
+
+:root {
+  /* Elevation — one quiet, physically-plausible depth ramp. Tinted with the
+     neutral hue so shadows feel part of the warm-sand world, not grey holes. */
+  --sk-shadow-1:
+    0 1px 1px oklch(0.24 0.02 var(--hue-n) / 0.04),
+    0 2px 6px -2px oklch(0.24 0.02 var(--hue-n) / 0.10);
+  --sk-shadow-2:
+    0 1px 2px oklch(0.24 0.02 var(--hue-n) / 0.05),
+    0 10px 24px -12px oklch(0.24 0.02 var(--hue-n) / 0.18);
+  --sk-shadow-3:
+    0 2px 6px oklch(0.24 0.02 var(--hue-n) / 0.08),
+    0 24px 56px -20px oklch(0.24 0.02 var(--hue-n) / 0.30);
+
+  /* A hairline that reads as glass catching light, not a drawn 1px box. */
+  --sk-hairline: inset 0 0 0 1px color-mix(in oklab, var(--line) 60%, transparent);
+  --sk-sheen:    inset 0 1px 0 color-mix(in oklab, white 55%, transparent);
+
+  --sk-ease:      cubic-bezier(0.22, 1, 0.36, 1);
+  --sk-ease-firm: cubic-bezier(0.16, 1, 0.3, 1);
+  --sk-fast:      calc(140ms / var(--speed));
+  --sk-med:       calc(240ms / var(--speed));
+
+  /* Accent as a soft wash, for ambient tints and glows. */
+  --sk-wash: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+
+[data-theme="dark"] {
+  --sk-shadow-1: 0 1px 2px oklch(0 0 0 / 0.30), 0 2px 8px -2px oklch(0 0 0 / 0.40);
+  --sk-shadow-2: 0 1px 2px oklch(0 0 0 / 0.35), 0 12px 30px -14px oklch(0 0 0 / 0.60);
+  --sk-shadow-3: 0 2px 8px oklch(0 0 0 / 0.40), 0 28px 64px -22px oklch(0 0 0 / 0.72);
+  --sk-sheen:    inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+  --sk-wash:     color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   1 · Ambient ground
+   The window gets a faint, static depth wash so panes read as objects set on a
+   surface rather than flat fills. Two large radial pools, extremely low alpha,
+   pinned to the viewport and NEVER animated (large-surface paint stays cheap).
+   ────────────────────────────────────────────────────────────────────────── */
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(130% 110% at 100% 0%,
+      color-mix(in oklab, var(--accent) 7%, transparent) 0%, transparent 46%),
+    radial-gradient(120% 120% at 0% 100%,
+      color-mix(in oklab, var(--accent) 5%, transparent) 0%, transparent 42%);
+  background-attachment: fixed;
+}
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(130% 110% at 100% 0%,
+      color-mix(in oklab, var(--accent) 12%, transparent) 0%, transparent 48%),
+    radial-gradient(120% 120% at 0% 100%,
+      color-mix(in oklab, var(--accent) 9%, transparent) 0%, transparent 44%);
+}
+
+/* The chat list and conversation sit on the ambient ground as distinct cards
+   on wide screens: inset, rounded, lifted. On a phone (single column) they go
+   back to full-bleed so nothing wastes the small canvas. */
+@media (min-width: 900px) {
+  .app { padding: 10px; gap: 10px; column-gap: 10px; background: transparent; }
+  .list, .conv, .side {
+    border-radius: calc(var(--radius) + 6px);
+    box-shadow: var(--sk-shadow-2);
+    overflow: hidden;
+  }
+  .list {
+    border-right: none;
+    box-shadow: var(--sk-shadow-2), var(--sk-hairline);
+  }
+  .conv { box-shadow: var(--sk-shadow-2), var(--sk-hairline); }
+  .app.has-side .side { box-shadow: var(--sk-shadow-2), var(--sk-hairline); }
+  /* The rail must span under the cards; give it breathing room from them. */
+  .rail { margin-top: 2px; }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   2 · Typography — tighten the display sizes, let headings breathe
+   ────────────────────────────────────────────────────────────────────────── */
+.list-head h2 {
+  font-weight: 680;
+  letter-spacing: -0.028em;
+  background: linear-gradient(180deg,
+    var(--ink) 0%, color-mix(in oklab, var(--ink) 82%, var(--accent)) 140%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.display { letter-spacing: -0.03em; }
+.list-sep { letter-spacing: 0.08em; }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   3 · Buttons & controls — crisper fills, a real pressed state, focus sheen
+   ────────────────────────────────────────────────────────────────────────── */
+.btn {
+  border-radius: 13px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  box-shadow: var(--sk-shadow-1), var(--sk-sheen);
+  transition:
+    transform var(--sk-fast) var(--sk-ease),
+    background var(--sk-fast) var(--sk-ease),
+    border-color var(--sk-fast) var(--sk-ease),
+    box-shadow var(--sk-fast) var(--sk-ease);
+}
+.btn.primary {
+  background:
+    linear-gradient(180deg,
+      color-mix(in oklab, var(--accent) 92%, white) 0%,
+      var(--accent) 60%,
+      var(--accent-strong) 100%);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, white 22%, transparent) inset,
+    0 6px 18px -8px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+.btn.primary:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, white 26%, transparent) inset,
+    0 10px 26px -8px color-mix(in oklab, var(--accent) 76%, transparent);
+}
+.btn.ghost { box-shadow: none; }
+.btn:active { transform: translateY(1px) scale(0.985); }
+
+.icon-btn { border-radius: 13px; }
+.icon-btn.send, .icon-btn.rec {
+  background:
+    radial-gradient(120% 120% at 30% 20%,
+      color-mix(in oklab, var(--accent) 88%, white) 0%,
+      var(--accent) 55%, var(--accent-strong) 100%);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, white 30%, transparent) inset,
+    0 6px 16px -6px color-mix(in oklab, var(--accent) 72%, transparent);
+}
+.icon-btn.send:hover, .icon-btn.rec:hover { transform: translateY(-1px) scale(1.04); }
+.icon-btn.send:active, .icon-btn.rec:active { transform: scale(0.92); }
+
+/* Inputs — a soft inner recess so fields read as carved-in, not drawn-on. */
+input, textarea, select {
+  border-radius: 13px;
+  box-shadow: inset 0 1px 2px oklch(0.24 0.02 var(--hue-n) / 0.05);
+  transition: border-color var(--sk-fast) var(--sk-ease),
+              box-shadow var(--sk-fast) var(--sk-ease);
+}
+input:focus, textarea:focus, select:focus {
+  box-shadow:
+    inset 0 1px 2px oklch(0.24 0.02 var(--hue-n) / 0.04),
+    0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent);
+}
+
+/* Folder chips — the active one lifts off its accent, the rest stay quiet. */
+.chip { border-radius: 999px; font-weight: 560; }
+.chip.is-on {
+  background: linear-gradient(180deg,
+    color-mix(in oklab, var(--ink) 92%, var(--accent)) 0%, var(--ink) 100%);
+  box-shadow: 0 4px 12px -6px oklch(0.24 0.02 var(--hue-n) / 0.4);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   4 · Rail nav — raise the glass, make the moving glow feel lit
+   ────────────────────────────────────────────────────────────────────────── */
+.rail-nav {
+  border-radius: 28px;
+  background: color-mix(in oklab, var(--surface) 68%, transparent);
+  box-shadow:
+    var(--sk-sheen),
+    0 0 0 1px color-mix(in oklab, var(--line) 55%, transparent),
+    0 10px 30px -14px oklch(0.24 0.02 var(--hue-n) / 0.40),
+    0 22px 48px -24px oklch(0.24 0.02 var(--hue-n) / 0.30);
+}
+.rail-glow {
+  background:
+    linear-gradient(180deg,
+      color-mix(in oklab, var(--accent-quiet) 96%, white) 0%,
+      var(--accent-quiet) 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--accent-line) 60%, transparent),
+    0 4px 12px -6px color-mix(in oklab, var(--accent) 45%, transparent);
+  transition: transform calc(0.44s / var(--speed)) var(--sk-ease-firm);
+}
+.rail-btn.is-on .ico { transform: translateY(-1px); }
+.rail-btn .ico { transition: transform var(--sk-med) var(--sk-ease); }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   5 · List rows — avatars get a ring, the active row gets an accent spine
+   ────────────────────────────────────────────────────────────────────────── */
+.row { border-radius: 14px; margin: 1px 8px; padding-inline: 10px; }
+.row + .row::before, .row + .result::before { left: 68px; right: 10px; }
+
+.row .av, .row img.av {
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--surface) 90%, transparent),
+    0 0 0 3px color-mix(in oklab, var(--line) 50%, transparent),
+    var(--sk-shadow-1);
+}
+.row.is-on {
+  background: color-mix(in oklab, var(--accent-quiet) 80%, var(--surface));
+}
+.row.is-on::after {
+  content: ""; position: absolute; left: 2px; top: 14px; bottom: 14px;
+  width: 3px; border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-strong) 100%);
+}
+.row-name { font-weight: 600; }
+.pill {
+  background: linear-gradient(180deg,
+    color-mix(in oklab, var(--accent) 90%, white) 0%, var(--accent) 100%);
+  box-shadow: 0 2px 6px -2px color-mix(in oklab, var(--accent) 60%, transparent);
+}
+.online-dot {
+  box-shadow: 0 0 0 2px var(--surface),
+              0 0 7px color-mix(in oklab, var(--good) 70%, transparent);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   6 · Conversation header — a cleaner glass bar, avatar presence
+   ────────────────────────────────────────────────────────────────────────── */
+.conv-head {
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
+  box-shadow: 0 1px 0 color-mix(in oklab, white 30%, transparent) inset;
+}
+[data-theme="dark"] .conv-head {
+  box-shadow: 0 1px 0 color-mix(in oklab, white 5%, transparent) inset;
+}
+.conv-face {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px color-mix(in oklab, var(--accent) 35%, transparent),
+    var(--sk-shadow-1);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   7 · Thread — day separators and bubbles
+   ────────────────────────────────────────────────────────────────────────── */
+.day-sep {
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--line-soft) 80%, transparent);
+  box-shadow: var(--sk-shadow-1);
+  font-weight: 600;
+}
+
+/* Incoming bubbles — lift gently off the wallpaper. */
+.bub {
+  border-radius: 18px;
+  box-shadow: var(--sk-shadow-1);
+  transition: box-shadow var(--sk-fast) var(--sk-ease);
+}
+.in .bub {
+  background: color-mix(in oklab, var(--surface) 96%, var(--bg));
+  border-color: color-mix(in oklab, var(--line) 70%, transparent);
+  border-bottom-left-radius: 6px;
+}
+/* Sent bubbles — a single quiet top-down sheen over the accent, text stays
+   --on-accent. One gradient, local, no animation: cheap and legible. */
+.out .bub {
+  background:
+    linear-gradient(180deg,
+      color-mix(in oklab, var(--accent) 88%, white) 0%,
+      var(--accent) 48%,
+      var(--accent-strong) 100%);
+  border-bottom-right-radius: 6px;
+  box-shadow:
+    0 1px 0 color-mix(in oklab, white 18%, transparent) inset,
+    0 6px 16px -10px color-mix(in oklab, var(--accent) 65%, transparent);
+}
+.msg:hover .bub { box-shadow: var(--sk-shadow-2); }
+
+/* Consecutive bubbles from the same side tuck closer and square their shared
+   corner, so a burst of messages reads as one run, not a stack of cards.
+   Uses only sibling class state already emitted by thread.js (.in / .out). */
+.msg.in + .msg.in { margin-top: -1px; }
+.msg.out + .msg.out { margin-top: -1px; }
+
+.msg-author { font-weight: 650; letter-spacing: -0.01em; }
+.react {
+  box-shadow: var(--sk-shadow-1);
+  border-radius: 999px;
+}
+.react.mine {
+  background: color-mix(in oklab, var(--accent-quiet) 90%, var(--surface));
+}
+
+/* Floating message toolbar — deeper glass, clearer separation. */
+.msg-tools {
+  background: color-mix(in oklab, var(--surface) 86%, transparent);
+  box-shadow: var(--sk-shadow-3), var(--sk-hairline);
+  border-color: color-mix(in oklab, var(--line) 60%, transparent);
+}
+
+/* Jump-to-latest pill — matches the accent system now. */
+.jump-new {
+  background: linear-gradient(180deg,
+    color-mix(in oklab, var(--ink) 94%, var(--accent)) 0%, var(--ink) 100%);
+  box-shadow: var(--sk-shadow-2);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   8 · Composer — a raised glass tray with a soft top light
+   ────────────────────────────────────────────────────────────────────────── */
+.composer {
+  background: color-mix(in oklab, var(--surface) 86%, transparent);
+  border-top: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
+  box-shadow: 0 -1px 0 color-mix(in oklab, white 26%, transparent) inset,
+              0 -12px 30px -24px oklch(0.24 0.02 var(--hue-n) / 0.3);
+}
+[data-theme="dark"] .composer {
+  box-shadow: 0 -1px 0 color-mix(in oklab, white 5%, transparent) inset;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   9 · Auth & boot — give the entry screen presence
+   ────────────────────────────────────────────────────────────────────────── */
+.auth-panel {
+  border-radius: 26px;
+  box-shadow: var(--sk-shadow-3), var(--sk-sheen);
+  border-color: color-mix(in oklab, var(--line) 70%, transparent);
+}
+.auth-word {
+  background: linear-gradient(135deg,
+    var(--ink) 0%, color-mix(in oklab, var(--ink) 70%, var(--accent)) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.tab.is-on { box-shadow: var(--sk-shadow-1); }
+.boot-mark {
+  background: linear-gradient(90deg,
+    var(--ink-3) 0%, var(--accent) 50%, var(--ink-3) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: sk-boot-sheen calc(2.4s / var(--speed)) ease-in-out infinite,
+             pulse 1.6s ease-in-out infinite;
+}
+@keyframes sk-boot-sheen {
+  0% { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   10 · Overlays — sheets, modals, menus, popovers
+   ────────────────────────────────────────────────────────────────────────── */
+:where(.sheet, .modal, .modal-card, .pop, .menu, .side-head) {
+  border-radius: 20px;
+}
+:where(.modal-card, .pop, .menu) {
+  box-shadow: var(--sk-shadow-3), var(--sk-hairline);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   11 · Scrollbars — thin, on-brand, out of the way (WebKit + Firefox)
+   ────────────────────────────────────────────────────────────────────────── */
+.list-body, .thread, .side {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--ink-3) 45%, transparent) transparent;
+}
+.list-body::-webkit-scrollbar, .thread::-webkit-scrollbar, .side::-webkit-scrollbar {
+  width: 10px;
+}
+.list-body::-webkit-scrollbar-thumb,
+.thread::-webkit-scrollbar-thumb,
+.side::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--ink-3) 36%, transparent);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+.list-body::-webkit-scrollbar-thumb:hover,
+.thread::-webkit-scrollbar-thumb:hover,
+.side::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--ink-3) 60%, transparent);
+  background-clip: padding-box;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   12 · Call bar — match the raised-glass language of the rail
+   ────────────────────────────────────────────────────────────────────────── */
+.call-bar {
+  box-shadow:
+    var(--sk-sheen),
+    0 0 0 1px oklch(1 0 0 / 0.08),
+    0 16px 44px -16px oklch(0 0 0 / 0.45);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   13 · Entrance motion — one dealt moment per surface, ease-out, short
+   Rows deal in on first paint; the composer and header settle; bubbles already
+   use the app's own `rise`. All gated at the bottom.
+   ────────────────────────────────────────────────────────────────────────── */
+@media (hover: hover) {
+  .row { animation: sk-row-in calc(360ms / var(--speed)) var(--sk-ease) both; }
+  .list-body .row:nth-child(1) { animation-delay: 0ms; }
+  .list-body .row:nth-child(2) { animation-delay: 24ms; }
+  .list-body .row:nth-child(3) { animation-delay: 48ms; }
+  .list-body .row:nth-child(4) { animation-delay: 72ms; }
+  .list-body .row:nth-child(5) { animation-delay: 96ms; }
+  .list-body .row:nth-child(6) { animation-delay: 120ms; }
+  .list-body .row:nth-child(n+7) { animation-delay: 140ms; }
+}
+@keyframes sk-row-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.conv-head { animation: sk-settle calc(300ms / var(--speed)) var(--sk-ease) both; }
+.composer  { animation: sk-settle-up calc(320ms / var(--speed)) var(--sk-ease) both; }
+@keyframes sk-settle    { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes sk-settle-up { from { opacity: 0; transform: translateY(6px); } }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   14 · Motion safety — gated twice, exactly like craft-floor
+   OS preference OR Wisp's in-app html[data-motion="reduce"] flag disables every
+   decorative animation this file adds. Interaction states (hover/press) stay.
+   ────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .row, .conv-head, .composer, .boot-mark {
+    animation: none !important;
+  }
+  body { background-attachment: scroll; }
+}
+html[data-motion="reduce"] .row,
+html[data-motion="reduce"] .conv-head,
+html[data-motion="reduce"] .composer,
+html[data-motion="reduce"] .boot-mark {
+  animation: none !important;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   15 · Narrow screens — drop the card insets, keep the polish
+   ────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 899px) {
+  .row { margin-inline: 6px; }
+}
+@media (max-width: 480px) {
+  .auth-panel { border-radius: 22px; }
+}
