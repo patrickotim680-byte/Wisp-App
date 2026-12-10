@@ -93,6 +93,16 @@ async function scenario(name, browser, { users, type = 'group', kind = 'video' }
       while (Date.now() - t0 < ms) { s = await api.snap(u); if (pred(s)) return s; await sleep(250); }
       check(`${label} (timeout)`, false, JSON.stringify(s)); return s;
     },
+    /* Poll an arbitrary async predicate on a page until it returns truthy or
+       the deadline passes. Used by S5 to wait for the AudioContext and RTP to
+       actually start producing signal, rather than snapshotting a single
+       instant that the headless runner may not have reached yet. Same shape as
+       `until`, same default budget, same "timeout = FAIL" behaviour. */
+    wait: async (label, u, probe, ms = 15000) => {
+      const t0 = Date.now(); let v;
+      while (Date.now() - t0 < ms) { v = await probe(api.pages[u]); if (v) return v; await sleep(250); }
+      check(`${label} (timeout)`, false, String(v)); return v;
+    },
     shot: (u, f) => pages[u].screenshot({ path: path.join(process.env.SHOTS || require('os').tmpdir(), f) }),
   };
   try { await fn(api); } catch (e) { check('scenario threw', false, e.stack); }
@@ -168,10 +178,27 @@ async function scenario(name, browser, { users, type = 'group', kind = 'video' }
       const s = await t.until(`${u} connected to both`, u, s => s.pcs.length === 2 && s.pcs.every(x => x === 'connected') && s.tiles.length === 2);
       check(`${u}: two audio-only tiles, no video`, s.tiles.every(x => x.tracks === 'audio' && !x.hasVideo), JSON.stringify(s.tiles));
     }
-    const pk = await t.pages.B.evaluate(async () => { let n = 0; for (const pc of window.__pcs) (await pc.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'audio') n += r.packetsReceived; }); return n; });
+    /* Both audio assertions below depend on side-effects that start AFTER
+       pcs = "connected": outbound RTP from Chromium's fake-audio device needs
+       a short settle before the other side's inbound counter ticks, and the
+       AudioContext in calls.js is created lazily and resumed asynchronously,
+       so pollSpeakers only begins producing meaningful RMS a beat after that.
+       A brief settle here avoids sampling the instant before either of those
+       is actually running. The pass criteria themselves are unchanged. */
+    await sleep(1200);
+    const pk = await t.wait('B actually receives audio packets (from both peers)', 'B',
+      page => page.evaluate(async () => {
+        let n = 0;
+        for (const pc of window.__pcs) {
+          const stats = await pc.getStats();
+          stats.forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'audio') n += r.packetsReceived; });
+        }
+        return n > 20 ? n : 0;
+      }), 10000);
     check('B actually receives audio packets (from both peers)', pk > 20, String(pk));
-    let seen = false; for (let i = 0; i < 40 && !seen; i++) { seen = await t.pages.A.evaluate(() => !!document.querySelector('#call-grid .tile.speaking')); await sleep(250); }
-    check('speaking ring appears on a tile when someone talks', seen);
+    const seen = await t.wait('speaking ring appears on a tile when someone talks', 'A',
+      page => page.evaluate(() => !!document.querySelector('#call-grid .tile.speaking')), 15000);
+    check('speaking ring appears on a tile when someone talks', !!seen);
     await t.shot('A', 'shot-audio3.png');
   });
 
