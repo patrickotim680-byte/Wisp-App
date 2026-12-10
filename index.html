@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
 <title>Wisp</title>
 <link rel="manifest" href="/manifest.webmanifest" />
 <meta name="theme-color" content="#f6f2ec" />
@@ -16,8 +17,12 @@
 <link rel="stylesheet" href="/theme-packs.css" />
 <!-- accessibility and interaction floor; must stay last -->
 <link rel="stylesheet" href="/craft-floor.css" />
+<!-- Impeccable polish pass: motion, states, focus, delight. Loaded after the
+     craft floor so it refines it without replacing it. -->
+<link rel="stylesheet" href="/craft-floor-v2.css" />
 </head>
 <body>
+<a href="#app" class="skip-link">Skip to conversations</a>
 <div id="boot" class="boot" aria-hidden="true"><div class="boot-mark">wisp</div></div>
 
 <!-- ── setup (only when env vars are missing) ───────────────────────── -->
@@ -40,8 +45,8 @@
     <p id="auth-sub" class="auth-sub">Sign in to continue your conversations</p>
     <div class="auth-panel">
       <div class="tabs" role="tablist">
-        <button class="tab is-on" data-authtab="in">Sign in</button>
-        <button class="tab" data-authtab="up">Create account</button>
+        <button class="tab is-on" data-authtab="in" role="tab" aria-selected="true">Sign in</button>
+        <button class="tab" data-authtab="up" role="tab" aria-selected="false">Create account</button>
       </div>
       <form id="form-in" class="stack">
         <label>Email<input type="email" name="email" placeholder="Enter your email" autocomplete="email" required /></label>
