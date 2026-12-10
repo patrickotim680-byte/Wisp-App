@@ -12,22 +12,24 @@
    more legible, or make one transition land correctly? If no, it does not
    belong here.
 
+   Motion is gated twice: by the OS (prefers-reduced-motion) AND by Wisp's
+   own in-app setting (html[data-motion="reduce"], the same flag calls.js
+   reads before running FLIP). See the two blocks at the bottom.
+
    No call, WebRTC, denoiser, message or Supabase behaviour is changed.
    ========================================================================== */
 
-/* ── Density tokens v2 ────────────────────────────────────────────────────
-   Four motion curves and two more shadows, drawn tight enough that any
-   future rule can reach for them instead of inventing yet another cubic. */
+/* ── Density tokens v2 ────────────────────────────────────────────────── */
 :root {
   --ease-out-soft:  cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-firm:  cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-firm:   cubic-bezier(0.5, 0, 0.75, 0);
   --ease-standard:  cubic-bezier(0.2, 0, 0, 1);
 
-  --dur-micro:  calc(90ms  / var(--speed));
-  --dur-fast:   calc(150ms / var(--speed));
-  --dur-med:    calc(240ms / var(--speed));
-  --dur-slow:   calc(360ms / var(--speed));
+  --dur-micro:  calc(90ms  / var(--speed, 1));
+  --dur-fast:   calc(150ms / var(--speed, 1));
+  --dur-med:    calc(240ms / var(--speed, 1));
+  --dur-slow:   calc(360ms / var(--speed, 1));
 
   --ring-focus: 0 0 0 3px color-mix(in oklab, var(--accent) 36%, transparent);
   --ring-danger: 0 0 0 3px color-mix(in oklab, var(--danger) 36%, transparent);
@@ -39,17 +41,13 @@ html[data-theme="dark"] {
   --lift-soft:  0 1px 2px oklch(0 0 0 / 0.3), 0 10px 28px -14px oklch(0 0 0 / 0.5);
 }
 
-/* Screen-reader-only utility, for cases where a visual pattern (dots, a bar,
-   a colour) already conveys the meaning and the accessible name is a
-   stand-in. Never apply to interactive elements with no visible label. */
 .sr-only {
   position: absolute !important;
   width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
-/* Skip link — the first thing a keyboard or screen-reader user meets. Hidden
-   until focused, then lands as a real pill at the top-left. */
+/* Skip link: hidden until focused, then lands as a pill at the top-left. */
 .skip-link {
   position: fixed; top: 10px; left: 10px; z-index: 9999;
   transform: translateY(-160%);
@@ -61,11 +59,7 @@ html[data-theme="dark"] {
 }
 .skip-link:focus { transform: translateY(0); outline: none; }
 
-/* ── Global shell ────────────────────────────────────────────────────────
-   Three things ordinary chat apps forget:
-   1. text selection in the chat column should read as part of the brand,
-   2. horizontal overscroll never belongs on this layout,
-   3. scrollbars should feel like the product, not the OS default. */
+/* ── Global shell ──────────────────────────────────────────────────────── */
 html, body { overscroll-behavior-x: none; }
 
 ::selection {
@@ -77,9 +71,6 @@ html, body { overscroll-behavior-x: none; }
   color: var(--on-accent);
 }
 
-/* Quiet scrollbars. Thin, inked to the current surface, so they stop
-   shouting on the busiest surface in the app (the list pane). Firefox
-   and WebKit need their own syntax; both are given. */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink-3) 55%, transparent) transparent; }
 *::-webkit-scrollbar { width: 10px; height: 10px; }
 *::-webkit-scrollbar-track { background: transparent; }
@@ -94,19 +85,47 @@ html, body { overscroll-behavior-x: none; }
   background-clip: padding-box;
 }
 
-/* ── Boot ─────────────────────────────────────────────────────────────── */
-/* The boot curtain should leave the stage, not blink out of it. */
-.boot {
-  transition: opacity var(--dur-med) var(--ease-out-soft);
+/* Touch: every control already has its own pressed state, so the grey
+   WebKit tap flash is noise; touch-action removes the double-tap-zoom
+   wait so a tap on a button fires on the first touch. */
+button, .btn, .icon-btn, .rail-btn, .chip, .tab, .row, .react {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
-.boot[hidden] { display: grid !important; opacity: 0; pointer-events: none; animation: none; }
-/* The hidden rule above only runs when the attribute toggles after transition
-   support: if JS adds [hidden] directly, [hidden] from styles.css still kills
-   the box. That is fine; the fade is a nice-to-have, not a must. */
 
-/* ── Auth ─────────────────────────────────────────────────────────────── */
-/* The card arrives from just below, settles in one beat. Elements inside
-   stagger so a form lands piece by piece instead of all at once. */
+/* ── Text that must never break the layout ─────────────────────────────
+   A pasted URL, token or long word in one bubble used to be able to push
+   the whole thread wider than the screen. Headings balance their lines so
+   a two-line title never strands one word. */
+.bub { overflow-wrap: anywhere; }
+h1, h2, h3, .display { text-wrap: balance; }
+.hint, .muted, .sys { text-wrap: pretty; }
+
+/* ── Boot ──────────────────────────────────────────────────────────────── */
+.boot { transition: opacity var(--dur-med) var(--ease-out-soft); }
+.boot[hidden] { display: grid !important; opacity: 0; pointer-events: none; animation: none; }
+
+/* The wordmark breathes while we wait on the network, so a slow connection
+   reads as "working" rather than "frozen". Slow, low-amplitude, opacity
+   only: nothing moves. */
+.boot:not([hidden]) .boot-mark {
+  animation: boot-breathe calc(1.8s / var(--speed, 1)) ease-in-out infinite;
+}
+@keyframes boot-breathe {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+
+/* ── Setup and fatal screens ───────────────────────────────────────────
+   The two "something needs you" screens get the same one-beat entrance as
+   auth, so no screen in the app arrives as a hard cut. */
+#setup:not([hidden]) .sheet,
+#fatal .sheet {
+  animation: card-rise var(--dur-slow) var(--ease-out-firm) both;
+}
+#setup code, #fatal code { font-variant-numeric: tabular-nums; }
+
+/* ── Auth ──────────────────────────────────────────────────────────────── */
 #auth:not([hidden]) .auth-card {
   animation: card-rise var(--dur-slow) var(--ease-out-firm) both;
 }
@@ -123,47 +142,27 @@ html, body { overscroll-behavior-x: none; }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Logo has a little breath. Not a loop: a single landing settle. */
-.auth-logo { animation: logo-land calc(0.5s / var(--speed)) var(--ease-out-firm) both; }
+.auth-logo { animation: logo-land calc(0.5s / var(--speed, 1)) var(--ease-out-firm) both; }
 @keyframes logo-land {
   0%   { opacity: 0; transform: translateY(-4px) scale(0.94); }
   60%  { opacity: 1; transform: translateY(0) scale(1.02); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Tabs: the active label carries full ink; inactive labels sit quieter so
-   the current tab wins at a glance. */
 .tabs { position: relative; }
 .tab { transition: color var(--dur-fast) var(--ease-standard); }
 .tab.is-on { color: var(--ink); }
 
-/* Fields: a focused label echoes the focused input, so the eye lands on one
-   shape instead of two separate controls. */
 label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
 
-/* Success / error glyph on the auth status line. */
-.auth-msg.ok::before {
-  content: "✓ "; font-weight: 700;
-}
-.auth-msg:not(:empty):not(.ok)::before {
-  content: "⚠ "; font-weight: 700;
-}
+.auth-msg.ok::before { content: "✓ "; font-weight: 700; }
+.auth-msg:not(:empty):not(.ok)::before { content: "⚠ "; font-weight: 700; }
 
-/* ── App frame reveal ────────────────────────────────────────────────── */
-/* After auth, the app fades up under the departing boot curtain. */
-#app:not([hidden]) {
-  animation: app-fade var(--dur-med) var(--ease-out-soft) both;
-}
-@keyframes app-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
+/* ── App frame reveal ──────────────────────────────────────────────────── */
+#app:not([hidden]) { animation: app-fade var(--dur-med) var(--ease-out-soft) both; }
+@keyframes app-fade { from { opacity: 0; } to { opacity: 1; } }
 
-/* ── Rail (tab bar) ──────────────────────────────────────────────────── */
-/* v1 already gives the rail a clean glass pill and a sliding glow. We add:
-   1. the active tab's icon lifts by one pixel on activation — a real
-      selection reads as weight, not just a colour change,
-   2. the inactive tabs dim a touch so the active one wins the row. */
+/* ── Rail (tab bar) ────────────────────────────────────────────────────── */
 .rail-btn .ico {
   transition: transform var(--dur-fast) var(--ease-out-firm),
               opacity   var(--dur-fast) var(--ease-standard);
@@ -171,11 +170,10 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
 }
 .rail-btn.is-on .ico { opacity: 1; transform: translateY(-1px); }
 .rail-btn:not(.is-on) .rail-label { opacity: 0.78; }
+.rail-btn:focus-visible { box-shadow: var(--ring-focus); outline-color: transparent !important; }
 
-/* Badge sits on the chat tab; a tiny "pop" as it appears is more legible
-   than a number that materialises mid-colour. */
 .badge:not([hidden]) {
-  animation: badge-pop calc(0.26s / var(--speed)) var(--ease-out-firm) both;
+  animation: badge-pop calc(0.26s / var(--speed, 1)) var(--ease-out-firm) both;
 }
 @keyframes badge-pop {
   from { transform: scale(0.6); opacity: 0; }
@@ -183,11 +181,7 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
   to   { transform: scale(1); }
 }
 
-/* ── List pane ───────────────────────────────────────────────────────── */
-/* Make the list head and the search field hold their ground when the list
-   scrolls under them, with a frosted backing so rows read through softly.
-   These panes already live at the top of a flex column, so sticky only
-   changes paint, not layout order. */
+/* ── List pane ─────────────────────────────────────────────────────────── */
 .list-head {
   position: sticky; top: 0; z-index: 3;
   background: color-mix(in oklab, var(--surface) 92%, transparent);
@@ -201,70 +195,62 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
   -webkit-backdrop-filter: blur(16px) saturate(170%);
 }
 
-/* The row that is currently open gets a left accent rail, so the eye can
-   always find "which chat am I in" without reading names. */
 .row.is-on { position: relative; }
 .row.is-on::before {
   content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
   border-radius: 0 3px 3px 0; background: var(--accent);
 }
+.row:focus-visible { box-shadow: inset var(--ring-focus); outline-color: transparent !important; }
 
-/* Counts read better with even columns. */
 .pill { font-variant-numeric: tabular-nums; line-height: 1.1; }
 .row-side { font-variant-numeric: tabular-nums; }
 
-/* Online dot: a faint ring reads as "present" instead of a stray pixel, and
-   lands on any background. */
 .online-dot {
   box-shadow:
     0 0 0 2px color-mix(in oklab, var(--surface) 85%, transparent),
     0 0 0 3px color-mix(in oklab, var(--good) 55%, transparent);
 }
 
-/* Skeleton: a gradient sweeps across the placeholder instead of blinking
-   opacity. */
-.row-skel .skel-bar, .row-skel .av {
-  position: relative; overflow: hidden;
-}
+.row-skel .skel-bar, .row-skel .av { position: relative; overflow: hidden; }
 .row-skel .skel-bar::after, .row-skel .av::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in oklab, var(--ink-3) 10%, transparent) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg, transparent 0%,
+    color-mix(in oklab, var(--ink-3) 10%, transparent) 50%, transparent 100%);
   transform: translateX(-100%);
-  animation: skel-sweep calc(1.4s / var(--speed)) ease-in-out infinite;
+  animation: skel-sweep calc(1.4s / var(--speed, 1)) ease-in-out infinite;
 }
 @keyframes skel-sweep {
   0%   { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
 }
 
-/* ── Conversation header ─────────────────────────────────────────────── */
-/* Sub line gets tabular numerals for statuses like "last seen 10:04". The
-   name is left exactly as v1 paints it — no gradient clip, so an inline
-   presence glyph beside it is never clipped. */
-.conv-id small { font-variant-numeric: tabular-nums; }
+/* ── Side panel (settings, chat info, profile) ─────────────────────────
+   openSide() toggles [hidden]; the panel now slides in a few pixels from
+   the trailing edge instead of appearing, which tells the eye where it
+   came from and where Escape will send it. */
+#side:not([hidden]) {
+  animation: side-in var(--dur-med) var(--ease-out-firm) both;
+  overscroll-behavior: contain;
+}
+@keyframes side-in {
+  from { opacity: 0; transform: translateX(12px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
 
-/* The call buttons get a soft "go" wash on hover so they read as distinct
-   from the neutral "more" affordance. */
+/* ── Conversation header ───────────────────────────────────────────────── */
+.conv-id small { font-variant-numeric: tabular-nums; }
 #btn-call-audio:hover, #btn-call-video:hover {
   color: var(--good);
   background: color-mix(in oklab, var(--good) 14%, transparent);
 }
 
-/* ── Thread, bubbles, reactions ──────────────────────────────────────── */
-/* Smooth the fade-out of the hover tools (mouse-out). */
+/* ── Thread, bubbles, reactions ────────────────────────────────────────── */
 .msg-tools {
   transition:
     opacity var(--dur-fast) var(--ease-standard),
     transform var(--dur-med) var(--ease-out-firm);
 }
 
-/* A reaction that is "mine" lifts one step so a full row of emoji does not
-   read as a flat strip; hover lifts a touch more where a pointer exists. */
 .react { transition: transform var(--dur-fast) var(--ease-out-firm), background var(--dur-fast) var(--ease-standard); }
 .react.mine { transform: translateY(-1px); }
 @media (hover: hover) and (pointer: fine) {
@@ -272,27 +258,20 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
   .react.mine:hover { transform: translateY(-3px); }
 }
 
-/* Labels read as labels. */
 .day-sep, .sys { letter-spacing: 0.01em; }
 
-/* ── Jump-to-new ─────────────────────────────────────────────────────── */
-.jump-new {
-  box-shadow: 0 1px 2px oklch(0 0 0 / 0.1), 0 10px 26px -10px oklch(0 0 0 / 0.3);
-}
+/* ── Jump-to-new ───────────────────────────────────────────────────────── */
+.jump-new { box-shadow: 0 1px 2px oklch(0 0 0 / 0.1), 0 10px 26px -10px oklch(0 0 0 / 0.3); }
 .jump-new:hover { background: color-mix(in oklab, var(--ink) 92%, var(--accent)); }
 .jump-new:focus-visible { box-shadow: var(--ring-focus), 0 10px 26px -10px oklch(0 0 0 / 0.3); }
 
-/* ── Composer ────────────────────────────────────────────────────────── */
-/* The input shell lights up when the textarea is focused, so the composer
-   reads as one object rather than three separate controls. */
+/* ── Composer ──────────────────────────────────────────────────────────── */
 .input-shell { transition: box-shadow var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard); }
 .composer:has(textarea:focus) .input-shell {
   box-shadow: var(--ring-focus);
   border-color: var(--accent);
 }
 
-/* Mic ⇄ Send swap: the visible one enters with a soft scale rather than a
-   hard appear. JS owns which is [hidden]. */
 #btn-mic:not([hidden]), #btn-send:not([hidden]) {
   animation: swap-in var(--dur-fast) var(--ease-out-firm) both;
 }
@@ -301,24 +280,53 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
   to   { opacity: 1; transform: scale(1); }
 }
 
-/* Recording mic: a breathing danger halo makes "we are live" unmistakable
-   in bright light. */
-#btn-mic.is-live {
-  animation: mic-breathe calc(1.5s / var(--speed)) ease-in-out infinite;
-}
+#btn-mic.is-live { animation: mic-breathe calc(1.5s / var(--speed, 1)) ease-in-out infinite; }
 @keyframes mic-breathe {
   0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--danger) 55%, transparent); }
   50%      { box-shadow: 0 0 0 10px color-mix(in oklab, var(--danger) 0%, transparent); }
 }
 
-/* The recording strip echoes the mic with a danger-tinted top edge. */
-.rec-strip {
-  border-top: 1px solid color-mix(in oklab, var(--danger) 25%, var(--line));
+.rec-strip { border-top: 1px solid color-mix(in oklab, var(--danger) 25%, var(--line)); }
+
+/* ── Call overlay ──────────────────────────────────────────────────────
+   Visual only. calls.js still owns every class used here (.speaking,
+   .has-status, .connected, the inline display on #call-accept). */
+
+/* The overlay fades up instead of cutting in over the chat. */
+#call:not([hidden]) { animation: app-fade var(--dur-med) var(--ease-out-soft) both; }
+
+/* Incoming call: the accept button carries a slow green halo so the one
+   action that matters while ringing is found without reading. It only
+   runs while calls.js shows the button (display: grid). */
+#call-accept { animation: accept-halo calc(1.6s / var(--speed, 1)) ease-out infinite; }
+@keyframes accept-halo {
+  0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--good) 60%, transparent); }
+  70%  { box-shadow: 0 0 0 16px color-mix(in oklab, var(--good) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--good) 0%, transparent); }
 }
 
-/* ── Modal & toasts ──────────────────────────────────────────────────── */
-/* Native <dialog> only: a blurred backdrop and a subtle scale-in make it
-   read as a sheet rather than a hard cut. Custom overlays are untouched. */
+/* Who is talking: the ring eases on and off instead of snapping, so the
+   120 ms meter poll never reads as flicker. */
+.tile .tile-in, #call-local {
+  transition: box-shadow var(--dur-med) var(--ease-standard);
+}
+.tile.speaking .tile-in {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--good) 80%, transparent),
+              0 0 24px -4px color-mix(in oklab, var(--good) 45%, transparent);
+}
+#call-local.speaking {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--good) 80%, transparent);
+}
+
+/* Names and statuses sit on live video of any brightness: a soft shadow
+   keeps them legible on a white wall as well as a dark room. */
+.tile-name, .tile-status { text-shadow: 0 1px 2px oklch(0 0 0 / 0.55); }
+.tile.has-status .tile-status { animation: app-fade var(--dur-fast) var(--ease-standard) both; }
+
+/* A ticking timer must not jitter left-right every second. */
+#call-timer, #call-state, #call-quality { font-variant-numeric: tabular-nums; }
+
+/* ── Modal & toasts ────────────────────────────────────────────────────── */
 dialog#modal::backdrop {
   background: color-mix(in oklab, var(--bg) 70%, oklch(0 0 0 / 0.4));
   backdrop-filter: blur(6px);
@@ -326,24 +334,20 @@ dialog#modal::backdrop {
 }
 dialog#modal[open] {
   animation: modal-in var(--dur-med) var(--ease-out-firm) both;
+  overscroll-behavior: contain;
 }
 @keyframes modal-in {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Toasts spring from the bottom, then JS owns the dismiss. */
-#toasts > * {
-  animation: toast-in calc(0.3s / var(--speed)) var(--ease-out-firm) both;
-}
+#toasts > * { animation: toast-in calc(0.3s / var(--speed, 1)) var(--ease-out-firm) both; }
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(14px) scale(0.96); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* ── Buttons ─────────────────────────────────────────────────────────── */
-/* Primary buttons gain a soft inset highlight so they read like a pressed
-   piece of material instead of a flat rectangle, and press in on :active. */
+/* ── Buttons ───────────────────────────────────────────────────────────── */
 .btn.primary {
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
@@ -362,87 +366,111 @@ dialog#modal[open] {
     0 1px 2px color-mix(in oklab, var(--accent-strong) 30%, transparent);
 }
 
-/* A disabled button should not glow invitingly. */
 .btn[disabled], .btn[aria-disabled="true"] { box-shadow: none; }
 
-/* Destructive actions warm up on hover so they never read as neutral. */
-.btn.danger:hover {
-  background: color-mix(in oklab, var(--danger) 10%, var(--surface));
-}
+.btn.danger:hover { background: color-mix(in oklab, var(--danger) 10%, var(--surface)); }
 .btn.danger:focus-visible { box-shadow: var(--ring-danger); }
 
-/* Composer icon buttons get a quiet accent wash on hover. */
 .composer .icon-btn:hover { background: color-mix(in oklab, var(--accent-quiet) 70%, var(--sunken)); }
 
-/* ── Inputs: caret and invalid state ─────────────────────────────────── */
+/* ── Inputs: caret and invalid state ───────────────────────────────────
+   Fixed: the previous rule used :invalid:not(:placeholder-shown). On a
+   required field with no placeholder, :placeholder-shown never matches,
+   so the field was painted red the moment the screen loaded, before the
+   person had typed anything. :user-invalid only fires after the person
+   has interacted with the field or tried to submit. */
 input, textarea, select { caret-color: var(--accent); }
-input:invalid:not(:placeholder-shown),
-textarea:invalid:not(:placeholder-shown) {
+input:user-invalid, textarea:user-invalid, select:user-invalid {
   border-color: color-mix(in oklab, var(--danger) 50%, var(--line));
 }
-input:invalid:not(:placeholder-shown):focus,
-textarea:invalid:not(:placeholder-shown):focus {
+input:user-invalid:focus, textarea:user-invalid:focus, select:user-invalid:focus {
   box-shadow: var(--ring-danger);
 }
+input[aria-invalid="true"] { border-color: color-mix(in oklab, var(--danger) 50%, var(--line)); }
 
-/* ── Chips ───────────────────────────────────────────────────────────── */
+/* ── Chips ─────────────────────────────────────────────────────────────── */
 .chip.is-on { box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent); }
 
-/* ── Images & media ──────────────────────────────────────────────────── */
-/* Inline media: a rounded accent ring on hover says "tap for a lightbox." */
-.media img:hover, .media video:hover {
-  outline: 2px solid color-mix(in oklab, var(--accent) 40%, transparent);
-  outline-offset: -2px;
+/* ── Images & media ────────────────────────────────────────────────────── */
+@media (hover: hover) and (pointer: fine) {
+  .media img:hover, .media video:hover {
+    outline: 2px solid color-mix(in oklab, var(--accent) 40%, transparent);
+    outline-offset: -2px;
+  }
 }
 
-/* ── Keyboard focus: repaint rings that an outline would clip ─────────── */
+/* ── Keyboard focus: repaint rings that an outline would clip ──────────── */
 .btn:focus-visible { box-shadow: var(--ring-focus); outline-color: transparent !important; }
 .chip:focus-visible, .tab:focus-visible { box-shadow: var(--ring-focus); outline-color: transparent !important; }
 
-/* ── Dark mode: firmer hairlines ─────────────────────────────────────── */
+/* ── Dark mode: firmer hairlines ───────────────────────────────────────── */
 html[data-theme="dark"] .list,
 html[data-theme="dark"] .conv-head,
 html[data-theme="dark"] .composer {
   border-color: color-mix(in oklab, var(--line) 85%, var(--ink));
 }
 
-/* ── Container performance ──────────────────────────────────────────── */
-/* Off-screen rows skip layout. The intrinsic-size estimate carries a
-   concrete fallback so scroll height stays stable even if --row-h is unset. */
+/* ── Container performance ─────────────────────────────────────────────── */
 .list-body .row {
   content-visibility: auto;
   contain-intrinsic-size: auto var(--row-h, 72px);
 }
 
-/* ── Honest reduced-data fallback ───────────────────────────────────── */
+/* ── Honest reduced-data fallback ──────────────────────────────────────── */
 @media (prefers-reduced-data: reduce) {
-  .conv-head, .composer, .rail-nav, .list-head, .search-wrap,
-  .msg-tools {
+  .conv-head, .composer, .rail-nav, .list-head, .search-wrap, .msg-tools {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
   .list-head, .search-wrap { background: var(--surface); }
 }
 
-/* ── Reduced motion: kill v2's entrances, keep the end states ─────────── */
+/* ── Reduced motion: kill v2's motion, keep the end states ─────────────
+   Two gates with identical lists. The OS setting covers people who set it
+   system-wide; html[data-motion="reduce"] is Wisp's own in-app toggle,
+   which the previous version of this file ignored (calls.js honoured it,
+   these CSS entrances and loops did not). */
 @media (prefers-reduced-motion: reduce) {
-  #auth:not([hidden]) .auth-card,
-  #auth:not([hidden]) .auth-card > *,
-  .auth-logo, #app:not([hidden]),
+  #auth:not([hidden]) .auth-card, #auth:not([hidden]) .auth-card > *,
+  .auth-logo, #app:not([hidden]), #side:not([hidden]), #call:not([hidden]),
+  #setup:not([hidden]) .sheet, #fatal .sheet,
+  .boot:not([hidden]) .boot-mark,
   dialog#modal[open], #toasts > *,
   #btn-mic:not([hidden]), #btn-send:not([hidden]),
-  #btn-mic.is-live, .badge:not([hidden]),
+  #btn-mic.is-live, #call-accept, .badge:not([hidden]),
+  .tile.has-status .tile-status,
   .row-skel .skel-bar::after, .row-skel .av::after {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
 }
+html[data-motion="reduce"] :is(
+  #auth:not([hidden]) .auth-card, #auth:not([hidden]) .auth-card > *,
+  .auth-logo, #app:not([hidden]), #side:not([hidden]), #call:not([hidden]),
+  #setup:not([hidden]) .sheet, #fatal .sheet,
+  .boot:not([hidden]) .boot-mark,
+  dialog#modal[open], #toasts > *,
+  #btn-mic:not([hidden]), #btn-send:not([hidden]),
+  #btn-mic.is-live, #call-accept, .badge:not([hidden]),
+  .tile.has-status .tile-status,
+  .row-skel .skel-bar::after, .row-skel .av::after
+) {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+/* Skeleton sweeps hide themselves entirely rather than freezing mid-bar. */
+html[data-motion="reduce"] .row-skel :is(.skel-bar, .av)::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .row-skel :is(.skel-bar, .av)::after { display: none; }
+}
 
-/* ── Forced colours: last word ──────────────────────────────────────── */
+/* ── Forced colours: last word ─────────────────────────────────────────── */
 @media (forced-colors: active) {
   .btn.primary, .icon-btn.send, .icon-btn.rec { forced-color-adjust: none; }
   .row.is-on::before { background: Highlight; }
   .online-dot { box-shadow: 0 0 0 2px Canvas, 0 0 0 3px Highlight; }
+  .tile.speaking .tile-in { outline: 3px solid Highlight; }
   .skip-link { border: 1px solid; }
 }
