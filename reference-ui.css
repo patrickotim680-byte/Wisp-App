@@ -89,6 +89,29 @@
 .list-head .list-actions #btn-new-chat:hover { transform: translateY(-2px); }
 .list-head .list-actions #btn-new-chat:active { transform: scale(.97); }
 
+/* Picture 2 rail: icon above label in every slot. */
+.rail .rail-btn {
+  flex-direction: column !important;
+  gap: 2px !important;
+  height: 56px !important;
+  padding: 4px 8px !important;
+  font-size: 13.5px !important;
+}
+.rail .rail-btn svg { width: 25px !important; height: 25px !important; }
+.rail .rail-btn.is-on {
+  min-width: 92px;
+}
+.rail .rail-btn-me .rail-avatar {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+/* Baseline-ui motion: no background-position shimmer. */
+.list-body .row-skel .skel-bar {
+  animation: none !important;
+  background: #eef0f8 !important;
+}
+
 /* The reference is the phone UI. Keep desktop's compact header action rather
    than floating the action across the conversation column. */
 @media (min-width: 900px) {
