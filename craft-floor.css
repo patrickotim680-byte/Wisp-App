@@ -1,54 +1,153 @@
-/* ==========================================================================
-   Wisp — craft-floor corrections.
+/* ========================================================================== 
+   Wisp — product UI craft floor.
 
    Loaded last (styles.css -> call.css -> theme-packs.css -> this file).
-   It does not introduce a new visual world. It only corrects accessibility
-   and interaction defects, keeping Wisp's colour, type, spacing and motion.
+   This layer applies the parts of the design-taste system that belong in a
+   realtime chat product: clear hierarchy, equal edges, restrained depth,
+   pointer feedback, keyboard visibility, touch sizing and reduced motion.
+   It deliberately does not import the skill's landing-page heroes, scenes,
+   photo chapters, shaders or screen-height section rules.
 
-   Contrast values below are chosen to move text further from the 4.5:1
-   line; they are not a recorded measurement. Verify with a contrast checker
-   (DevTools > Inspect > colour picker shows the ratio) before claiming AA.
+   No call, WebRTC, denoiser, message or Supabase behaviour is changed here.
    ========================================================================== */
 
-/* Tertiary ink in the un-packed light default (pre-login screens). Theme
-   packs ship their own checked --ink-3, so they are left alone. */
+/* ── Readability and hierarchy ─────────────────────────────────────────── */
 html:not([data-theme="dark"]):not([data-pack]) {
   --ink-3: oklch(0.555 0.010 var(--hue-n));
 }
 
-/* Status colours used as text (auth errors, danger buttons) on light
-   surfaces. Darker for every light theme; dark mode keeps the originals. */
 html:not([data-theme="dark"]) {
   --danger: oklch(0.485 0.17 25);
   --good: oklch(0.49 0.13 155);
 }
 
-/* Keyboard focus: one consistent, thick ring on every operable element.
-   Outline only, so the incumbent input focus halo (box-shadow) survives. */
+:root {
+  --craft-shadow-1: 0 1px 2px oklch(0 0 0 / 0.055),
+                    0 8px 28px oklch(0 0 0 / 0.045);
+  --craft-shadow-2: 0 2px 4px oklch(0 0 0 / 0.07),
+                    0 16px 44px oklch(0 0 0 / 0.08);
+  --craft-step: translateY(-2px);
+  --craft-press: translateY(0) scale(0.98);
+  --craft-fast: calc(150ms / var(--speed));
+  --craft-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html[data-theme="dark"] {
+  --craft-shadow-1: 0 1px 2px oklch(0 0 0 / 0.18),
+                    0 10px 30px oklch(0 0 0 / 0.16);
+  --craft-shadow-2: 0 2px 4px oklch(0 0 0 / 0.22),
+                    0 18px 50px oklch(0 0 0 / 0.24);
+}
+
+/* Product marks should read as product chrome, not an advert. */
+.boot-mark { letter-spacing: 0.12em; }
+.auth-word { font-weight: 700; letter-spacing: -0.035em; }
+
+/* The UI uses a single quiet depth scale. Floating surfaces rise; ordinary
+   rows and messages stay flat so the conversation remains the subject. */
+:where(.sheet, .modal, .pop, .menu, .photo-bar, .call-bar) {
+  box-shadow: var(--craft-shadow-2);
+}
+
+:where(.style-preview, .sound-card, .geo-card) {
+  box-shadow: var(--craft-shadow-1);
+}
+
+:where(.display, .row-name, .conv-name, .side-head h3) {
+  text-wrap: balance;
+}
+
+:where(.hint, .muted, .row-prev, .geo-sub) {
+  text-wrap: pretty;
+}
+
+/* ── Keyboard and forced-colour access ────────────────────────────────── */
 :where(button, [href], input, textarea, select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 3px solid var(--accent) !important;
   outline-offset: 2px !important;
 }
-/* On accent fills and the dark call chrome an accent ring disappears. */
+
 .call :where(button, [tabindex]):focus-visible,
 .out .bub :where(button, [href], [tabindex]):focus-visible,
 :where(.btn.primary, .icon-btn.send, .icon-btn.rec):focus-visible {
   outline-color: var(--ink) !important;
 }
-.call :where(button, [tabindex]):focus-visible { outline-color: oklch(0.98 0 0) !important; }
 
-/* Boot mark: 0.22em tracking read as an ad treatment, not product chrome. */
-.boot-mark { letter-spacing: 0.12em; }
+.call :where(button, [tabindex]):focus-visible {
+  outline-color: oklch(0.98 0 0) !important;
+}
 
-/* The loaded variable axis tops out at 700; 800 was silently clamped. */
-.auth-word { font-weight: 700; }
+/* ── Pointer feedback ──────────────────────────────────────────────────── */
+:where(.btn, .icon-btn, .rail-btn, .tab, .chip, .row, .result, .member,
+       .wall-tile, .pack-tile, .swatch, .profile-face, .hero-face,
+       .geo-card, .gallery img) {
+  transition-property: transform, background-color, border-color, box-shadow,
+                       color, opacity;
+  transition-duration: var(--craft-fast);
+  transition-timing-function: var(--craft-ease);
+}
 
-/* Fine pointers (mouse, trackpad): WCAG 2.2 2.5.8 floor of 24px. Only the
-   two controls that were under it change. */
-.msg-tools button { min-width: 28px; min-height: 28px; display: grid; place-items: center; }
+/* Linked rows lift as one object. Keep message bubbles still: moving a chat
+   transcript under the pointer makes reading and selection less precise. */
+@media (hover: hover) and (pointer: fine) {
+  :where(.row, .result, .member, .wall-tile, .pack-tile, .profile-face,
+         .hero-face, .geo-card):hover {
+    transform: var(--craft-step);
+  }
 
-/* Touch: 44px operable area everywhere a finger lands. Visual size of
-   pills is kept by growing padding, not the glyph. */
+  :where(.row, .result, .member, .wall-tile, .pack-tile):hover {
+    box-shadow: var(--craft-shadow-1);
+  }
+
+  :where(.gallery img, .photo-frame img):hover {
+    transform: scale(1.025);
+  }
+
+  :where(.btn, .icon-btn, .rail-btn, .tab, .chip, .swatch):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+
+:where(.btn, .icon-btn, .rail-btn, .tab, .chip, .row, .result, .member,
+       .wall-tile, .pack-tile, .swatch, .profile-face, .hero-face,
+       .geo-card):not(:disabled):active {
+  transform: var(--craft-press);
+  transition-duration: 70ms;
+}
+
+:where(button, [role="button"], a) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, input, textarea, select) {
+  accent-color: var(--accent);
+}
+
+:where(button, [role="button"])[disabled],
+:where(button, [role="button"])[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.52;
+  transform: none !important;
+}
+
+/* Image motion stays inside the frame rather than changing layout. */
+:where(.gallery, .photo-frame, .profile-face, .hero-face) {
+  overflow: hidden;
+}
+
+:where(.gallery img, .photo-frame img, .profile-face img, .hero-face img) {
+  transition: transform calc(220ms / var(--speed)) var(--craft-ease);
+}
+
+/* Fine pointers: WCAG 2.2 2.5.8's 24px floor. */
+.msg-tools button {
+  min-width: 28px;
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+}
+
+/* ── Touch and narrow screens ──────────────────────────────────────────── */
 @media (pointer: coarse) {
   .icon-btn,
   .icon-btn.small-btn,
@@ -57,11 +156,20 @@ html:not([data-theme="dark"]) {
     min-width: 44px;
     min-height: 44px;
   }
-  .icon-btn.small-btn { width: 44px; height: 44px; border-radius: 12px; }
 
-  .pw-eye { width: 44px; height: 44px; right: 0; }
+  .icon-btn.small-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .pw-eye {
+    width: 44px;
+    height: 44px;
+    right: 0;
+  }
+
   .pw-shell input { padding-right: 48px; }
-
   .conv-face { width: 44px; height: 44px; }
   .conv-id { min-height: 44px; }
 
@@ -75,18 +183,61 @@ html:not([data-theme="dark"]) {
 
   .msg-tools { top: -24px; }
   .msg-tools button { min-width: 44px; min-height: 44px; }
-
   .rail-btn { min-height: 46px; }
 }
 
-/* Windows high-contrast: selected states otherwise rely on translucent fills
-   that the forced palette removes. A real border keeps them distinguishable. */
+/* Protect the app at the skill's smallest audit width without changing its
+   pane model. Long user content may wrap; controls must never leave screen. */
+@media (max-width: 390px) {
+  :where(.sheet, .modal-card, .style-panel, .info-hero) {
+    max-width: 100%;
+  }
+
+  :where(.modal-actions, .panel-actions, .row-btns, .hero-acts, .profile-acts) {
+    gap: 8px;
+  }
+
+  :where(.modal-actions, .panel-actions) > .btn {
+    min-height: 44px;
+  }
+
+  :where(code, .row-name, .row-prev, .geo-title, .geo-sub) {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ── Motion safety ─────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
+
 @media (forced-colors: active) {
   .tab.is-on,
   .chip.is-on,
   .row.is-on,
-  .rail-btn.is-on {
+  .rail-btn.is-on,
+  .pack-tile.is-on,
+  .wall-tile.is-on,
+  .swatch.is-on {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+
+  :where(.btn, .icon-btn, .switch, .swatch) {
+    border: 1px solid ButtonText;
   }
 }
