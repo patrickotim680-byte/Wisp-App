@@ -1,0 +1,92 @@
+/* Settings, light look: header with back / Close, round profile photo, a small
+   pill of three quick actions, then rounded category cards.
+
+   settings.js already renders exactly this structure (it was just painted as
+   dark glass by reference-ui.css), so this is a style-only skin. Everything is
+   scoped to #side .settings-screen, which beats the old glass rules without
+   !important. Colours follow the app theme, so dark mode gets the same layout.
+
+   Sizes are in "u", one pixel of a 942px-wide artboard (see .settings-screen). */
+const U = n => `calc(var(--u)*${n})`;
+const SOFT_SHADOW = 'rgb(30 35 90/.3)';
+
+const CSS = `
+#side:has(> .settings-screen){padding:0;color:var(--r-ink,#08080a);background:var(--r-sheet,#fff);overflow-y:auto}
+
+#side .settings-screen{
+  --ss-bg:var(--r-sheet,#fff);--ss-ink:var(--r-ink,#08080a);--ss-sub:#4b5170;--ss-line:var(--r-line,#e6e6ee);--ss-soft:#f6f6fb;
+  color-scheme:normal;
+  --surface:inherit;--bg:inherit;--sunken:inherit;--ink:inherit;--ink-2:inherit;--ink-3:inherit;--line:inherit;--line-soft:inherit;
+  --accent:inherit;--accent-strong:inherit;--accent-quiet:inherit;--on-accent:inherit;--danger:inherit;
+  container-type:inline-size;--u:calc(100cqw/942);max-width:520px;margin:0 auto;padding:0;min-height:100%;
+  color:var(--ss-ink);font-family:var(--r-font,"Figtree",system-ui,sans-serif)}
+[data-theme="dark"] #side .settings-screen{--ss-sub:#aab0cc;--ss-soft:#1d1f2e}
+
+/* controls inside an opened category */
+#side .settings-screen :is(.btn,input,select,textarea){border:1.5px solid var(--ss-line);border-radius:16px;
+  background:var(--ss-soft);color:var(--ss-ink);box-shadow:none}
+#side .settings-screen .btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent)}
+#side .settings-screen .btn.danger{background:#e5251f14;border-color:#e5251f33;color:#d8261f}
+#side .settings-screen option{background:var(--ss-bg);color:var(--ss-ink)}
+
+/* header */
+#side .settings-screen .side-head{display:flex;align-items:center;gap:${U(36)};background:none;border:0;
+  padding:calc(env(safe-area-inset-top,0px) + ${U(24)}) ${U(28)} 0}
+#side .settings-screen .side-head h3{flex:1;margin:0;font-size:max(20px,${U(44)});font-weight:700;letter-spacing:-.01em;
+  color:var(--ss-ink);-webkit-text-fill-color:currentColor;background:none}
+#side .settings-screen .set-back,
+#side .settings-screen .side-head .btn{display:grid;place-items:center;padding:0;border:1.5px solid var(--ss-line);
+  background:var(--ss-soft);color:var(--ss-ink);box-shadow:0 ${U(8)} ${U(22)} -${U(10)} ${SOFT_SHADOW}}
+#side .settings-screen .set-back{width:max(38px,${U(86)});height:max(38px,${U(86)});min-width:0;border-radius:50%}
+#side .settings-screen .set-back svg{width:max(18px,${U(34)});height:max(18px,${U(34)});stroke-width:2.6}
+#side .settings-screen .side-head .btn{height:max(34px,${U(83)});min-height:0;padding:0 max(16px,${U(30)});border-radius:99px;
+  font-size:max(14px,${U(27)});font-weight:500}
+
+/* profile */
+#side .settings-screen .info-hero{display:grid;justify-items:center;gap:0;margin-top:${U(41)};padding:0 ${U(28)};
+  background:none;border:0;box-shadow:none}
+#side .settings-screen .hero-face{width:${U(197)};height:${U(197)};box-sizing:border-box;padding:${U(8)};overflow:hidden;
+  border:1.5px solid var(--ss-line);border-radius:50%;background:var(--ss-bg);
+  box-shadow:0 ${U(14)} ${U(34)} -${U(14)} ${SOFT_SHADOW}}
+#side .settings-screen .hero-face img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+#side .settings-screen .hero-cam{display:none}
+#side .settings-screen .info-hero b{margin-top:${U(26)};font-size:max(22px,${U(47)});font-weight:700;line-height:1.15;color:var(--ss-ink);
+  -webkit-text-fill-color:currentColor;background:none}
+#side .settings-screen .info-hero small{margin-top:${U(10)};font-size:max(14px,${U(27)});color:var(--ss-sub);text-align:center;overflow-wrap:anywhere}
+#side .settings-screen .hero-acts{display:flex;align-items:center;gap:0;margin-top:${U(22)};padding:${U(8)} ${U(14)};
+  border:1.5px solid var(--ss-line);border-radius:99px;background:var(--ss-bg);
+  box-shadow:0 ${U(12)} ${U(30)} -${U(14)} ${SOFT_SHADOW}}
+#side .settings-screen .hero-acts .btn{position:relative;flex:none;display:grid;place-items:center;gap:0;margin:0;padding:0;
+  width:max(34px,${U(66)});height:max(34px,${U(66)});min-height:0;border:0;border-radius:50%;background:var(--ss-soft);
+  box-shadow:none;font-size:0}
+#side .settings-screen .hero-acts .btn + .btn{margin-left:${U(49)}}
+#side .settings-screen .hero-acts .btn + .btn::before{content:"";position:absolute;left:-${U(25)};top:50%;width:1.5px;
+  height:${U(36)};transform:translateY(-50%);background:var(--ss-line)}
+#side .settings-screen .hero-acts .btn svg{width:max(18px,${U(38)});height:max(18px,${U(38)});margin:0}
+
+/* categories */
+#side .settings-screen .cat-list{display:grid;gap:${U(18)};margin:${U(57)} 0 0;padding:0 ${U(28)} ${U(80)};
+  background:none;border:0;box-shadow:none}
+#side .settings-screen .cat-item{overflow:hidden;border:1.5px solid var(--ss-line);border-radius:max(24px,${U(56)});
+  background:var(--ss-bg);box-shadow:0 ${U(10)} ${U(28)} -${U(16)} ${SOFT_SHADOW};backdrop-filter:none;-webkit-backdrop-filter:none}
+#side .settings-screen .cat-item.is-open{border-radius:max(22px,${U(44)})}
+#side .settings-screen .cat-row{display:flex;align-items:center;gap:${U(44)};width:100%;box-sizing:border-box;
+  min-height:max(56px,${U(112)});padding:0 ${U(34)} 0 ${U(44)};background:none;color:var(--ss-ink);text-align:left}
+#side .settings-screen .cat-icon{flex:none;display:grid;place-items:center;width:max(24px,${U(50)});height:max(24px,${U(50)});
+  border-radius:0;background:none!important;color:var(--ss-ink);box-shadow:none}
+#side .settings-screen .cat-icon svg{width:100%;height:100%;stroke-width:1.8}
+#side .settings-screen .cat-row-main{flex:1;min-width:0}
+#side .settings-screen .cat-row-main b{display:block;font-size:max(16px,${U(29.5)});font-weight:500;line-height:1.25;color:var(--ss-ink)}
+#side .settings-screen .cat-row-main small{display:block;margin-top:${U(4)};font-size:max(12px,${U(23.5)});line-height:1.3;color:var(--ss-sub)}
+#side .settings-screen .cat-chevron{flex:none;width:max(14px,${U(30)});height:max(14px,${U(30)});color:var(--ss-sub);stroke-width:2.4}
+#side .settings-screen .cat-body-inner:not(:empty){padding:${U(10)} ${U(28)} ${U(30)};background:none;
+  border-top:1.5px solid var(--ss-line)}
+`;
+
+export function applySettingsSkin() {
+  if (document.getElementById('ss-css')) return;
+  const s = document.createElement('style');
+  s.id = 'ss-css';
+  s.textContent = CSS;
+  document.head.append(s);
+}
