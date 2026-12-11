@@ -138,3 +138,48 @@
 #app .composer-main textarea::placeholder{color:#ffffffb0}
 #app .composer-main #btn-voice-profile{display:none}
 #app .composer-main #btn-send{display:grid;width:44px;height:44px;border-radius:50%;background:#0757f5}
+
+/* ── inner chat, measured from the reference at 360px ─────────────── */
+#app .conv-inner > .thread-wall{position:absolute;inset:0}
+#app .conv-head{min-height:52px;padding:2px 6px}
+#app .conv-face{width:44px;height:44px;border:0;padding:0}
+#app .conv-face img{width:44px;height:44px}
+#app .conv-head .conv-id b{font-size:16px;line-height:1.25}
+#app .conv-head .conv-id small{font-size:12px}
+#app .conv-head .icon-btn svg{width:23px;height:23px;stroke-width:2}
+#app #btn-conv-more svg{stroke-width:3.600}
+#app .thread{padding-inline:12px}
+#app .thread .msg{max-width:78%;margin-top:10px}
+#app .msg.in{max-width:calc(78% - 20px)}
+#app .msg .bub{padding:7px 11px;min-height:34px;border-radius:15px;font-size:14px;line-height:1.35;box-shadow:none}
+#app .msg.out .bub{border-bottom-right-radius:8px}
+#app .msg.in .bub{border-bottom-left-radius:8px}
+/* tails */
+#app .msg .bub:not(:has(.media))::after{content:"";position:absolute;bottom:-1px;width:9px;height:10px;pointer-events:none}
+#app .msg.out .bub:not(:has(.media))::after{right:-4px;background:#06389f;clip-path:polygon(0 0,100% 100%,0 100%)}
+#app .msg.in .bub:not(:has(.media))::after{left:-4px;background:#242628;clip-path:polygon(100% 0,100% 100%,0 100%)}
+#app .bub .msg-foot{font-size:10.500px;line-height:1;margin-top:3px;margin-bottom:-1px;gap:4px}
+#app .bub > i.muted{color:#ffffffa8}
+#app .msg-av{width:31px;height:31px;left:-38px}
+#app .msg.in{margin-left:38px}
+
+/* photos and videos: the picture is the bubble, no frame */
+#app .msg .bub:has(.media){padding:0;background:none;border:0;overflow:hidden;border-radius:16px}
+#app .msg .bub .media{width:min(232px,64vw);margin:0;line-height:0}
+#app .msg .bub .media :is(img,video){display:block;width:100%;height:auto;max-height:300px;margin:0;border:0;border-radius:16px;object-fit:cover}
+#app .msg .bub:has(.media) .msg-foot{position:absolute;right:8px;bottom:8px;margin:0;padding:4px 7px;border-radius:99px;
+  background:#0007;color:#fff;opacity:1;pointer-events:none}
+#app .msg .bub:has(video) .msg-foot{top:8px;bottom:auto}
+/* a caption still needs a surface to be readable */
+#app .msg .bub:has(.media):not(.tight){background:#242628e0}
+#app .msg.out .bub:has(.media):not(.tight){background:#06389f}
+#app .bub:has(.media):not(.tight) > :not(.media,.msg-foot,.msg-tools){padding:6px 11px 26px;max-width:min(232px,64vw)}
+#app .bub:has(video):not(.tight) .msg-foot{top:8px}
+
+/* composer */
+#app .conv-inner > .composer{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:6px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+#app .composer::before{content:none}
+#app .composer-main{min-height:48px;padding:4px}
+#app #btn-attach svg{width:23px;height:23px}
+#app .composer-main #input{border-left:1px solid #ffffff59;border-radius:0;padding-left:14px;margin-left:6px;font-size:14px}
+#app .composer-main #btn-send{width:40px;height:40px;place-items:center}
