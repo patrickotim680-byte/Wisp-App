@@ -306,3 +306,74 @@
   .mm-layer *, .mm-layer, .ci, .ci *, .emoji-pick, .media, .media *, .pop-menu { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
 }
 html[data-motion="reduce"] :is(.mm-layer, .mm-layer *, .ci, .ci *, .emoji-pick, .media, .media *, .pop-menu) { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+
+/* ═══ 4 · Alive, not busy ═══════════════════════════════════════════════
+   Timing rule used below: taps 150–200ms · transitions 250–350ms · sheets 350–450ms. */
+@keyframes conv-in   { from { opacity: 0; transform: translateX(28px); } }
+@keyframes list-back { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes sheet-up  { from { opacity: 0.6; transform: translateY(48px); } }
+@keyframes fade-in   { from { opacity: 0; } }
+@keyframes msg-in-slide { from { opacity: 0; transform: translateY(14px); } }
+@keyframes msg-out-pop  { 0% { opacity: 0; transform: scale(0.9); } 60% { opacity: 1; transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes online-ring  { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--good) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
+@keyframes badge-pop    { 0% { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.2); } 100% { transform: scale(1); } }
+
+/* opening a chat on a phone: the conversation slides in, the list eases back */
+@media (max-width: 900px) {
+  .app.on-conv .conv { animation: conv-in 0.32s var(--glide) both; }
+  .app:not(.on-conv) .list { animation: list-back 0.28s var(--glide) both; }
+}
+
+/* messages: theirs slide up, yours give a gentle pop */
+#app .msg.in.arrive .bub  { animation: msg-in-slide 0.3s var(--glide) both; }
+#app .msg.out.arrive .bub { animation: msg-out-pop 0.34s var(--spring) both; transform-origin: bottom right; }
+
+/* online presence: a soft ring that breathes outward */
+.online-dot, #app .conv-face.is-online::after, .ci-face.is-online::after { animation: online-ring 2.6s ease-out infinite; }
+
+/* send: squash on press, spring back with a little overshoot */
+#app .composer-main #btn-send { transition: transform 0.3s var(--spring), background 0.15s var(--glide), box-shadow 0.2s var(--glide); }
+#app .composer-main #btn-send:active { transform: scale(0.86); }
+#app .composer-main #btn-send svg { transition: transform 0.3s var(--spring); }
+#app .composer-main #btn-send:active svg { transform: translate(2px, -2px) scale(0.92); }
+@media (hover: hover) { #app .composer-main #btn-send:hover { box-shadow: 0 6px 18px -4px color-mix(in oklab, #0757f5 70%, transparent); } }
+
+/* chat list: rows give under a finger and settle */
+.row { transition: background 0.18s var(--glide), transform 0.22s var(--spring); }
+.row:active { transform: scale(0.985); }
+
+/* search: field lifts and glows when you focus it */
+#app .search-wrap input { transition: box-shadow 0.25s var(--glide), background 0.2s var(--glide), transform 0.3s var(--spring); }
+#app .search-wrap input:focus { background: var(--surface); box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent), var(--lift); transform: scale(1.015); outline: none; }
+.search-wrap svg { transition: color 0.2s var(--glide), transform 0.3s var(--spring); }
+.search-wrap:focus-within svg { color: var(--accent-strong); transform: scale(1.1); }
+
+/* calls filters: one highlight that slides between chips (see viewCalls) */
+#folders:has(> .chip-glow) { position: relative; }
+#folders:has(> .chip-glow) .chip { position: relative; z-index: 1; }
+#folders:has(> .chip-glow) .chip.is-on { background: transparent; border-color: transparent; }
+.chip-glow {
+  position: absolute; left: 0; top: 0; bottom: 0; z-index: 0; border-radius: 999px; pointer-events: none;
+  background: var(--ink); transition: transform 0.42s var(--spring), width 0.42s var(--spring);
+}
+#folders:has(> .chip-glow) .chip.is-on { color: var(--bg); }
+
+/* light ⇄ dark: colours cross-fade instead of flashing */
+html.theme-fade, html.theme-fade * {
+  transition: background-color 0.32s ease, color 0.32s ease, border-color 0.32s ease, fill 0.32s ease, stroke 0.32s ease, box-shadow 0.32s ease !important;
+}
+
+/* dialogs become bottom sheets on phones: grab handle, slide up, blurred backdrop */
+dialog#modal[open]::backdrop { animation: fade-in 0.3s var(--glide) both; }
+@media (max-width: 900px) {
+  dialog#modal { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 90dvh; border-radius: 28px 28px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  dialog#modal[open] { animation: sheet-up 0.42s var(--glide) both; }
+  #modal-body::before { content: ""; display: block; width: 38px; height: 4px; margin: -12px auto 6px; border-radius: 9px; background: color-mix(in oklab, currentColor 28%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .conv, .app .list, .msg .bub, .online-dot, .conv-face::after, .ci-face::after, dialog#modal[open], dialog#modal::backdrop { animation: none !important; }
+  html.theme-fade, html.theme-fade * { transition: none !important; }
+}
+html[data-motion="reduce"] :is(.app .conv, .app .list, .msg .bub, .online-dot, .conv-face::after, dialog#modal[open], dialog#modal::backdrop) { animation: none !important; }
+html[data-motion="reduce"].theme-fade, html[data-motion="reduce"].theme-fade * { transition: none !important; }

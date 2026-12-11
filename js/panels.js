@@ -591,12 +591,25 @@ function personMenu(p, at) {
   ], { ...at, title: p.nickname || p.display_name });
 }
 
+let callGlow = null;
 export async function viewCalls(tab = 'all') {
   const body = clear($('#list-body'));
   $('#list-title').textContent = 'Calls';
   const chips = clear($('#folders'));
   [['all', 'All'], ['missed', 'Missed'], ['outgoing', 'Outgoing'], ['incoming', 'Incoming']].forEach(([k, l]) =>
     chips.append(h('button', { class: 'chip' + (tab === k ? ' is-on' : ''), onclick: () => viewCalls(k) }, l)));
+  // one highlight that glides from the old chip to the new one
+  requestAnimationFrame(() => {
+    const on = chips.querySelector('.chip.is-on'); if (!on) return;
+    const to = { x: on.offsetLeft, w: on.offsetWidth };
+    const from = callGlow || to;
+    const glow = h('span', { class: 'chip-glow', 'aria-hidden': 'true' });
+    glow.style.cssText = `width:${from.w}px;transform:translateX(${from.x}px)`;
+    chips.prepend(glow);
+    glow.getBoundingClientRect();
+    glow.style.cssText = `width:${to.w}px;transform:translateX(${to.x}px)`;
+    callGlow = to;
+  });
   const allRows = await (await import('./calls.js')).callHistory();
   const rows = allRows.filter(r => {
     if (tab === 'all') return true;

@@ -255,7 +255,12 @@ export function applySettings(s = S.settings) {
   root.dataset.motion = s.reduce_motion ? 'reduce' : 'full';
   const dark = s.theme_mode === 'dark' ||
     (s.theme_mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  root.dataset.theme = dark ? 'dark' : 'light';
+  const nextTheme = dark ? 'dark' : 'light';
+  if (root.dataset.theme && root.dataset.theme !== nextTheme && !s.reduce_motion) {
+    root.classList.add('theme-fade');
+    setTimeout(() => root.classList.remove('theme-fade'), 380);
+  }
+  root.dataset.theme = nextTheme;
   // The pack owns every neutral surface in the app; theme-packs.css holds the
   // values for both modes, so this is the whole of "change the entire theme".
   root.dataset.pack = PACK_IDS.includes(s.theme_pack) ? s.theme_pack : DEFAULT_PACK;
