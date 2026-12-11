@@ -432,11 +432,11 @@ function accountSection() {
    built, so Security's device/key fetch doesn't run on every render. */
 const CATEGORIES = [
   { key: 'account', icon: 'person', tint: 'oklch(0.6 0.03 70)', title: 'Account', sub: 'Export data, sign out, delete account', build: () => accountSection() },
-  { key: 'security', icon: 'key', tint: 'oklch(0.55 0.13 38)', title: 'Security', sub: 'Two-step PIN, encryption, devices', build: () => securitySection() },
-  { key: 'privacy', icon: 'shield', tint: 'oklch(0.52 0.11 148)', title: 'Privacy', sub: 'Last seen, read receipts, blocked contacts', build: () => privacySection() },
-  { key: 'chats', icon: 'palette', tint: 'oklch(0.5 0.14 274)', title: 'Chats', sub: 'Theme, accent, wallpaper, text size', build: () => appearanceSection() },
+  { key: 'security', icon: 'shield-lock', tint: 'oklch(0.55 0.13 38)', title: 'Security', sub: 'Two-step PIN, encryption, devices', build: () => securitySection() },
+  { key: 'privacy', icon: 'eye-off', tint: 'oklch(0.52 0.11 148)', title: 'Privacy', sub: 'Last seen, read receipts, blocked contacts', build: () => privacySection() },
+  { key: 'chats', icon: 'chat-dots', tint: 'oklch(0.5 0.14 274)', title: 'Chats', sub: 'Theme, accent, wallpaper, text size', build: () => appearanceSection() },
   { key: 'notifications', icon: 'bell', tint: 'oklch(0.63 0.13 78)', title: 'Notifications', sub: 'Sound, previews, focus mode, quiet hours', build: () => h('div', { class: 'stack' }, notificationsSection(), focusSection()) },
-  { key: 'accessibility', icon: 'sliders', tint: 'oklch(0.47 0.05 250)', title: 'Accessibility', sub: 'Motion, contrast, animation speed', build: () => accessibilitySection() },
+  { key: 'accessibility', icon: 'access', tint: 'oklch(0.47 0.05 250)', title: 'Accessibility', sub: 'Motion, contrast, animation speed', build: () => accessibilitySection() },
 ];
 let openCat = null;
 
@@ -460,8 +460,8 @@ function categoryRow(cfg) {
 
 export async function openSettings() {
   const items = CATEGORIES.map(categoryRow);
-  const wrap = h('div', {},
-    h('div', { class: 'side-head' }, h('h3', { class: 'display' }, 'Settings'),
+  const wrap = h('div', { class: 'settings-screen' },
+    h('div', { class: 'side-head' }, h('button', { class: 'set-back', 'aria-label': 'Back', onclick: () => { if (openCat) { openCat = null; openSettings(); } else openSide(null); } }, iconEl('back', 22)), h('h3', { class: 'display' }, 'Settings'),
       h('button', { class: 'btn small ghost', onclick: () => { openCat = null; openSide(null); } }, 'Close')),
     profileHero(),
     h('div', { class: 'cat-list' }, items));

@@ -1,5 +1,6 @@
 import { sb, rpc, sel, ins, upd, del, upload } from './db.js';
 import { S, person, nameOf } from './state.js';
+import { chatPhoto } from './chats.js';
 import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, initials, shortWhen, clock, dur, bytes, iconEl, debounce, lastSeenText, avatarData, copyText, setActiveNav } from './util.js';
 import { saveChatStyle, startStyleDraft, setStyleDraft, cancelStyleDraft, styleDraft, paintWall, WALLPAPERS, ACCENTS, toCustom } from './theme.js';
 import { thumbUrl, compressImage } from './media.js';
@@ -592,12 +593,14 @@ export async function viewCalls(tab = 'all') {
           startedAt: r.started_at, chatId: r.chat_id, alreadyOpen: S.chat?.chat_id === r.chat_id,
         });
       },
-    }, h('div', { class: 'av' }, iconEl(r.kind === 'video' ? 'video' : 'call', 19)),
+    }, chatMeta && chatPhoto(chatMeta) ? h('img', { class: 'av', src: chatPhoto(chatMeta), alt: '' }) : h('div', { class: 'av' }, initials(name)),
       h('div', { class: 'row-main' },
         h('div', { class: 'row-top' }, h('span', { class: 'row-name' }, name)),
-        h('div', { class: 'row-prev', style: r.state === 'missed' ? { color: 'var(--danger)' } : {} },
-          `${label}${r.duration ? ' · ' + dur(r.duration) : ''}`)),
-      h('div', { class: 'row-side' }, shortWhen(r.started_at))));
+        h('div', { class: 'row-prev call-line' },
+          h('span', { class: 'call-ico ' + (['missed', 'declined', 'failed'].includes(r.state) ? 'bad' : out ? 'out' : 'in') },
+            iconEl(r.kind === 'video' ? 'video' : ['missed', 'declined', 'failed'].includes(r.state) ? 'phone-x' : 'call', 18)),
+          `${r.state === 'missed' && r.kind === 'video' ? 'Missed video call' : label}${r.duration ? ' · ' + dur(r.duration) : ''}`)),
+      h('div', { class: 'row-side call-side' }, shortWhen(r.started_at), iconEl('chevron', 18))));
   });
 }
 

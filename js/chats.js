@@ -457,3 +457,8 @@ export async function newGroupFlow(type = 'group') {
 }
 
 export const refreshChat = debounce(() => loadChats(), 400);
+
+// presence dot on the open chat's header photo
+const sub = document.querySelector('#conv-sub');
+if (sub) new MutationObserver(() => document.querySelector('#btn-conv-photo').classList.toggle('is-online', sub.textContent.trim() === 'online'))
+  .observe(sub, { childList: true, characterData: true, subtree: true });

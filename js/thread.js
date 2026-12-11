@@ -1,6 +1,6 @@
 import { sb, rpc, ins, del } from './db.js';
-import { S, nameOf } from './state.js';
-import { $, h, clear, linkify, firstUrl, clock, dayLabel, dur, bytes, initials, toast, oops, modal, closeModal, confirmBox, promptBox, iconEl, debounce } from './util.js';
+import { person, S, nameOf } from './state.js';
+import { avatarData, $, h, clear, linkify, firstUrl, clock, dayLabel, dur, bytes, initials, toast, oops, modal, closeModal, confirmBox, promptBox, iconEl, debounce } from './util.js';
 import { attUrl, thumbUrl } from './media.js';
 import { openBody } from './crypto.js';
 import { getCachedThread, setCachedThread } from './cache.js';
@@ -312,6 +312,8 @@ function bubble(m, showAuthor) {
     onclick: e => { if (S.selection.size) { e.preventDefault(); toggleSelect(m.id); } },
   });
   if (!out && showAuthor && S.chat.type !== 'dm') wrap.append(h('div', { class: 'msg-author' }, nameOf(m.sender_id)));
+
+  if (!out) wrap.append(h('img', { class: 'msg-av', alt: '', src: person(m.sender_id)?.photo_url || avatarData(nameOf(m.sender_id)) }));
 
   const bub = h('div', { class: 'bub' + (m.attachment && !m.body ? ' tight' : '') });
 
