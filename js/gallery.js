@@ -7,7 +7,7 @@
 // (signed URLs, "go to the message", names) is passed in by the caller, so it
 // only imports util.js. panels.js wires it to the real app; the browser test
 // in tests/ui/gallery.test.mjs wires it to stubs.
-import { h, clear, iconEl, popMenu, dur, bytes, clock } from './util.js';
+import { h, clear, iconEl, dur, bytes, clock } from './util.js';
 
 const fmtMonth = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const fmtMonthYear = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
@@ -73,6 +73,19 @@ function fillThumb(host, r, getThumb) {
   });
 }
 
+function cell(r, getThumb, open) {
+  const a = r.attachment || {};
+  const vid = r.kind === 'video';
+  const btn = h('button', {
+    class: 'mg-cell' + (vid ? ' is-video' : ''), type: 'button',
+    'aria-label': `${vid ? 'Video' : 'Photo'}, ${fmtDay.format(new Date(r.created_at))}`,
+    onclick: () => open(r),
+  });
+  fillThumb(btn, r, getThumb);
+  if (vid) btn.append(h('span', { class: 'mg-badge' }, iconEl('play', 11), a.duration ? h('span', {}, dur(a.duration)) : null));
+  return btn;
+}
+
 function fileTone(a, kind) {
   if (kind === 'voice' || kind === 'audio') return 'violet';
   const ext = (a.name?.split('.').pop() || '').toLowerCase();
@@ -84,21 +97,19 @@ function fileTone(a, kind) {
   return 'gray';
 }
 
-const svg = d => { const s = h('span', { class: 'mg-ico', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${d}</svg>`; return s; };
-const ICO = {
-  recent: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  photos: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
-  videos: '<path class="f" d="M3 7h12v10H3zM16 11l5-4v10l-5-4z"/>',
-  audio: '<path d="M9 18V5l11-2v13"/><circle class="f" cx="6" cy="18" r="3"/><circle class="f" cx="17" cy="16" r="3"/>',
-  files: '<path d="M8 12l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l8-8"/>',
-};
-const isAudio = r => r.kind === 'voice' || r.kind === 'audio';
-const title = r => r.kind === 'voice' ? 'Voice message' : (r.attachment.name || (isAudio(r) ? 'Audio' : 'File'));
-const when = r => {
-  const d = new Date(r.created_at), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
-  const diff = Math.round((day(new Date()) - day(d)) / 864e5);
-  return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : fmtDay.format(d);
-};
+function fileRow(r, open) {
+  const a = r.attachment || {};
+  const audio = r.kind === 'voice' || r.kind === 'audio';
+  const ext = (a.name?.split('.').pop() || 'file').slice(0, 4).toUpperCase();
+  const meta = [a.size ? bytes(a.size) : null, a.duration ? dur(a.duration) : null, fmtDay.format(new Date(r.created_at))]
+    .filter(Boolean).join(' · ');
+  return h('button', { class: 'mg-file', type: 'button', onclick: () => open(r) },
+    h('span', { class: 'mg-file-ico', dataset: { tone: fileTone(a, r.kind) } }, audio ? iconEl('mic', 20) : ext),
+    h('span', { class: 'mg-file-text' },
+      h('b', {}, r.kind === 'voice' ? 'Voice message' : (a.name || (audio ? 'Audio' : 'File'))),
+      h('small', {}, meta)),
+    h('span', { class: 'mg-file-go', 'aria-hidden': 'true' }, iconEl('chevron', 16)));
+}
 
 /**
  * @param {object} o
@@ -112,187 +123,73 @@ const when = r => {
  */
 export function buildGallery({ rows, nameOf, getThumb, getFull, onBack, onShowInChat, onOpenFile }) {
   const all = rows.filter(r => r.attachment).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  const sets = {
-    recent: all.filter(isVisual),
-    photos: all.filter(r => r.kind === 'image'),
-    videos: all.filter(r => r.kind === 'video'),
-    audio: all.filter(isAudio),
-    files: all.filter(r => !isVisual(r) && !isAudio(r)),
-  };
-  const names = { recent: 'Recents', photos: 'Photos', videos: 'Videos', audio: 'Music & Voice Notes', files: 'Files' };
+  const visual = all.filter(isVisual);
+  const files = all.filter(r => !isVisual(r));
+  const photos = visual.filter(r => r.kind === 'image');
+  const videos = visual.filter(r => r.kind === 'video');
 
+  // Switching filters redraws the grid; without this every switch would sign
+  // every visible thumbnail again.
   const thumbMemo = new Map();
   const getThumbOnce = r => {
     if (!thumbMemo.has(r.id)) thumbMemo.set(r.id, Promise.resolve().then(() => getThumb(r)).catch(() => null));
     return thumbMemo.get(r.id);
   };
 
-  let tab = 'all', query = '';
-  const picked = new Set();
+  let filter = 'all';
   const body = h('div', { class: 'mg-body' });
   const seg = h('div', { class: 'mg-seg', role: 'tablist', 'aria-label': 'Filter media' });
-  const bar = h('div', { class: 'mg-bar', hidden: true });
-  const match = list => !query ? list : list.filter(r =>
-    [r.attachment.name, r.body, nameOf(r.sender_id)].join(' ').toLowerCase().includes(query));
+  const tabs = [
+    ['all', 'All', all.length],
+    ['photos', 'Photos', photos.length],
+    ['videos', 'Videos', videos.length],
+    ['files', 'Files', files.length],
+  ].filter(([k, , n]) => k === 'all' || n > 0);
 
-  /* one audio element, so only one track ever plays */
-  let player = null, playing = null;
-  const paintPlay = () => body.querySelectorAll('.mg-play').forEach(b => {
-    const on = playing === b.dataset.id && player && !player.paused;
-    b.setAttribute('aria-label', on ? 'Pause' : 'Play');
-    b.replaceChildren(iconEl(on ? 'pause' : 'play', 16));
+  const openViewer = (list, r) => openMediaViewer({
+    items: list, index: Math.max(0, list.indexOf(r)), nameOf, getFull, getThumb: getThumbOnce, onShowInChat,
   });
-  const toggleAudio = async r => {
-    const id = String(r.id);
-    if (!player) {
-      player = new Audio();
-      player.onplay = player.onpause = player.onended = paintPlay;
-      player.ontimeupdate = () => { if (!root.isConnected) player.pause(); };
-    }
-    if (playing === id && !player.paused) return player.pause();
-    try {
-      if (playing !== id) { const url = await getFull(r); if (!url) throw new Error('no url'); player.src = url; playing = id; }
-      await player.play();
-    } catch { playing = null; onOpenFile(r); }
-  };
-
-  const download = async list => {
-    for (const r of list) {
-      const url = await getFull(r).catch(() => null);
-      if (!url) continue;
-      try {
-        // signed URLs are cross-origin, where <a download> is ignored: go through a blob
-        const blob = await (await fetch(url)).blob();
-        const href = URL.createObjectURL(blob);
-        const a = h('a', { href, download: r.attachment.name || `wisp-${r.id}` });
-        document.body.append(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(href), 10000);
-      } catch { window.open(url, '_blank', 'noopener'); }
-    }
-  };
-
-  const paintBar = () => {
-    const sel = all.filter(r => picked.has(r.id));
-    bar.hidden = !sel.length;
-    clear(bar);
-    if (!sel.length) return;
-    bar.append(
-      h('button', { type: 'button', onclick: () => { picked.clear(); draw(); } }, 'Clear'),
-      h('b', {}, `${sel.length} selected`),
-      sel.length === 1 ? h('button', { type: 'button', onclick: () => onShowInChat(sel[0]) }, 'Show in chat') : null,
-      h('button', { type: 'button', onclick: () => download(sel) }, 'Download'));
-  };
-
-  const tick = r => {
-    const b = h('button', {
-      class: 'mg-tick' + (picked.has(r.id) ? ' is-on' : ''), type: 'button',
-      'aria-label': 'Select', 'aria-pressed': String(picked.has(r.id)),
-      onclick: () => {
-        const on = !picked.has(r.id);
-        if (on) picked.add(r.id); else picked.delete(r.id);
-        body.querySelectorAll('.mg-tick').forEach(t => {
-          if (t.dataset.id !== String(r.id)) return;
-          t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', String(on));
-        });
-        paintBar();
-      },
-    });
-    b.dataset.id = r.id;
-    return b;
-  };
-
-  const cell = (r, list) => {
-    const vid = r.kind === 'video';
-    const open = h('button', {
-      class: 'mg-open', type: 'button', 'aria-label': `${vid ? 'Video' : 'Photo'}, ${when(r)}`,
-      onclick: () => openMediaViewer({ items: list, index: list.indexOf(r), nameOf, getFull, getThumb: getThumbOnce, onShowInChat }),
-    });
-    fillThumb(open, r, getThumbOnce);
-    const time = h('span', {}, r.attachment.duration ? dur(r.attachment.duration) : '');
-    // older videos were saved without a duration: read it off the thumbnail
-    if (vid) open.addEventListener('loadedmetadata', e => { if (isFinite(e.target.duration)) time.textContent = dur(e.target.duration); }, true);
-    return h('div', { class: 'mg-cell' }, open, tick(r), vid ? h('span', { class: 'mg-badge' }, iconEl('play', 10), time) : null);
-  };
-
-  const row = r => {
-    const a = r.attachment, audio = isAudio(r);
-    const ext = (a.name?.split('.').pop() || 'file').slice(0, 4).toUpperCase();
-    const main = () => audio ? toggleAudio(r) : onOpenFile(r);
-    const play = audio ? h('button', { class: 'mg-play', type: 'button', 'aria-label': 'Play', onclick: main }, iconEl('play', 16)) : tick(r);
-    play.dataset.id = r.id;
-    return h('div', { class: 'mg-file' },
-      h('button', { class: 'mg-file-main', type: 'button', onclick: main },
-        h('span', { class: 'mg-file-ico', dataset: { tone: fileTone(a, r.kind) } }, audio ? svg(ICO.audio) : ext),
-        h('span', { class: 'mg-file-text' }, h('b', {}, title(r)),
-          h('small', {}, [a.size ? bytes(a.size) : null, when(r)].filter(Boolean).join(' • ')))),
-      play,
-      h('button', {
-        class: 'mg-more', type: 'button', 'aria-label': 'More options',
-        onclick: e => popMenu([
-          { label: 'Show in chat', icon: 'chat-dots', onclick: () => onShowInChat(r) },
-          { label: 'Download', icon: 'download', onclick: () => download([r]) },
-          { label: picked.has(r.id) ? 'Deselect' : 'Select', icon: 'check', onclick: () => { if (!picked.delete(r.id)) picked.add(r.id); draw(); } },
-        ], { anchor: e.currentTarget }),
-      }, iconEl('dots', 20)));
-  };
-
-  const isList = k => k === 'audio' || k === 'files';
-  const section = k => {
-    const list = match(sets[k]);
-    const content = !list.length
-      ? h('p', { class: 'mg-none' }, query ? 'No matches' : `No ${k === 'audio' ? 'music or voice notes' : k === 'recent' ? 'recent media' : k} yet`)
-      : isList(k) ? h('div', { class: 'mg-files' }, row(list[0]))
-        : h('div', { class: 'mg-strip' }, list.slice(0, 20).map(r => cell(r, list)));
-    return h('div', { class: 'mg-sec' },
-      h('div', { class: 'mg-sec-head' }, svg(ICO[k]),
-        h('h4', {}, names[k], h('span', { class: 'mg-n' }, list.length.toLocaleString())),
-        h('button', { type: 'button', class: 'mg-all', onclick: () => go(k) }, 'See all', iconEl('chevron', 14))),
-      content);
-  };
 
   const draw = () => {
     clear(body);
-    if (tab === 'all') Object.keys(sets).forEach(k => body.append(section(k)));
-    else {
-      const list = match(sets[tab]);
-      groupByMonth(list).forEach(g => body.append(h('div', { class: 'mg-month' },
+    const vis = filter === 'photos' ? photos : filter === 'videos' ? videos : filter === 'files' ? [] : visual;
+    const fls = filter === 'all' || filter === 'files' ? files : [];
+    groupByMonth(vis).forEach(g => body.append(h('div', { class: 'mg-month' },
+      h('h4', { class: 'mg-month-title' }, g.label),
+      h('div', { class: 'mg-grid' }, g.items.map(r => cell(r, getThumbOnce, x => openViewer(vis, x)))))));
+    if (fls.length) {
+      if (vis.length) body.append(h('div', { class: 'mg-divider' }, 'Files'));
+      groupByMonth(fls).forEach(g => body.append(h('div', { class: 'mg-month' },
         h('h4', { class: 'mg-month-title' }, g.label),
-        isList(tab) ? h('div', { class: 'mg-files' }, g.items.map(row))
-          : h('div', { class: 'mg-grid' }, g.items.map(r => cell(r, list))))));
-      body.append(h('p', { class: 'mg-count' }, `${list.length.toLocaleString()} ${list.length === 1 ? 'item' : 'items'}`));
+        h('div', { class: 'mg-files' }, g.items.map(r => fileRow(r, onOpenFile))))));
     }
-    paintPlay(); paintBar();
+    const shown = [...vis, ...fls];
+    if (shown.length) body.append(h('p', { class: 'mg-count' }, countLine(shown)));
   };
 
-  const go = k => {
-    tab = k;
+  const paintSeg = () => {
     clear(seg);
-    [['all', 'All'], ['photos', 'Photos'], ['videos', 'Video'], ['audio', 'Music & Voice'], ['files', 'Files']].forEach(([key, label]) =>
-      seg.append(h('button', {
-        class: 'mg-tab' + (key === tab ? ' is-on' : ''), type: 'button', role: 'tab', 'aria-selected': String(key === tab),
-        onclick: () => go(key),
-      }, label)));
-    draw();
-    root.scrollIntoView?.({ block: 'start' });
+    tabs.forEach(([k, label]) => seg.append(h('button', {
+      class: 'mg-tab' + (k === filter ? ' is-on' : ''), type: 'button', role: 'tab', 'aria-selected': String(k === filter),
+      onclick: () => { filter = k; paintSeg(); draw(); root.scrollIntoView?.({ block: 'start' }); },
+    }, label)));
   };
-
-  const search = h('input', {
-    class: 'mg-search', type: 'search', placeholder: 'Search name, caption or sender', 'aria-label': 'Search media', hidden: true,
-    oninput: e => { query = e.target.value.trim().toLowerCase(); draw(); },
-  });
 
   const root = h('div', { class: 'mg' },
     h('div', { class: 'mg-top' },
       h('div', { class: 'mg-head' },
-        h('button', { class: 'mg-back', type: 'button', onclick: () => { player?.pause(); onBack(); } }, 'Cancel'),
+        h('button', { class: 'mg-back', type: 'button', onclick: onBack, 'aria-label': 'Back' }, iconEl('back', 20), h('span', {}, 'Back')),
         h('h3', { class: 'mg-title' }, 'Media'),
-        h('button', {
-          class: 'mg-find', type: 'button', 'aria-label': 'Search',
-          onclick: () => { search.hidden = !search.hidden; if (search.hidden) { search.value = query = ''; draw(); } else search.focus(); },
-        }, iconEl('search', 22))),
-      search, seg),
-    body, bar);
-  go('all');
+        h('span', { class: 'mg-head-gap', 'aria-hidden': 'true' })),
+      tabs.length > 1 ? seg : null),
+    body);
+
+  if (!all.length) {
+    body.append(h('div', { class: 'mg-empty' },
+      h('span', { class: 'mg-empty-ico', 'aria-hidden': 'true' }, iconEl('image', 30)),
+      h('b', {}, 'No media yet'),
+      h('p', {}, 'Photos, videos and files shared in this chat will show up here.')));
+  } else { paintSeg(); draw(); }
   return root;
 }
 
