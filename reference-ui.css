@@ -183,3 +183,67 @@
 #app #btn-attach svg{width:23px;height:23px}
 #app .composer-main #input{border-left:1px solid #ffffff59;border-radius:0;padding-left:14px;margin-left:6px;font-size:14px}
 #app .composer-main #btn-send{width:40px;height:40px;place-items:center}
+
+/* ── glass system: one material for panels, sheets, menus, toasts ──── */
+:root{--g-spring:cubic-bezier(.32,.72,0,1);--g-blur:blur(30px) saturate(180%);
+  --g-edge:inset 0 1px 0 #ffffff2b,inset 0 0 0 1px #ffffff17}
+/* re-point the app's colour tokens inside glass, so no child can stay cream */
+.settings-screen,dialog#modal,.pop-menu{color-scheme:dark;--surface:#ffffff14;--bg:#ffffff0f;--sunken:#ffffff1a;
+  --ink:#fff;--ink-2:#ffffffc7;--ink-3:#ffffff94;--line:#ffffff26;--line-soft:#ffffff17;
+  --accent:#0a6cff;--accent-strong:#7cb4ff;--accent-quiet:#0a6cff40;--on-accent:#fff;--danger:#ff7b72}
+
+dialog#modal,.pop-menu{background:#222633b8;color:#fff;border:0;border-radius:30px;box-shadow:var(--g-edge),0 30px 70px -20px #0009;
+  backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur)}
+.pop-menu{border-radius:24px;padding:6px;transition:opacity .2s,transform .4s var(--g-spring)}
+.pop-scrim:not(.is-open) .pop-menu{transform:scale(.86)}
+.pop-scrim.is-open{background:#080c1840;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pop-item{min-height:46px;border-radius:17px;color:#fff}
+dialog#modal::backdrop{background:#080c1859;backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%)}
+dialog#modal[open]{animation:g-pop .42s var(--g-spring)}
+:is(dialog,.settings-screen) :is(.btn,input,select,textarea){border:0;border-radius:16px;background:#ffffff1c;color:#fff;box-shadow:var(--g-edge)}
+:is(dialog,.settings-screen) .btn{min-height:44px}
+:is(dialog,.settings-screen) .btn.primary{background:#0a6cff}
+:is(dialog,.settings-screen) .btn.danger{background:#ff453a2e;color:#ff9d96}
+dialog#modal .modal-close{background:#ffffff1f;color:#fff}
+dialog#modal option,.settings-screen option{background:#222633}
+.toast{background:#222633d9;color:#fff;box-shadow:var(--g-edge),0 12px 30px -10px #0008;backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur)}
+
+/* settings: proportions from the reference, soft edges */
+.settings-screen{max-width:520px;margin:0 auto}
+.settings-screen .hero-face{width:88px;height:88px;padding:0;overflow:hidden;box-shadow:0 12px 30px -10px #0009}
+.settings-screen .hero-face img{width:100%;height:100%;object-fit:cover}
+.settings-screen .info-hero b{font-size:21px;margin-top:4px}
+.settings-screen .info-hero small{font-size:13.500px}
+.settings-screen .hero-acts .btn{width:46px;height:34px;min-height:34px;border-radius:99px}
+.settings-screen .hero-acts svg{width:18px;height:18px}
+.settings-screen .cat-item{border:0;box-shadow:var(--g-edge);background:#ffffff14;backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur)}
+.settings-screen .cat-row{border:0;box-shadow:none}
+.settings-screen .cat-body-inner:not(:empty){background:none;padding:12px 14px 16px;border-top:1px solid #ffffff1a;animation:g-reveal .4s var(--g-spring)}
+.settings-screen .cat-body-inner > section{background:none;border:0;box-shadow:none;padding:0}
+.settings-screen .cat-body-inner > section > h3:first-child{display:none}
+
+/* Calls: cool neutrals instead of cream */
+#app .search-wrap input{background:#eef0f8;border:0;border-radius:16px}
+#app .search-wrap{background:none}
+#app .list-body .row > div.av{background:linear-gradient(160deg,#eef0ff,#d9ddf5);color:#2b3270}
+[data-theme="dark"] #app .search-wrap input{background:#1d1f2e}
+
+/* motion and touch */
+#app :is(.rail-btn,.icon-btn,.chip,.row,.cat-row),:is(dialog,.settings-screen) .btn,.pop-item{
+  transition:transform .35s var(--g-spring),background-color .2s,filter .2s;-webkit-tap-highlight-color:transparent}
+#app :is(.rail-btn,.icon-btn,.chip):active,:is(dialog,.settings-screen) .btn:active{transform:scale(.92)}
+#app .cat-row:active,.pop-item:active{transform:scale(.97);background-color:#ffffff14}
+#app .rail-glow{transition:transform .5s var(--g-spring)}
+@media (hover:hover){
+  #app .list-body .row:hover{background-color:rgb(10 108 255/.05)}
+  .settings-screen .cat-row:hover,.pop-item:hover{background-color:#ffffff17}
+  :is(dialog,.settings-screen) .btn:hover,#app :is(.chip,.composer-main #btn-send):hover{filter:brightness(1.12)}
+}
+.side.entering{animation:g-slide .45s var(--g-spring)}
+@media (max-width:899px){#app.on-conv .conv{animation:g-slide .42s var(--g-spring)}}
+@keyframes g-pop{from{opacity:0;transform:scale(.9) translateY(14px)}}
+@keyframes g-slide{from{opacity:0;transform:translateX(36px)}}
+@keyframes g-reveal{from{opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
+html[data-motion="reduce"] :is(.side,.conv,dialog#modal,.cat-body-inner,.pop-menu){animation:none;transition:none}
+@media (prefers-reduced-transparency:reduce){dialog#modal,.pop-menu,.toast{background:#222633;backdrop-filter:none}}

@@ -20,9 +20,13 @@ export function openSide(node) {
     setActiveNav(S.view);
     return;
   }
+  // animate only on first open; Settings re-renders on every tap and must
+  // neither replay the slide nor jump back to the top
+  const entering = side.hidden;
+  side.classList.toggle('entering', entering);
   clear(side).append(node);
   side.hidden = false; app.classList.add('has-side');
-  side.scrollTop = 0;
+  if (entering || !node.classList?.contains('settings-screen')) side.scrollTop = 0;
 }
 
 function filePick(accept, cb) {
