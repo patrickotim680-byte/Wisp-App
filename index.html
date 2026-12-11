@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#f6f2ec" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Instrument+Sans:wght@400..700&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=Inter:wght@400..700&family=Instrument+Sans:wght@400..700&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/styles.css" />
 <!-- call-control chrome; after styles.css on purpose, it overrides it -->
 <link rel="stylesheet" href="/call.css" />
@@ -25,15 +25,8 @@
      speed), so per-user settings, dark mode, theme packs and per-chat accents
      all still compose. Load order: every sheet above, then this one. -->
 <link rel="stylesheet" href="/skin.css" />
-<!-- Exact reference layer from the supplied chat-list and navigation pictures.
-     Loaded last so the screenshots, not the older skin, own these two surfaces. -->
+<!-- chat list + bottom bar from the reference pictures; must stay last -->
 <link rel="stylesheet" href="/reference-ui.css" />
-<!-- Mobile precision pass. Corrects the geometry the earlier layers left
-     inconsistent: one divider owner instead of three overlapping ones, the
-     presence dot anchored to the avatar box rather than the name baseline,
-     square avatar boxes, and fluid type. Scoped to max-width:899px, so the
-     desktop two-pane layout is untouched. Must stay last. -->
-<link rel="stylesheet" href="/reference-precision.css" />
 </head>
 <body>
 <a href="#app" class="skip-link">Skip to conversations</a>
@@ -198,7 +191,7 @@
         <span class="ico" aria-hidden="true">call</span><span class="rail-label">Calls</span>
       </button>
       <button class="rail-btn" role="tab" aria-selected="false" data-nav="people">
-        <span class="ico" aria-hidden="true">person</span><span class="rail-label">People</span>
+        <span class="ico" aria-hidden="true">people</span><span class="rail-label">People</span>
       </button>
       <button class="rail-btn" role="tab" aria-selected="false" data-nav="saved">
         <span class="ico" aria-hidden="true">star</span><span class="rail-label">Saved</span>
