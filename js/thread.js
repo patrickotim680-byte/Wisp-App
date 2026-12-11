@@ -309,7 +309,23 @@ function bubble(m, showAuthor) {
   const wrap = h('div', {
     class: `msg ${out ? 'out' : 'in'}${selected ? ' sel' : ''}`,
     dataset: { mid: m.id },
-    onclick: e => { if (S.selection.size) { e.preventDefault(); toggleSelect(m.id); } },
+    tabindex: '0',
+    onclick: e => {
+      if (S.selection.size) { e.preventDefault(); toggleSelect(m.id); return; }
+      if (m.deleted_all || String(getSelection?.() || '')) return;
+      // taps on things that already do something keep doing it
+      if (e.target.closest('a, button, input, select, audio, .media, .quote, .react, .doc-row, .call-row, .voice, .preview-card, .viewonce')) return;
+      openMsgMenu(m, out, e.currentTarget, { x: e.clientX, y: e.clientY });
+    },
+    oncontextmenu: e => {
+      if (m.deleted_all || S.selection.size) return;
+      e.preventDefault();
+      openMsgMenu(m, out, e.currentTarget, { x: e.clientX, y: e.clientY });
+    },
+    onkeydown: e => {
+      if (e.target !== e.currentTarget || m.deleted_all) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMsgMenu(m, out, e.currentTarget, {}); }
+    },
   });
   if (!out && showAuthor && S.chat.type !== 'dm') wrap.append(h('div', { class: 'msg-author' }, nameOf(m.sender_id)));
 
@@ -343,7 +359,6 @@ function bubble(m, showAuthor) {
     h('span', {}, clock(m.created_at)),
     ticks(m));
   bub.append(foot);
-  bub.append(tools(m, out));
   wrap.append(bub);
   attachSwipeReply(wrap, m);
 
@@ -381,24 +396,37 @@ function renderBody(m, bub) {
 
   switch (m.kind) {
     case 'image': case 'video': {
-      const box = h('div', { class: 'media' });
+      // Reserve the exact footprint before the bytes arrive, so a chat never
+      // jumps while thumbnails load, and cap it so a photo is a glance, not a page.
+      const isVid = m.kind === 'video';
+      const ar = a.w && a.h ? Math.min(1.8, Math.max(1.25, a.w / a.h)) : 1.3;
+      const box = h('div', { class: 'media is-loading' + (isVid ? ' is-video' : '') });
+      box.style.setProperty('--ar', ar.toFixed(3));
       bub.append(box);
+      const open = async ev => { ev.stopPropagation(); lightbox(await attUrl(a), a.mime); };
       thumbUrl(a).then(u => {
-        if (!u) return;
-        box.append(m.kind === 'video'
-          ? h('video', { src: '', poster: u, controls: true, preload: 'none', onplay: async e => { if (!e.target.src) e.target.src = await attUrl(a); } })
-          : h('img', { src: u, loading: 'lazy', onclick: async ev => { ev.stopPropagation(); lightbox(await attUrl(a), a.mime); } }));
+        if (!u) { box.classList.remove('is-loading'); box.classList.add('is-empty'); return; }
+        const img = h('img', { src: u, alt: isVid ? 'Video' : 'Photo', loading: 'lazy', decoding: 'async', onclick: open });
+        const ready = () => { box.classList.remove('is-loading'); box.classList.add('is-ready'); };
+        img.addEventListener('load', ready, { once: true });
+        img.addEventListener('error', ready, { once: true });
+        box.append(img);
+        if (img.complete) ready();
+        if (isVid) box.append(
+          h('button', { class: 'play-badge', type: 'button', 'aria-label': 'Play video', onclick: open }, iconEl('play', 18)),
+          a.duration ? h('span', { class: 'media-dur' }, dur(a.duration)) : null);
       });
-      if (m.body) bub.append(h('div', { html: linkify(m.body) }));
+      if (m.body) bub.append(h('div', { class: 'cap', html: linkify(m.body) }));
       break;
     }
     case 'voice': case 'audio': voicePlayer(m, bub); break;
     case 'document': {
-      const row = h('div', { class: 'doc-row' },
-        h('div', { class: 'doc-glyph' }, (a.name?.split('.').pop() || 'file').slice(0, 4).toUpperCase()),
-        h('div', {}, h('div', {}, a.name), h('small', { class: 'hint' }, bytes(a.size || 0))));
-      row.style.cursor = 'pointer';
-      row.onclick = async e => {
+      const ext = (a.name?.split('.').pop() || 'file').slice(0, 4).toUpperCase();
+      const row = h('div', { class: 'doc-row', role: 'button', tabindex: '0', title: a.name },
+        h('div', { class: 'doc-glyph' }, ext),
+        h('div', { class: 'doc-meta' }, h('span', { class: 'doc-name' }, a.name), h('small', { class: 'hint' }, bytes(a.size || 0))),
+        h('span', { class: 'doc-dl', 'aria-hidden': 'true' }, iconEl('download', 16)));
+      const openDoc = async e => {
         e.stopPropagation();
         const url = await attUrl(a);
         if (a.mime === 'application/pdf') {
@@ -409,8 +437,10 @@ function renderBody(m, bub) {
               h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')));
         } else window.open(url, '_blank', 'noopener');
       };
+      row.onclick = openDoc;
+      row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDoc(e); } };
       bub.append(row);
-      if (m.body) bub.append(h('div', { html: linkify(m.body) }));
+      if (m.body) bub.append(h('div', { class: 'cap', html: linkify(m.body) }));
       break;
     }
     case 'location': {
@@ -577,45 +607,127 @@ async function linkPreview(url, bub) {
   fetchPreview(url, card);
 }
 
-/* ── per-message actions ───────────────────────────────────────────────── */
-function tools(m, out) {
-  const bar = h('div', { class: 'msg-tools' });
-  const add = (name, title, fn) => {
-    const b = h('button', { title, onclick: e => { e.stopPropagation(); fn(); } });
-    b.append(iconEl(name, 15)); bar.append(b);
-  };
-  add('smile', 'React', () => reactPicker(m.id));
-  add('reply', 'Reply', () => setReply(m));
-  add('fwd', 'Forward', () => forwardPicker([m.id]));
-  add('star', S.starred.has(m.id) ? 'Unstar' : 'Star', () => toggleStar(m.id));
-  add('bookmark', 'Read later', () => toggleBookmark(m));
-  add('pin', m.pinned_at ? 'Unpin' : 'Pin', () => togglePin(m));
-  add('dots', 'More', () => moreMenu(m, out));
-  return bar;
+/* ── per-message actions ───────────────────────────────────────────────────
+   Tapping a message lifts a copy of it above a soft scrim, with a reaction bar
+   on one side and the actions on the other. The copy glides to wherever there
+   is room for both, so nothing is ever covered by the thing you tapped. */
+const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+let mm = null;
+
+function closeMsgMenu(instant = false) {
+  const cur = mm; if (!cur) return;
+  mm = null;
+  removeEventListener('keydown', cur.onKey, true);
+  removeEventListener('resize', cur.onResize);
+  cur.layer.classList.remove('is-open');
+  cur.layer.classList.add('is-closing');
+  const done = () => { cur.layer.remove(); cur.source.classList.remove('mm-source'); };
+  if (instant) done(); else setTimeout(done, 220);
 }
 
-function moreMenu(m, out) {
-  const item = (label, fn, cls = '') => h('button', { class: 'btn ' + cls, onclick: async () => { closeModal(); try { await fn(); } catch (e) { oops(e); } } }, label);
-  const canEdit = out && !m.attachment && Date.now() - new Date(m.created_at) < 15 * 60000;
-  modal(h('h3', { class: 'display' }, 'Message'), h('div', { class: 'stack' },
-    item('Select', () => toggleSelect(m.id)),
-    m.body && item('Copy text', () => navigator.clipboard.writeText(m.body).then(() => toast('Copied'))),
-    canEdit && item('Edit', async () => {
+function openMsgMenu(m, out, source, point) {
+  closeMsgMenu(true);
+  const host = $('#app') || document.body;
+  const r = source.getBoundingClientRect();
+  const canEdit = out && !m.attachment && !m.cipher && Date.now() - new Date(m.created_at) < 15 * 60000;
+  const isAdmin = S.members.find(x => x.user_id === S.me.id)?.role !== 'member';
+  const starred = S.starred.has(m.id);
+  const act = fn => async () => { closeMsgMenu(); try { await fn(); } catch (e) { oops(e); } };
+
+  /* reaction bar */
+  const mine = new Set((S.reacts.get(m.id) || []).filter(x => x.user_id === S.me.id).map(x => x.emoji));
+  const bar = h('div', { class: 'mm-react', role: 'toolbar', 'aria-label': 'React' },
+    QUICK_REACTIONS.map((e, i) => h('button', {
+      class: 'mm-emoji' + (mine.has(e) ? ' is-mine' : ''), type: 'button', 'aria-label': `React ${e}`,
+      style: { '--i': i }, onclick: act(() => react(m.id, e)),
+    }, e)),
+    h('button', { class: 'mm-emoji mm-more', type: 'button', 'aria-label': 'More reactions', style: { '--i': QUICK_REACTIONS.length }, onclick: act(() => reactPicker(m.id)) }, iconEl('plus', 18)));
+
+  /* quick tiles + list */
+  const tile = (icon, label, fn, on) => h('button', { class: 'mm-tile' + (on ? ' is-on' : ''), type: 'button', onclick: act(fn) }, iconEl(icon, 20), h('span', {}, label));
+  const row = (icon, label, fn, cls = '') => h('button', { class: 'mm-row ' + cls, type: 'button', role: 'menuitem', onclick: act(fn) }, iconEl(icon, 17), h('span', {}, label));
+
+  const tiles = h('div', { class: 'mm-tiles' },
+    tile('reply', 'Reply', () => setReply(m)),
+    tile('fwd', 'Forward', () => forwardPicker([m.id])),
+    m.body ? tile('copy', 'Copy', () => navigator.clipboard.writeText(m.body).then(() => toast('Copied'))) : tile('check', 'Select', () => toggleSelect(m.id)),
+    tile('star', starred ? 'Unstar' : 'Star', () => toggleStar(m.id), starred));
+
+  const list = h('div', { class: 'mm-list', role: 'menu' },
+    canEdit && row('edit', 'Edit', async () => {
       const v = await promptBox('Edit message', { label: 'Text', value: m.body || '' });
       if (v !== null) await rpc('edit_message', { p_message: m.id, p_body: v });
     }),
-    item('Message info', () => infoBox(m)),
-    m.body && item('Translate', () => translate(m)),
-    item('Delete for me', async () => {
+    row('pin', m.pinned_at ? 'Unpin' : 'Pin', () => togglePin(m)),
+    row('bookmark', S.bookmarked.has(m.id) ? 'Remove from read later' : 'Read later', () => toggleBookmark(m)),
+    m.body && row('check', 'Select', () => toggleSelect(m.id)),
+    m.body && 'Translator' in self && row('globe', 'Translate', () => translate(m)),
+    row('info', 'Message info', () => infoBox(m)),
+    h('div', { class: 'mm-sep' }),
+    row('eraser', 'Delete for me', async () => {
       await ins('message_hides', { message_id: m.id, user_id: S.me.id });
       m.hiddenLocal = true; renderThread(false);
     }, 'danger'),
-    (out || S.members.find(x => x.user_id === S.me.id)?.role !== 'member') &&
-      item('Delete for everyone', async () => { await rpc('delete_for_everyone', { p_message: m.id }); }, 'danger'),
-    !out && item('Report message', async () => {
+    (out || isAdmin) && row('trash', 'Delete for everyone', async () => { await rpc('delete_for_everyone', { p_message: m.id }); }, 'danger'),
+    !out && row('shield', 'Report message', async () => {
       const reason = await promptBox('Report', { label: 'What is wrong with it?' });
       if (reason) { await ins('reports', { reporter_id: S.me.id, message_id: m.id, user_id: m.sender_id, reason }); toast('Reported.'); }
-    }, 'danger')));
+    }, 'danger'));
+
+  const card = h('div', { class: 'mm-card' }, tiles, list);
+
+  /* the lifted copy of the message */
+  const ghost = source.cloneNode(true);
+  ghost.classList.remove('sel', 'arrive', 'swiping', 'swipe-back');
+  ghost.classList.add('mm-ghost');
+  ghost.removeAttribute('tabindex'); ghost.removeAttribute('data-mid');
+  ghost.querySelectorAll('video').forEach(v => v.removeAttribute('controls'));
+  const ghostBox = h('div', { class: 'mm-ghostbox' }, ghost);
+
+  const scrim = h('div', { class: 'mm-scrim' });
+  scrim.addEventListener('pointerdown', () => closeMsgMenu());
+  const layer = h('div', { class: 'mm-layer ' + (out ? 'is-out' : 'is-in') }, scrim, bar, ghostBox, card);
+  host.append(layer);
+
+  /* layout: measure, then find a spot where bar + message + card all fit */
+  const vh = (window.visualViewport?.height || innerHeight), vw = innerWidth;
+  const padT = 14 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0), padB = 14, gap = 8;
+  const barH = bar.offsetHeight, barW = bar.offsetWidth;
+  const cardW = Math.min(244, vw - 24);
+  card.style.width = cardW + 'px';
+  const room = vh - padT - padB - barH - gap * 2;
+  const cardH = Math.min(card.scrollHeight, Math.max(160, room - Math.min(r.height, 96)));
+  card.style.maxHeight = cardH + 'px';
+  const ghostH = Math.min(r.height, Math.max(56, room - cardH));
+  ghostBox.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${ghostH}px`;
+  const total = barH + gap + ghostH + gap + cardH;
+  let top = Math.min(Math.max(r.top - barH - gap, padT), vh - padB - total);
+  top = Math.max(padT, top);
+  const ghostTop = top + barH + gap;
+  const edge = (w) => out ? Math.min(vw - 12, r.right) - w : Math.max(12, r.left);
+  const barLeft = Math.max(12, Math.min(edge(barW), vw - 12 - barW));
+  const cardLeft = Math.max(12, Math.min(edge(cardW), vw - 12 - cardW));
+  bar.style.cssText = `left:${barLeft}px;top:${top}px;transform-origin:${out ? 'right' : 'left'} bottom`;
+  card.style.cssText += `;left:${cardLeft}px;top:${ghostTop + ghostH + gap}px;transform-origin:${out ? 'right' : 'left'} top`;
+  ghostBox.style.setProperty('--dy', (ghostTop - r.top) + 'px');
+
+  source.classList.add('mm-source');
+  requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-open')));
+
+  const onKey = e => {
+    if (e.key === 'Escape') { e.stopPropagation(); closeMsgMenu(); source.focus?.({ preventScroll: true }); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const items = [...layer.querySelectorAll('.mm-tile, .mm-row')];
+      const i = items.indexOf(document.activeElement);
+      const next = items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
+      if (next) { e.preventDefault(); next.focus(); }
+    }
+  };
+  const onResize = () => closeMsgMenu(true);
+  addEventListener('keydown', onKey, true);
+  addEventListener('resize', onResize);
+  mm = { layer, source, onKey, onResize };
+  if (!point?.x) layer.querySelector('.mm-tile')?.focus({ preventScroll: true });
 }
 
 function infoBox(m) {
@@ -644,9 +756,13 @@ async function translate(m) {
 
 const EMOJI = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉', '👀', '💯'];
 function reactPicker(id) {
+  const mine = new Set((S.reacts.get(id) || []).filter(x => x.user_id === S.me.id).map(x => x.emoji));
   modal(h('h3', { class: 'display' }, 'React'),
-    h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', fontSize: '26px' } },
-      EMOJI.map(e => h('button', { class: 'btn ghost', onclick: () => { closeModal(); react(id, e); } }, e))));
+    h('div', { class: 'emoji-grid' },
+      EMOJI.map((e, i) => h('button', {
+        class: 'emoji-pick' + (mine.has(e) ? ' is-mine' : ''), type: 'button', style: { '--i': i },
+        onclick: () => { closeModal(); react(id, e); },
+      }, e))));
 }
 export async function react(messageId, emoji) {
   const mine = (S.reacts.get(messageId) || []).some(r => r.user_id === S.me.id && r.emoji === emoji);
