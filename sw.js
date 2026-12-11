@@ -18,12 +18,12 @@
 // v4: craft-floor.css was linked from index.html but missing here, and
 // craft-floor-v2.css (Impeccable polish pass) is new. Both are now
 // precached so the full UI is available offline from the first load.
-const CACHE_VERSION = 'wisp-shell-v8';
+const CACHE_VERSION = 'wisp-shell-v9';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/manifest.webmanifest',
   '/js/app.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/chats.js', '/js/composer.js',
-  '/js/crypto.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/net.js', '/js/notify.js',
+  '/js/crypto.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/motion.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
   '/js/thread.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/wisp-logo.png',
