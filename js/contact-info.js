@@ -1,14 +1,13 @@
-/* Contact info screen for 1:1 chats.
+/* Details screen for chats: contacts (1:1) and groups share one look.
    Built to match the design: back + Close, centred avatar with online dot,
    one pill of quick actions, then two plain cards ("This contact", "This chat").
-   Group chats keep the existing details panel in panels.js.
 
    Sizes are written in "u", one design pixel of a 942px-wide artboard, so the
    whole screen keeps its proportions at any panel width (see .cx-page). */
-import { sb, rpc, ins, del } from './db.js';
-import { S } from './state.js';
-import { h, toast, oops, modal, closeModal, confirmBox, promptBox, lastSeenText } from './util.js';
-import { openSide, openPhotoViewer, openChatStyle, sharedMedia, openChatInfo } from './panels.js';
+import { sb, rpc, sel, ins, upd, del } from './db.js';
+import { S, person } from './state.js';
+import { h, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, copyText, avatarData, lastSeenText } from './util.js';
+import { openSide, openPhotoViewer, openProfileCard, openChatStyle, sharedMedia, openChatInfo } from './panels.js';
 
 const PATHS = {
   back: '<path d="M15 5l-7 7 7 7"/>',
@@ -24,6 +23,12 @@ const PATHS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
   bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  dots: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a6.5 6.5 0 0 1 13 0v1"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14a6.5 6.5 0 0 1 3.5 5.5V20"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   print: '<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>',
 };
 const ico = (name, cls = 'cx-ico') => h('span', {
@@ -106,6 +111,17 @@ const CSS = `
 .cx-switch[aria-checked="true"]{background:var(--cx-on)!important}
 .cx-switch[aria-checked="true"]::after{transform:translateX(calc(var(--sw)*.43))}
 @media (prefers-reduced-motion:reduce){.cx-switch,.cx-switch::after{transition:none}}
+
+.cx-titlerow{display:flex;align-items:center;justify-content:space-between;margin:${U(46)} 0 ${U(12)} ${U(4)}}
+.cx-titlerow .cx-title{margin:0}
+.cx-titlerow .cx-pill{height:max(28px,${U(52)})}
+.cx-card.is-people .cx-row{gap:${U(28)};min-height:${U(104)}}
+.cx-card.is-people .cx-row + .cx-row::before{left:${U(132)}}
+.cx-av{flex:none;width:max(34px,${U(68)});height:max(34px,${U(68)});border-radius:50%;overflow:hidden;background:var(--cx-fill)!important}
+.cx-av img{display:block;width:100%;height:100%;object-fit:cover}
+.cx-dots{flex:none;display:grid;place-items:center;width:max(32px,${U(64)});height:max(32px,${U(64)});border-radius:50%;color:var(--cx-sub)}
+.cx-dots .cx-ico{width:max(18px,${U(36)});height:max(18px,${U(36)})}
+.cx-dots:active{background:var(--cx-fill)!important}
 `;
 
 function ensureStyle() {
@@ -162,23 +178,39 @@ const choice = (current, options, label, onPick) => {
 const DISAPPEAR = [['0', 'Off'], ['3600', '1 hour'], ['86400', '24 hours'], ['604800', '7 days'], ['7776000', '90 days']];
 const NOTIFY = [['all', 'All messages'], ['mentions', 'Mentions only'], ['none', 'Nothing']];
 
-/* ── the screen ─────────────────────────────────────────────────────── */
-export function openContactInfo(c, p) {
-  ensureStyle();
-  const meRow = S.members.find(m => m.user_id === S.me.id);
-  const photo = c.icon_url || p.photo_url || null;
-  const name = p.nickname || c.name || p.display_name || 'Chat';
-  const status = lastSeenText(p) || '';
-  const online = /^online/i.test(status);
-  const letter = ([...name.trim()][0] || '?').toUpperCase();
-  const about = p.about || 'Hey there, I am using Wisp';
+const topBar = () => {
   const close = () => openSide(null);
-  const loadChats = async () => (await import('./chats.js')).loadChats();
-  const refreshPerson = async () => {
-    const [fresh] = await rpc('people_info', { p_ids: [p.id] });
-    if (fresh) S.people.set(p.id, fresh);
-  };
+  return h('div', { class: 'cx-top' },
+    h('button', { class: 'cx-round', type: 'button', 'aria-label': 'Back', onclick: close }, ico('back')),
+    h('button', { class: 'cx-close', type: 'button', onclick: close }, 'Close'));
+};
 
+const heroBlock = ({ photo, name, online, status, about }) => {
+  const letter = ([...name.trim()][0] || '?').toUpperCase();
+  return h('section', { class: 'cx-hero' },
+    h('button', {
+      class: 'cx-face', type: 'button', title: photo ? 'View photo' : 'No photo set', 'aria-label': 'Photo',
+      onclick: () => photo ? openPhotoViewer(photo, name) : toast('No photo has been set for this chat.'),
+    }, h('span', { class: 'cx-face-in' }, photo ? h('img', { src: photo, alt: '' }) : letter), online && h('i', {})),
+    h('b', { class: 'cx-name' }, name),
+    status && h('div', { class: 'cx-status' }, online && h('i', {}), online ? 'Online' : status),
+    about && h('p', { class: 'cx-about' }, about));
+};
+
+const actionBar = c => {
+  const acts = [
+    c.type !== 'broadcast' && ['call', 'Voice', async () => (await import('./calls.js')).startCall('audio')],
+    c.type !== 'broadcast' && ['video', 'Video', async () => (await import('./calls.js')).startCall('video')],
+    ['palette', 'Theme', openChatStyle],
+    ['image', 'Media', sharedMedia],
+  ].filter(Boolean);
+  return h('div', { class: 'cx-acts', style: { gridTemplateColumns: `repeat(${acts.length},1fr)` } }, acts.map(([ic, label, fn]) =>
+    h('button', { class: 'cx-act', type: 'button', onclick: fn }, ico(ic), h('span', {}, label))));
+};
+
+const ctxFor = c => {
+  const meRow = S.members.find(m => m.user_id === S.me.id);
+  const loadChats = async () => (await import('./chats.js')).loadChats();
   const setE2ee = async on => {
     if (on && !S.keys && !await (await import('./auth.js')).unlockKeysInteractive()) return;
     if (on) await (await import('./crypto.js')).chatKey(c.chat_id, S.members.map(m => m.user_id));
@@ -188,30 +220,71 @@ export function openContactInfo(c, p) {
     toast(on ? 'New messages will be encrypted.' : 'Encryption off.');
     openChatInfo();
   };
+  return { meRow, loadChats, setE2ee };
+};
 
-  const acts = [
-    ['call', 'Voice', async () => (await import('./calls.js')).startCall('audio')],
-    ['video', 'Video', async () => (await import('./calls.js')).startCall('video')],
-    ['palette', 'Theme', openChatStyle],
-    ['image', 'Media', sharedMedia],
-  ];
+/* the "This chat" card is identical for contacts and groups */
+const chatSection = (c, { meRow, loadChats, setE2ee }) => [
+  h('h3', { class: 'cx-title' }, 'This chat'),
+  h('div', { class: 'cx-card' },
+    row('clock', 'Disappearing', 'Messages vanish after the time you set',
+      choice(String(c.disappear_seconds || 0), DISAPPEAR, 'Disappearing messages', async v => {
+        await rpc('set_disappearing', { p_chat: c.chat_id, p_seconds: +v });
+        c.disappear_seconds = +v;
+        loadChats();
+      })),
+    row('lock', 'Encryption',
+      c.e2ee ? 'Messages and calls are end-to-end encrypted' : 'Tap to turn on end-to-end encryption', go(), () => modal(
+        h('h3', { class: 'display' }, 'Encryption'),
+        h('p', { class: 'hint' }, c.e2ee
+          ? 'New messages in this chat are end-to-end encrypted. Older messages stay as they were.'
+          : 'Turn on end-to-end encryption for new messages in this chat. Older messages stay as they were.'),
+        h('div', { class: 'modal-actions' },
+          h('button', { class: 'btn primary', onclick: async () => { closeModal(); try { await setE2ee(!c.e2ee); } catch (err) { oops(err); } } },
+            c.e2ee ? 'Turn off' : 'Turn on'),
+          h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')))),
+    row('bell', 'Notifications', 'Sound, previews, focus mode',
+      choice(meRow?.notify_level || 'all', NOTIFY, 'Notifications', async v => {
+        await sb.from('chat_members').update({ notify_level: v }).eq('chat_id', c.chat_id).eq('user_id', S.me.id);
+        if (meRow) meRow.notify_level = v;
+      })),
+    S.folders?.length ? row('folder', 'Tab', null,
+      choice(String(c.folder_id || ''), [['', 'None'], ...S.folders.map(f => [String(f.id), f.name])], 'Tab', async v => {
+        await sb.from('chat_members').update({ folder_id: v || null }).eq('chat_id', c.chat_id).eq('user_id', S.me.id);
+        c.folder_id = v || null;
+        loadChats();
+      })) : null,
+    row('print', 'Chat lock', 'Lock this chat for extra privacy', toggle(c.locked, async on => {
+      if (on) {
+        const pin = await promptBox('Chat lock', { label: 'PIN', type: 'password', note: 'Asked once per session before this chat opens.' });
+        if (!pin) return false;
+        await rpc('set_chat_lock', { p_chat: c.chat_id, p_pin: pin });
+      } else {
+        await rpc('set_chat_lock', { p_chat: c.chat_id, p_pin: null });
+      }
+      c.locked = on;
+      loadChats();
+    }, 'Chat lock'))),
+];
+
+
+/* ── contact (1:1) ──────────────────────────────────────────────────── */
+export function openContactInfo(c, p) {
+  if (!p) return openGroupInfo(c);
+  ensureStyle();
+  const ctx = ctxFor(c);
+  const photo = c.icon_url || p.photo_url || null;
+  const name = p.nickname || c.name || p.display_name || 'Chat';
+  const status = lastSeenText(p) || '';
+  const refreshPerson = async () => {
+    const [fresh] = await rpc('people_info', { p_ids: [p.id] });
+    if (fresh) S.people.set(p.id, fresh);
+  };
 
   const page = h('div', { class: 'cx-page' },
-    h('div', { class: 'cx-top' },
-      h('button', { class: 'cx-round', type: 'button', 'aria-label': 'Back', onclick: close }, ico('back')),
-      h('button', { class: 'cx-close', type: 'button', onclick: close }, 'Close')),
-
-    h('section', { class: 'cx-hero' },
-      h('button', {
-        class: 'cx-face', type: 'button', title: photo ? 'View photo' : 'No photo set', 'aria-label': 'Profile photo',
-        onclick: () => photo ? openPhotoViewer(photo, name) : toast('No photo has been set for this chat.'),
-      }, h('span', { class: 'cx-face-in' }, photo ? h('img', { src: photo, alt: '' }) : letter), online && h('i', {})),
-      h('b', { class: 'cx-name' }, name),
-      h('div', { class: 'cx-status' }, online && h('i', {}), online ? 'Online' : status),
-      h('p', { class: 'cx-about' }, about)),
-
-    h('div', { class: 'cx-acts' }, acts.map(([ic, label, fn]) =>
-      h('button', { class: 'cx-act', type: 'button', onclick: fn }, ico(ic), h('span', {}, label)))),
+    topBar(),
+    heroBlock({ photo, name, online: /^online/i.test(status), status, about: p.about || 'Hey there, I am using Wisp' }),
+    actionBar(c),
 
     h('h3', { class: 'cx-title' }, 'This contact'),
     h('div', { class: 'cx-card' },
@@ -253,40 +326,113 @@ export function openContactInfo(c, p) {
         try { await ins('reports', { reporter_id: S.me.id, user_id: p.id, reason: why }); toast('Reported'); } catch (err) { oops(err); }
       })),
 
-    h('h3', { class: 'cx-title' }, 'This chat'),
+    ...chatSection(c, ctx));
+
+  openSide(h('div', { class: 'cx' }, page));
+}
+
+/* ── group / broadcast ──────────────────────────────────────────────── */
+export async function openGroupInfo(c) {
+  ensureStyle();
+  const ctx = ctxFor(c);
+  const iAmAdmin = ['owner', 'admin'].includes(ctx.meRow?.role);
+  const { data: chatRow, error } = await sb.from('chats').select('*').eq('id', c.chat_id).single();
+  if (error || !chatRow) return oops(error || new Error('Could not load this chat.'));
+
+  const refreshMembers = async () => {
+    S.members = await sel('chat_members', { select: '*', eq: { chat_id: c.chat_id } });
+    openChatInfo();
+  };
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const run = fn => async (...a) => { try { await fn(...a); } catch (err) { oops(err); } };
+
+  const memberMenu = (m, pp) => e => popMenu([
+    { label: m.role === 'admin' ? 'Demote to member' : 'Make admin', icon: 'shield', onclick: run(async () => {
+      await rpc('set_member_role', { p_chat: c.chat_id, p_user: m.user_id, p_role: m.role === 'admin' ? 'member' : 'admin' });
+      await refreshMembers();
+    }) },
+    { label: 'View profile', icon: 'person', onclick: () => openProfileCard(m.user_id) },
+    { label: 'Message directly', icon: 'chat', onclick: async () => (await import('./chats.js')).startDm(m.user_id) },
+    { sep: true },
+    { label: 'Remove from group', icon: 'trash', danger: true, onclick: run(async () => {
+      await rpc('remove_member', { p_chat: c.chat_id, p_user: m.user_id });
+      await refreshMembers();
+    }) },
+  ], { anchor: e.currentTarget, title: pp?.display_name || 'Member' });
+
+  const memberRow = m => {
+    const pp = person(m.user_id);
+    const me = m.user_id === S.me.id;
+    return h('div', { class: 'cx-row' },
+      h('button', { class: 'cx-av', type: 'button', title: 'View profile', onclick: () => openProfileCard(m.user_id) },
+        h('img', { src: pp?.photo_url || avatarData(pp?.display_name || '?'), alt: '' })),
+      h('div', { class: 'cx-text' }, h('b', {}, me ? 'You' : (pp?.display_name || 'Unknown')),
+        m.role !== 'member' && h('small', {}, cap(m.role))),
+      iAmAdmin && !me && h('button', { class: 'cx-dots', type: 'button', 'aria-label': 'Member options', onclick: memberMenu(m, pp) }, ico('dots')));
+  };
+
+  const addMember = run(async () => {
+    const q = await promptBox('Add member', { label: 'Search name or email' });
+    if (!q) return;
+    const rows = await rpc('search_people', { p_query: q });
+    modal(h('h3', { class: 'display' }, 'Add to group'), h('div', { class: 'stack' },
+      rows.map(r => h('button', {
+        class: 'btn', onclick: run(async () => {
+          closeModal();
+          await ins('chat_members', { chat_id: c.chat_id, user_id: r.id });
+          await ins('messages', { chat_id: c.chat_id, sender_id: S.me.id, kind: 'system', body: `${r.display_name} was added` });
+          await refreshMembers();
+        }),
+      }, r.display_name))));
+  });
+
+  const perm = (key, label, opts) => choice(chatRow[key] || opts[0][0], opts, label, async v => {
+    await upd('chats', { [key]: v }, { id: c.chat_id });
+    chatRow[key] = v;
+  });
+  const EVERYONE = [['everyone', 'Everyone'], ['admins', 'Admins']];
+
+  const page = h('div', { class: 'cx-page' },
+    topBar(),
+    heroBlock({
+      photo: c.icon_url || null, name: c.name || 'Group', online: false,
+      status: `${S.members.length} member${S.members.length === 1 ? '' : 's'}`, about: chatRow.description || '',
+    }),
+    actionBar(c),
+
+    h('div', { class: 'cx-titlerow' },
+      h('h3', { class: 'cx-title' }, 'Members'),
+      iAmAdmin && h('button', { class: 'cx-pill', type: 'button', onclick: addMember }, 'Add')),
+    h('div', { class: 'cx-card is-people' }, S.members.map(memberRow)),
+
+    h('h3', { class: 'cx-title' }, 'Group settings'),
     h('div', { class: 'cx-card' },
-      row('clock', 'Disappearing', 'Messages vanish after the time you set',
-        choice(String(c.disappear_seconds || 0), DISAPPEAR, 'Disappearing messages', async v => {
-          await rpc('set_disappearing', { p_chat: c.chat_id, p_seconds: +v });
-          c.disappear_seconds = +v;
-          loadChats();
-        })),
-      row('lock', 'Encryption',
-        c.e2ee ? 'Messages and calls are end-to-end encrypted' : 'Tap to turn on end-to-end encryption', go(), () => modal(
-          h('h3', { class: 'display' }, 'Encryption'),
-          h('p', { class: 'hint' }, c.e2ee
-            ? 'New messages in this chat are end-to-end encrypted. Older messages stay as they were.'
-            : 'Turn on end-to-end encryption for new messages in this chat. Older messages stay as they were.'),
+      iAmAdmin && row('edit', 'Edit group info', 'Name and description', go(), run(async () => {
+        const name = await promptBox('Group name', { value: chatRow.name || c.name || '' });
+        if (!name) return;
+        await upd('chats', { name }, { id: c.chat_id });
+        c.name = name;
+        toast('Renamed');
+        ctx.loadChats();
+        openChatInfo();
+      })),
+      row('link', 'Invite link', 'Share or revoke', go(), () => {
+        const link = `${location.origin}/#join/${encodeURIComponent(chatRow.invite_code)}`;
+        modal(h('h3', { class: 'display' }, 'Invite link'), h('code', {}, link),
           h('div', { class: 'modal-actions' },
-            h('button', { class: 'btn primary', onclick: async () => { closeModal(); try { await setE2ee(!c.e2ee); } catch (err) { oops(err); } } },
-              c.e2ee ? 'Turn off' : 'Turn on'),
-            h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')))),
-      row('bell', 'Notifications', 'Sound, previews, focus mode',
-        choice(meRow?.notify_level || 'all', NOTIFY, 'Notifications', async v => {
-          await sb.from('chat_members').update({ notify_level: v }).eq('chat_id', c.chat_id).eq('user_id', S.me.id);
-          if (meRow) meRow.notify_level = v;
-        })),
-      row('print', 'Chat lock', 'Lock this chat for extra privacy', toggle(c.locked, async on => {
-        if (on) {
-          const pin = await promptBox('Chat lock', { label: 'PIN', type: 'password', note: 'Asked once per session before this chat opens.' });
-          if (!pin) return false;
-          await rpc('set_chat_lock', { p_chat: c.chat_id, p_pin: pin });
-        } else {
-          await rpc('set_chat_lock', { p_chat: c.chat_id, p_pin: null });
-        }
-        c.locked = on;
-        loadChats();
-      }, 'Chat lock'))));
+            h('button', { class: 'btn', onclick: () => copyText(link) }, 'Copy'),
+            iAmAdmin && h('button', { class: 'btn danger', onclick: run(async () => {
+              await rpc('reset_invite', { p_chat: c.chat_id });
+              closeModal();
+              toast('Old link revoked');
+            }) }, 'Reset link'),
+            h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')));
+      }),
+      iAmAdmin && row('person', 'Who can edit info', null, perm('perm_edit_info', 'Who can edit info', EVERYONE)),
+      iAmAdmin && row('chat', 'Who can message', null, perm('perm_send', 'Who can message', [['everyone', 'Everyone'], ['admins', 'Admins only']])),
+      iAmAdmin && row('users', 'Who can add members', null, perm('perm_add_members', 'Who can add members', EVERYONE))),
+
+    ...chatSection(c, ctx));
 
   openSide(h('div', { class: 'cx' }, page));
 }

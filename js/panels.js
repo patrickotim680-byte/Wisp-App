@@ -294,7 +294,7 @@ export async function openChatInfo() {
   const meRow = S.members.find(m => m.user_id === S.me.id);
   const iAmAdmin = ['owner', 'admin'].includes(meRow?.role);
   const p = c.type === 'dm' ? person(c.other_id) : null;
-  if (p) { const { openContactInfo } = await import('./contact-info.js'); return openContactInfo(c, p); }
+  { const { openContactInfo } = await import('./contact-info.js'); return openContactInfo(c, p); }
   const photo = c.icon_url || p?.photo_url || null;
   const wrap = h('div', {});
 
