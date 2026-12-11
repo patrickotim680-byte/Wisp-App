@@ -60,7 +60,7 @@ function thumbNode(r, url) {
   return h('img', { src: url, alt: '', decoding: 'async', draggable: 'false' });
 }
 
-function fillThumb(host, r, getThumb) {
+export function fillThumb(host, r, getThumb) {
   whenNear(host, async () => {
     let url = null;
     try { url = await getThumb(r); } catch { /* falls through to the empty state */ }

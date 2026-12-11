@@ -4,7 +4,7 @@ import { chatPhoto } from './chats.js';
 import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, initials, shortWhen, clock, dur, bytes, iconEl, debounce, lastSeenText, avatarData, copyText, setActiveNav } from './util.js';
 import { saveChatStyle, startStyleDraft, setStyleDraft, cancelStyleDraft, styleDraft, paintWall, WALLPAPERS, ACCENTS, toCustom } from './theme.js';
 import { thumbUrl, attUrl, compressImage } from './media.js';
-import { buildGallery } from './gallery.js';
+import { buildMediaBrowser as buildGallery } from './media-browser.js';
 import { jumpTo } from './thread.js';
 
 export function openSide(node) {

@@ -50,7 +50,7 @@ const CSS = `
   --cx-soft:#171926;--cx-track:#33364a;--cx-online:#3ddc84}
 .cx-page{--u:calc(min(100cqw,480px)/942);box-sizing:border-box;width:100%;max-width:480px;margin:0 auto;
   padding:calc(env(safe-area-inset-top,0px) + ${U(24)}) ${U(38)} calc(env(safe-area-inset-bottom,0px) + ${U(70)})}
-.cx button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
+:where(.cx) button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
 
 .cx-top{position:relative;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;height:${U(84)}}
 .cx-round,.cx-close{display:grid;place-items:center;background:var(--cx-soft)!important;border:1.5px solid var(--cx-line)!important;
