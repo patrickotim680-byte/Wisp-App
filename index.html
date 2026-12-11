@@ -29,6 +29,8 @@
 <link rel="stylesheet" href="/reference-ui.css" />
 <!-- motion + menu + attachment + details-panel polish; must stay last -->
 <link rel="stylesheet" href="/ui-motion.css" />
+<!-- shared media grid + viewer (js/gallery.js) -->
+<link rel="stylesheet" href="/media-gallery.css" />
 </head>
 <body>
 <a href="#app" class="skip-link">Skip to conversations</a>
@@ -154,16 +156,16 @@
         <div class="reply-chip" id="reply-chip" hidden></div>
         <div class="attach-row" id="attach-row" hidden></div>
         <div class="composer-main">
+          <!-- attach is its own control, outside the text field: a plus, as in
+               the platform messengers, opening the same menu as before -->
+          <button class="icon-btn attach-btn" id="btn-attach" type="button" title="Attach" aria-label="Attach photos, files, location and more" aria-haspopup="menu"><span class="ico" data-size="24" aria-hidden="true">plus</span></button>
           <div class="input-shell">
-            <button class="icon-btn" id="btn-attach" title="Attach" aria-label="Attach a file"><span class="ico" aria-hidden="true">clip</span></button>
             <textarea id="input" rows="1" placeholder="Message" aria-label="Message"></textarea>
             <div class="mention-pop" id="mention-pop" hidden></div>
+            <button class="icon-btn small-btn" id="btn-voice-profile" title="Voice profile"><span class="ico" data-size="16" aria-hidden="true">wave</span></button>
+            <button class="icon-btn rec" id="btn-mic" title="Hold to record, tap to record hands-free"><span class="ico" aria-hidden="true">mic</span></button>
           </div>
-          <!-- exactly one of these is visible at a time: mic on an empty
-               composer, send the moment there is something to send -->
-          <button class="icon-btn small-btn" id="btn-voice-profile" title="Voice profile"><span class="ico" data-size="16" aria-hidden="true">wave</span></button>
-          <button class="icon-btn rec" id="btn-mic" title="Hold to record, tap to record hands-free"><span class="ico" aria-hidden="true">mic</span></button>
-          <button class="icon-btn send" id="btn-send" title="Send"><span class="ico" aria-hidden="true">send</span></button>
+          <button class="icon-btn send" id="btn-send" title="Send" aria-label="Send"><span class="ico" aria-hidden="true">send</span></button>
         </div>
         <div class="rec-strip" id="rec-strip" hidden>
           <span class="rec-dot" id="rec-dot"></span><span id="rec-time">0:00</span>

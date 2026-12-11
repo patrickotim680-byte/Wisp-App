@@ -123,6 +123,15 @@
 #app .conv-face{position:relative;width:44px;height:44px;overflow:visible}
 #app .conv-face img{border-radius:50%}
 #app .conv-face.is-online::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border:2px solid #fff;border-radius:50%;background:#06c167}
+/* pinned bar: the same dark glass as the header pill above it, so the two
+   read as one family instead of a flat tinted strip */
+#app .pin-strip{margin:2px 10px 0;min-height:50px;padding:6px 6px 6px 10px;border:0;border-radius:99px;
+  background:#1b243057;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;
+  box-shadow:inset 0 0 0 1px #ffffff26}
+#app .pin-strip .pin-chip{background:#0757f5;color:#fff}
+#app .pin-strip .pin-title{color:#cfe0ff}
+#app .pin-strip .pin-preview{color:#ffffffe6}
+#app .pin-strip .pin-bars i.on{color:#fff}
 #app .day-sep{background:#ffffff26;color:#fff;border-radius:99px;backdrop-filter:blur(10px)}
 #app .msg.in{margin-left:40px}
 #app .msg-av{position:absolute;left:-40px;bottom:0;width:32px;height:32px;border-radius:50%;object-fit:cover}
@@ -183,6 +192,50 @@
 #app #btn-attach svg{width:23px;height:23px}
 #app .composer-main #input{border-left:1px solid #ffffff59;border-radius:0;padding-left:14px;margin-left:6px;font-size:14px}
 #app .composer-main #btn-send{width:40px;height:40px;place-items:center}
+/* ── message bar ───────────────────────────────────────────────────────
+   [ + ]  [ text field                 🎙 ]  [ send ]
+   Three separate pieces on one row, no outer pill around them. The "clear
+   glass" is a smoke tint, a hairline and a bright top edge: no backdrop blur,
+   so whatever wallpaper is behind stays sharp instead of smearing at the
+   edges (the old bar ran blur(18px) over a bright background). */
+#app .conv-inner > .composer{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  padding:6px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+#app .composer::before{content:none}
+#app .composer-main{display:flex;align-items:flex-end;gap:8px;min-height:0;padding:0;border:0;border-radius:0;
+  background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#app .composer-main #btn-attach,
+#app .composer-main .input-shell{
+  background:linear-gradient(180deg,#ffffff24,#ffffff0a),#0a0e1666;
+  border:1px solid #ffffff4d;
+  box-shadow:inset 0 1px 0 #ffffff80,inset 0 -1px 0 #ffffff14,0 8px 22px -12px #0008;
+  backdrop-filter:saturate(150%);-webkit-backdrop-filter:saturate(150%);color:#fff}
+#app .composer-main #btn-attach{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:50%;
+  transition:transform .25s var(--g-spring,ease),background .15s}
+#app .composer-main #btn-attach svg{width:24px;height:24px;stroke-width:2.2}
+#app .composer-main #btn-attach:hover{background:linear-gradient(180deg,#ffffff38,#ffffff14),#0a0e1666}
+#app .composer-main #btn-attach:active{transform:scale(.9)}
+#app .composer-main .input-shell{flex:1;min-width:0;display:flex;align-items:flex-end;min-height:44px;border-radius:22px;
+  transition:border-color .15s,box-shadow .15s}
+/* focus belongs to the pill, never to the square textarea inside it: this is
+   what stops the black rectangle (craft-floor.css draws a 3px !important
+   outline on every focused textarea, and the textarea is a plain rectangle) */
+#app .composer-main .input-shell:focus-within{border-color:#ffffffb3;
+  box-shadow:inset 0 1px 0 #ffffff99,0 0 0 3px #ffffff29,0 8px 22px -12px #0008}
+#app .composer-main #input,
+#app .composer-main #input:is(:hover,:focus,:focus-visible){
+  flex:1;width:auto;min-height:44px;max-height:180px;padding:11px 4px 11px 16px;margin:0;
+  border:0;border-radius:0;background:transparent;box-shadow:none;outline:none!important;outline-offset:0!important;
+  color:#fff;caret-color:#fff;font-size:15px;line-height:22px;text-shadow:0 1px 2px #0006;-webkit-appearance:none;appearance:none}
+#app .composer-main #input::placeholder{color:#ffffffc7;text-shadow:0 1px 2px #0005}
+#app .composer-main .input-shell #btn-voice-profile{display:none}
+#app .composer-main .input-shell #btn-mic{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;
+  border:0;border-radius:50%;background:none;box-shadow:none;color:#fff}
+#app .composer-main .input-shell #btn-mic svg{width:22px;height:22px}
+#app .composer-main .input-shell #btn-mic.is-live{background:var(--danger)}
+/* one trailing control: the mic steps aside once there is something to send */
+#app .composer-main.has-draft .input-shell #btn-mic{display:none}
+#app .composer-main #btn-send{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;
+  background:#0757f5;color:#fff;box-shadow:inset 0 1px 0 #ffffff59,0 8px 20px -8px #0757f5}
 
 /* ── glass system: one material for panels, sheets, menus, toasts ──── */
 :root{--g-spring:cubic-bezier(.32,.72,0,1);--g-blur:blur(30px) saturate(180%);

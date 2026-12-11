@@ -396,12 +396,38 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
 .conv-tools { display: flex; gap: 1px; flex: none }
 .only-narrow { display: none }
 
+/* Pinned-message bar. Everything inside is min-width:0 so a long message
+   truncates with an ellipsis instead of pushing the bar wider than the screen. */
 .pin-strip {
   grid-row: 2; position: relative; z-index: 2;
-  display: flex; gap: 8px; align-items: center; padding: 8px 16px; font-size: 0.86em;
-  background: var(--accent-quiet); color: var(--accent-strong); cursor: pointer;
+  display: flex; gap: 10px; align-items: center; min-height: 50px; padding: 6px 8px 6px 12px;
+  background: var(--accent-quiet); color: var(--ink); cursor: pointer;
   border-bottom: 1px solid var(--accent-line);
+  -webkit-tap-highlight-color: transparent;
 }
+.pin-strip:active { filter: brightness(0.96) }
+.pin-bars { order: -1; flex: none; display: flex; flex-direction: column; gap: 2px; width: 3px; height: 30px }
+.pin-bars i { flex: 1; border-radius: 2px; background: currentColor; opacity: 0.28; transition: opacity 0.2s var(--ease) }
+.pin-bars i.on { opacity: 1; color: var(--accent) }
+.pin-chip {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent);
+}
+/* One glyph, one size, one angle: filled, 16px inside a 34px disc, tipped like
+   a pin pressed into a board. The svg is centred by the grid, never by margins. */
+.pin-chip svg { width: 16px; height: 16px; fill: currentColor; transform: rotate(35deg) }
+.pin-text { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.25 }
+.pin-title { font-size: 0.76em; font-weight: 650; letter-spacing: 0.01em; color: var(--accent-strong) }
+.pin-preview { font-size: 0.9em; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pin-list {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  border: 0; background: transparent; color: inherit; cursor: pointer;
+}
+.pin-list:hover { background: color-mix(in oklab, currentColor 12%, transparent) }
+.foot-pin { display: inline-flex; align-items: center }
+.foot-pin svg { width: 11px; height: 11px; fill: currentColor; opacity: 0.8; transform: rotate(35deg) }
+.row-pin { display: inline-grid; place-items: center; margin-left: 6px; color: var(--ink-3); vertical-align: -2px }
+.row-pin svg { width: 13px; height: 13px; fill: currentColor; transform: rotate(35deg) }
 .select-bar { grid-row: 3; position: relative; z-index: 2; display: flex; gap: 8px; align-items: center; padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--line) }
 .select-bar span { margin-right: auto; font-weight: 550 }
 
@@ -549,21 +575,18 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
   padding: 8px 12px 10px; display: grid; gap: 8px;
 }
 .composer-main { display: flex; align-items: flex-end; gap: 6px }
-/* Attach now lives inside the same pill as the text field — one continuous
-   shape, not a separate circular button floating beside it — so the pill
-   itself carries the background/radius and #input goes transparent. */
+/* Three independent pieces on one row: the attach button, the text field's
+   own pill, and send. The pill carries the background/radius and #input goes
+   transparent inside it; the mic sits at the pill's trailing edge. */
 .input-shell {
   flex: 1; position: relative; display: flex; align-items: flex-end;
-  background: var(--sunken); border-radius: 22px;
+  background: var(--sunken); border-radius: 22px; min-height: 44px;
   transition: background 0.15s var(--ease);
 }
-.input-shell #btn-attach {
-  flex: none; width: 36px; height: 36px; margin: 3px 0 3px 3px; border-radius: 50%; color: var(--ink-2);
-}
-.input-shell #btn-attach:hover { background: var(--line-soft); color: var(--ink); }
+.composer-main #btn-attach { flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--ink-2) }
 #input {
-  width: 100%; resize: none; max-height: 180px; border-radius: 22px;
-  background: transparent; border-color: transparent; padding: 10px 14px 10px 4px;
+  flex: 1; width: auto; resize: none; max-height: 180px; border-radius: 22px;
+  background: transparent; border-color: transparent; padding: 10px 14px;
 }
 /* One trailing button, never two: the microphone until there is something to
    send, the send button from the first character on. */

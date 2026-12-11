@@ -1,6 +1,6 @@
 import { rpc, sel, upd, del, ins, channel, drop } from './db.js';
 import { S, person } from './state.js';
-import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, shortWhen, initials, lastSeenText, debounce, setActiveNav, avatarData, clearToasts } from './util.js';
+import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, shortWhen, initials, lastSeenText, debounce, setActiveNav, avatarData, clearToasts, iconEl } from './util.js';
 import { applyChatStyle, applyWallpaper, applySettings, rememberChatStyle } from './theme.js';
 import { renderThread, appendMessage, patchStatus, patchReaction, loadMessages, applyCachedThread, resetJumpPill } from './thread.js';
 import { renderAttachRow } from './composer.js';
@@ -119,7 +119,8 @@ export function renderChatList() {
       av,
       h('div', { class: 'row-main' },
         h('div', { class: 'row-top' },
-          h('span', { class: 'row-name' }, c.pinned ? '📌 ' : '', c.name || 'Chat'),
+          h('span', { class: 'row-name' }, c.name || 'Chat'),
+          c.pinned && h('span', { class: 'row-pin', title: 'Pinned', 'aria-label': 'Pinned' }, iconEl('pin', 13)),
           c.type !== 'dm' && h('small', { class: 'hint' }, `${c.member_count}`)),
         h('div', { class: 'row-prev' }, previewText(c))),
       h('div', { class: 'row-side' },

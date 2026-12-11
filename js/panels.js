@@ -3,7 +3,8 @@ import { S, person, nameOf } from './state.js';
 import { chatPhoto } from './chats.js';
 import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, initials, shortWhen, clock, dur, bytes, iconEl, debounce, lastSeenText, avatarData, copyText, setActiveNav } from './util.js';
 import { saveChatStyle, startStyleDraft, setStyleDraft, cancelStyleDraft, styleDraft, paintWall, WALLPAPERS, ACCENTS, toCustom } from './theme.js';
-import { thumbUrl, compressImage } from './media.js';
+import { thumbUrl, attUrl, compressImage } from './media.js';
+import { buildGallery } from './gallery.js';
 import { jumpTo } from './thread.js';
 
 export function openSide(node) {
@@ -479,23 +480,34 @@ export async function openChatInfo() {
   openSide(wrap);
 }
 
+/* Media & files for the open chat. The grid, the month grouping and the
+   full-screen viewer live in gallery.js; this only supplies the data and says
+   what "back", "show in chat" and "open a file" mean inside the app. */
 export async function sharedMedia() {
-  const rows = await rpc('shared_media', { p_chat: S.chat.chat_id });
-  const grid = h('div', { class: 'gallery' });
-  const docs = h('div', { class: 'stack' });
-  rows.forEach(async m => {
-    if (m.kind === 'image' || m.kind === 'video') {
-      const u = await thumbUrl(m.attachment);
-      grid.append(h('img', { src: u, loading: 'lazy', onclick: () => jumpTo(m.id) }));
-    } else {
-      docs.append(h('button', { class: 'result', onclick: () => jumpTo(m.id) },
-        h('b', {}, m.attachment?.name || m.kind), h('small', {}, `${bytes(m.attachment?.size || 0)} · ${shortWhen(m.created_at)}`)));
-    }
-  });
-  openSide(h('div', {},
-    sideHead('Shared media', openChatInfo, 'Back'),
-    h('section', {}, grid), h('section', {}, docs),
-    !rows.length && h('p', { class: 'hint' }, 'Nothing shared yet.')));
+  const chatId = S.chat.chat_id;
+  let rows;
+  try { rows = await rpc('shared_media', { p_chat: chatId }); } catch (e) { return oops(e); }
+  if (S.chat?.chat_id !== chatId) return;
+  openSide(buildGallery({
+    rows: rows || [],
+    nameOf,
+    getThumb: r => thumbUrl(r.attachment),
+    getFull: r => attUrl(r.attachment),
+    onBack: openChatInfo,
+    onShowInChat: r => {
+      // On a phone the details panel covers the whole chat, so it has to close
+      // before there is anything on screen to scroll to.
+      if (matchMedia('(max-width: 900px)').matches) openSide(null);
+      requestAnimationFrame(() => jumpTo(r.id));
+    },
+    onOpenFile: async r => {
+      try {
+        const url = await attUrl(r.attachment);
+        if (!url) return toast('That file is not available.', true);
+        window.open(url, '_blank', 'noopener');
+      } catch (e) { oops(e); }
+    },
+  }));
 }
 
 export async function exportChat() {

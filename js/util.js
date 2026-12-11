@@ -44,7 +44,12 @@ const P = {
   mic: 'M12 15a3 3 0 003-3V6a3 3 0 00-6 0v6a3 3 0 003 3zM6 12a6 6 0 0012 0M12 18v3',
   send: 'M21 3L3 10.500l7.500 3 3 7.500z M10.500 13.500L21 3',
   screen: 'M3 5h18v11H3zM9 20h6', reply: 'M9 7L4 12l5 5M4 12h9a5 5 0 015 5v2',
-  trash: 'M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13', pin: 'M12 3v9M8 12h8l-4 9z', dots: 'M12 7v.5M12 12v.5M12 17v.5',
+  trash: 'M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13',
+  /* a real push-pin: flat cap, tapered body, wide collar, needle. The old
+     path was a bare triangle on a stick, which read as a down-arrow. */
+  pin: 'M12 16.5V22 M9 3.5h6 M9.6 3.5v6.3c0 .7-.4 1.3-1 1.6l-1.6.8A2 2 0 005.9 14v.9a.6.6 0 00.6.6h11a.6.6 0 00.6-.6V14a2 2 0 00-1.1-1.8l-1.6-.8c-.6-.3-1-.9-1-1.6V3.5',
+  list: 'M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01',
+  dots: 'M12 7v.5M12 12v.5M12 17v.5',
   check: 'M5 12l5 5L20 6', x: 'M6 6l12 12M18 6L6 18', fwd: 'M15 7l5 5-5 5M20 12H8a4 4 0 00-4 4v2',
   edit: 'M4 20h4L20 8l-4-4L4 16z', file: 'M6 3h8l4 4v14H6zM14 3v4h4', lock: 'M6 11h12v10H6zM9 11V8a3 3 0 016 0v3',
   down: 'M12 5v14M6 13l6 6 6-6', bookmark: 'M6 4h12v17l-6-4-6 4z', copy: 'M8 8h12v12H8zM4 16V4h12',

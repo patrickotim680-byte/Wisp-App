@@ -354,6 +354,7 @@ function bubble(m, showAuthor) {
 
   const foot = h('div', { class: 'msg-foot' },
     m.edited_at && h('span', {}, 'edited'),
+    m.pinned_at && !m.deleted_all && h('span', { class: 'foot-pin', title: 'Pinned' }, iconEl('pin', 11)),
     S.starred.has(m.id) && h('span', {}, '★'),
     S.bookmarked.has(m.id) && h('span', {}, '🔖'),
     h('span', {}, clock(m.created_at)),
@@ -797,19 +798,68 @@ export async function togglePin(m) {
   } catch (e) { oops(e); }
 }
 
+/* What a pinned message looks like in one line. A pinned photo has no body, a
+   deleted message has had its body wiped, and an encrypted one may not have
+   been opened yet, so "[text]" (the old fallback, which printed the raw kind in
+   brackets) is never the right answer. */
+const KIND_LABEL = {
+  image: 'Photo', video: 'Video', voice: 'Voice message', audio: 'Audio', document: 'Document',
+  sticker: 'Sticker', location: 'Location', contact: 'Contact', poll: 'Poll', call: 'Call',
+};
+export function previewOf(m) {
+  const body = String(m.body || '').replace(/\s+/g, ' ').trim();
+  if (body) return body;
+  if (m.kind === 'document' && m.attachment?.name) return m.attachment.name;
+  if (KIND_LABEL[m.kind]) return KIND_LABEL[m.kind];
+  return m.cipher ? 'Encrypted message' : 'Message';
+}
+
+let pinIdx = -1, pinChat = null, pinCount = 0;
 export function renderPinStrip() {
   const strip = $('#pin-strip');
-  const pins = S.msgs.filter(m => m.pinned_at);
-  if (!pins.length) { strip.hidden = true; return; }
+  // Deleted messages keep their pinned_at but have no content left to show;
+  // counting them is how the strip ended up announcing a pin that read "[text]".
+  const pins = S.msgs.filter(m => m.pinned_at && !m.deleted_all)
+    .sort((a, b) => new Date(a.pinned_at) - new Date(b.pinned_at));
+  if (!pins.length) { strip.hidden = true; clear(strip); strip.onclick = null; pinIdx = -1; return; }
+  const cid = S.chat?.chat_id ?? null;
+  // open on the newest pin, and snap back to it whenever the chat or the number of pins changes
+  if (pinChat !== cid || pinCount !== pins.length || pinIdx < 0 || pinIdx >= pins.length) { pinChat = cid; pinCount = pins.length; pinIdx = pins.length - 1; }
+  const cur = pins[pinIdx];
+  const many = pins.length > 1;
   strip.hidden = false;
-  clear(strip).append(iconEl('pin', 15),
-    h('span', {}, `${pins.length} pinned`),
-    h('span', { class: 'muted', style: { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
-      (pins.at(-1).body || `[${pins.at(-1).kind}]`).slice(0, 80)));
-  strip.onclick = () => modal(h('h3', { class: 'display' }, 'Pinned in this chat'),
-    h('div', { class: 'stack' }, pins.map(p => h('button', {
+  strip.setAttribute('role', 'button');
+  strip.tabIndex = 0;
+  strip.setAttribute('aria-label', many ? `Pinned message ${pinIdx + 1} of ${pins.length}. Tap to jump to it.` : 'Pinned message. Tap to jump to it.');
+  const bars = many ? h('span', { class: 'pin-bars', 'aria-hidden': 'true' },
+    pins.map((_, i) => h('i', { class: i === pinIdx ? 'on' : '' }))) : null;
+  // Node.append() turns a null argument into the text "null", so optional
+  // children are filtered out here rather than passed through (h() does this
+  // for its own children, but append() on the strip does not).
+  clear(strip).append(...[
+    h('span', { class: 'pin-chip', 'aria-hidden': 'true' }, iconEl('pin', 16)),
+    bars,
+    h('span', { class: 'pin-text' },
+      h('b', { class: 'pin-title' }, many ? `Pinned message ${pinIdx + 1} of ${pins.length}` : 'Pinned message'),
+      h('span', { class: 'pin-preview' }, `${cur.sender_id === S.me?.id ? 'You' : nameOf(cur.sender_id)}: ${previewOf(cur)}`)),
+    many ? h('button', {
+      class: 'pin-list', type: 'button', title: 'All pinned messages', 'aria-label': 'All pinned messages',
+      onclick: e => { e.stopPropagation(); openPinList(pins); },
+    }, iconEl('list', 18)) : null,
+  ].filter(Boolean));
+  const go = () => {
+    jumpTo(cur.id);
+    if (many) { pinIdx = (pinIdx - 1 + pins.length) % pins.length; renderPinStrip(); }
+  };
+  strip.onclick = go;
+  strip.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+}
+
+function openPinList(pins) {
+  modal(h('h3', { class: 'display' }, `Pinned in this chat`),
+    h('div', { class: 'stack' }, [...pins].reverse().map(p => h('button', {
       class: 'result', onclick: () => { closeModal(); jumpTo(p.id); },
-    }, h('b', {}, nameOf(p.sender_id)), h('span', {}, (p.body || `[${p.kind}]`).slice(0, 140)),
+    }, h('b', {}, nameOf(p.sender_id)), h('span', {}, previewOf(p).slice(0, 140)),
       h('small', {}, new Date(p.created_at).toLocaleString())))),
     h('div', { class: 'modal-actions' }, h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')));
 }
