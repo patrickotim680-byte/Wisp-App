@@ -10,6 +10,7 @@
    any panel width. */
 import { h, clear, bytes, dur, popMenu, toast } from './util.js';
 import { fillThumb, openMediaViewer, groupByMonth, isVisual } from './gallery.js';
+import { MOTION, ensureMotion, animate, enter, stagger, swapText, expand, collapse, reduced, whenAttached } from './motion.js';
 
 const ICONS = {
   clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/>',
@@ -51,16 +52,21 @@ const CSS = `
   border-radius:50%;background:var(--md-fill);box-shadow:0 ${U(4)} ${U(14)} -${U(6)} rgb(30 35 90/.25)}
 .md-search-btn .md-ico{width:max(18px,${U(34)});height:max(18px,${U(34)})}
 .md-search-btn.is-on{background:var(--md-blue);color:#fff}
-.md-searchrow{margin-top:${U(20)}}
+.md-searchrow{overflow:hidden}
+.md-searchin{padding-top:${U(20)}}
 .md-input{width:100%;box-sizing:border-box;height:max(40px,${U(72)});padding:0 ${U(28)};border:1.5px solid var(--md-line);
   border-radius:99px;background:var(--md-bg);color:inherit;font:inherit;font-size:16px;outline:none}
 .md-input:focus{border-color:var(--md-blue)}
 
-.md-seg{display:flex;margin-top:${U(22)};height:max(40px,${U(72)});border-radius:99px;background:var(--md-fill);
+.md-seg{position:relative;display:flex;margin-top:${U(22)};height:max(40px,${U(72)});border-radius:99px;background:var(--md-fill);
   overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 0 0 1px rgb(30 35 90/.04)}
 .md-seg::-webkit-scrollbar{display:none}
-.md-tab{flex:1 1 auto;white-space:nowrap;padding:0 ${U(18)};border-radius:99px;font-size:max(12.5px,${U(28)});font-weight:500;color:var(--md-tab)}
-.md-tab.is-on{background:var(--md-bg);color:var(--md-ink);font-weight:600;box-shadow:0 ${U(3)} ${U(12)} rgb(30 35 90/.16)}
+.md-tab{position:relative;z-index:1;flex:1 1 auto;white-space:nowrap;padding:0 ${U(18)};border-radius:99px;font-size:max(12.5px,${U(28)});font-weight:500;color:var(--md-tab);
+  transition:color var(--mo-fast) var(--mo-ease)}
+.md-tab.is-on{color:var(--md-ink);font-weight:600}
+.md-ind{position:absolute;top:0;bottom:0;left:0;width:0;border-radius:99px;background:var(--md-bg);pointer-events:none;
+  box-shadow:0 ${U(3)} ${U(12)} rgb(30 35 90/.16);will-change:transform;
+  transition:transform var(--mo-screen) var(--mo-ease),width var(--mo-screen) var(--mo-ease)}
 
 .md-body{margin-top:${U(72)}}
 .md-sec + .md-sec{margin-top:${U(50)}}
@@ -92,9 +98,12 @@ const CSS = `
   width:max(18px,${U(36)});height:max(18px,${U(36)});border-radius:50%;color:#fff;
   border:2.5px solid rgb(255 255 255/.92)!important;background:rgb(255 255 255/.14)!important}
 .md-pick::before{content:"";position:absolute;inset:-10px}
-.md-pick svg{width:68%;height:68%;opacity:0;stroke-width:3.2}
+.md-pick svg{width:68%;height:68%;opacity:0;stroke-width:3.2;transform:scale(.5);
+  transition:opacity var(--mo-fast) var(--mo-ease),transform var(--mo-base) var(--mo-ease-out)}
+.md-pick{transition:background-color var(--mo-fast) var(--mo-ease),border-color var(--mo-fast) var(--mo-ease),transform var(--mo-fast) var(--mo-ease)}
+.md-pick:active{transform:scale(.88)}
 .md-pick.is-on{background:var(--md-blue)!important;border-color:#fff!important}
-.md-pick.is-on svg{opacity:1}
+.md-pick.is-on svg{opacity:1;transform:none}
 .md-pick.is-list{position:relative;top:auto;right:auto;flex:none;width:max(26px,${U(56)});height:max(26px,${U(56)});
   border-color:var(--md-line)!important;background:var(--md-fill)!important;box-shadow:0 ${U(3)} ${U(10)} rgb(30 35 90/.12)}
 .md-pick.is-list.is-on{border-color:var(--md-blue)!important}
@@ -122,10 +131,12 @@ const CSS = `
 .md-text small{display:block;margin-top:${U(4)};font-size:max(12px,${U(23)});color:var(--md-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .md-play{flex:none;display:grid;place-items:center;width:max(34px,${U(62)});height:max(34px,${U(62)});border-radius:50%;
   background:var(--md-bg)!important;color:var(--md-ink);box-shadow:0 ${U(4)} ${U(14)} rgb(30 35 90/.22),inset 0 0 0 1px var(--md-line)}
-.md-play .md-ico{width:46%;height:46%}
-.md-play .is-pause{display:none}
-.md-play.is-on .is-pause{display:grid}
-.md-play.is-on .is-play{display:none}
+.md-play{position:relative}
+.md-play .md-ico{position:absolute;inset:0;margin:auto;display:grid;width:46%;height:46%;
+  transition:opacity var(--mo-fast) var(--mo-ease),transform var(--mo-base) var(--mo-ease)}
+.md-play .md-ico svg{width:100%;height:100%}
+.md-play .is-pause,.md-play.is-on .is-play{opacity:0;transform:scale(.6)}
+.md-play.is-on .is-pause{opacity:1;transform:none}
 .md-more{flex:none;display:grid;place-items:center;width:max(26px,${U(44)});height:max(34px,${U(62)});color:#2a2e4d;margin-right:-${U(6)}}
 [data-theme="dark"] .md-more{color:var(--md-ink)}
 .md-more .md-ico{width:max(16px,${U(34)});height:max(16px,${U(34)})}
@@ -133,8 +144,23 @@ const CSS = `
 .md-empty{display:grid;justify-items:center;gap:${U(10)};padding:${U(120)} ${U(40)};text-align:center;color:var(--md-sub)}
 .md-empty b{color:var(--md-ink);font-size:max(16px,${U(32)})}
 .md-empty p{margin:0;font-size:max(13px,${U(26)})}
+
+/* ── motion ── */
+.md-cancel,.md-all,.md-more,.md-search-btn,.md-play,.md-tab{
+  transition-property:transform,opacity,background-color,color,box-shadow;transition-duration:var(--mo-fast);transition-timing-function:var(--mo-ease)}
+.md-cancel:active,.md-all:active{opacity:.5}
+.md-search-btn:active,.md-more:active,.md-play:active{transform:scale(.92)}
+.md-tab:active{opacity:.6}
+.md-cell,.md-card{transition:transform var(--mo-fast) var(--mo-ease),background-color var(--mo-fast) var(--mo-ease)}
+.md-cell:active:not(:has(.md-pick:active)){transform:scale(.97)}
+/* press-in waits a beat so starting a scroll on a thumbnail doesn't flash it */
+.md-cell:active,.md-card:active{transition-delay:90ms}
+.md-card:active:not(:has(button:active)){transform:scale(.985)}
+.md-cell > :is(img,video){animation:mo-fade var(--mo-base) var(--mo-ease) backwards}
+.md-input{transition:border-color var(--mo-fast) var(--mo-ease)}
 `;
 function ensureStyle() {
+  ensureMotion();
   if (document.getElementById('md-css')) return;
   const s = document.createElement('style');
   s.id = 'md-css';
@@ -200,7 +226,7 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
   const titleEl = h('h3', { class: 'md-title' }, 'Media');
   const refreshSel = () => {
     root.querySelectorAll('.md-pick').forEach(b => b.classList.toggle('is-on', picked.has(b.dataset.id)));
-    titleEl.textContent = picked.size ? `${picked.size} selected` : 'Media';
+    swapText(titleEl, picked.size ? `${picked.size} selected` : 'Media');
   };
   const pick = (r, list) => {
     const b = h('button', {
@@ -302,7 +328,7 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
     return [a.name, r.body, nameOf(r.sender_id)].some(x => (x || '').toLowerCase().includes(query));
   };
 
-  const draw = () => {
+  const draw = (anim = false) => {
     clear(body);
     const pool = all.filter(match);
     const vis = pool.filter(isVisual);
@@ -336,36 +362,62 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
     }
     refreshSel();
     syncPlay();
+    if (anim) stagger(body.children, { y: 8, step: 30, max: 6, duration: MOTION.base });
   };
 
+  /* segmented control: tabs persist, one indicator slides between them */
   const seg = h('div', { class: 'md-seg', role: 'tablist', 'aria-label': 'Filter media' });
-  const paintSeg = () => {
-    clear(seg);
-    const on = view === 'recents' ? 'all' : view;
-    TABS.forEach(([k, label]) => seg.append(h('button', {
-      class: 'md-tab' + (k === on ? ' is-on' : ''), type: 'button', role: 'tab', 'aria-selected': String(k === on),
-      onclick: () => setView(k),
-    }, label)));
+  const ind = h('span', { class: 'md-ind', 'aria-hidden': 'true' });
+  const tabs = new Map(TABS.map(([k, label]) => [k, h('button', {
+    class: 'md-tab', type: 'button', role: 'tab', onclick: () => setView(k),
+  }, label)]));
+  seg.append(ind, ...tabs.values());
+
+  const placeInd = (animated = true) => {
+    const on = tabs.get(view === 'recents' ? 'all' : view);
+    if (!on || !on.offsetWidth) return;            // not laid out yet; the observer retries
+    if (!animated || reduced()) ind.style.transition = 'none';
+    ind.style.width = `${on.offsetWidth}px`;
+    ind.style.transform = `translate3d(${on.offsetLeft}px,0,0)`;
+    if (!animated || reduced()) { void ind.offsetWidth; ind.style.transition = ''; }
   };
+  const paintSeg = (animated = true) => {
+    const on = view === 'recents' ? 'all' : view;
+    tabs.forEach((b, k) => { b.classList.toggle('is-on', k === on); b.setAttribute('aria-selected', String(k === on)); });
+    placeInd(animated);
+    const b = tabs.get(on);                          // keep the active tab centred in a scrolling bar
+    if (b && seg.scrollWidth > seg.clientWidth) {
+      seg.scrollTo({ left: b.offsetLeft - (seg.clientWidth - b.offsetWidth) / 2, behavior: animated && !reduced() ? 'smooth' : 'auto' });
+    }
+  };
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => placeInd(false)).observe(seg);
+
   const setView = v => {
-    view = v; paintSeg(); draw();
+    if (v === view) { root.closest?.('.side')?.scrollTo?.({ top: 0 }); return; }
+    view = v; paintSeg(); draw(true);
     root.closest?.('.side')?.scrollTo?.({ top: 0 });
   };
 
   /* header ---------------------------------------------------------- */
   const input = h('input', {
     class: 'md-input', type: 'search', placeholder: 'Search media', 'aria-label': 'Search media',
-    oninput: e => { query = e.target.value.trim().toLowerCase(); draw(); },
+    oninput: e => {
+      query = e.target.value.trim().toLowerCase(); draw();
+      body.getAnimations().forEach(a => a.cancel());
+      animate(body, [{ opacity: .55 }, { opacity: 1 }], { duration: MOTION.fast, fill: 'none' });
+    },
   });
-  const searchRow = h('div', { class: 'md-searchrow', hidden: true }, input);
+  const searchRow = h('div', { class: 'md-searchrow', hidden: true }, h('div', { class: 'md-searchin' }, input));
   const searchBtn = h('button', {
     class: 'md-search-btn', type: 'button', 'aria-label': 'Search',
     onclick: () => {
       searching = !searching;
-      searchRow.hidden = !searching;
       searchBtn.classList.toggle('is-on', searching);
-      if (searching) input.focus();
-      else if (query) { query = ''; input.value = ''; draw(); }
+      if (searching) { expand(searchRow); input.focus({ preventScroll: true }); }
+      else {
+        collapse(searchRow);
+        if (query) { query = ''; input.value = ''; draw(true); }
+      }
     },
   }, ico('search'));
 
@@ -378,7 +430,11 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
       titleEl, searchBtn),
     searchRow, seg, body));
 
-  paintSeg();
+  paintSeg(false);
   draw();
+  whenAttached(root, () => {
+    enter(root.closest('.side') || root, { x: 18, y: 0, duration: MOTION.screen });
+    stagger(root.firstChild.children, { y: 8, step: 24, max: 5, delay: 40, duration: MOTION.base });
+  });
   return root;
 }

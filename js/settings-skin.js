@@ -7,6 +7,8 @@
    !important. Colours follow the app theme, so dark mode gets the same layout.
 
    Sizes are in "u", one pixel of a 942px-wide artboard (see .settings-screen). */
+import { MOTION, ensureMotion, enter, stagger, whenAttached } from './motion.js';
+
 const U = n => `calc(var(--u)*${n})`;
 const SOFT_SHADOW = 'rgb(30 35 90/.3)';
 
@@ -81,9 +83,57 @@ const CSS = `
 #side .settings-screen .cat-chevron{flex:none;width:max(14px,${U(30)});height:max(14px,${U(30)});color:var(--ss-sub);stroke-width:2.4}
 #side .settings-screen .cat-body-inner:not(:empty){padding:${U(10)} ${U(28)} ${U(30)};background:none;
   border-top:1.5px solid var(--ss-line)}
+
+/* motion: transforms, opacity and colour only */
+#side .settings-screen :is(.set-back,.side-head .btn,.hero-acts .btn){
+  transition:transform var(--mo-fast) var(--mo-ease),background-color var(--mo-fast) var(--mo-ease)}
+#side .settings-screen :is(.set-back,.side-head .btn,.hero-acts .btn):active{transform:scale(.94)}
+#side .settings-screen .hero-face{transition:transform var(--mo-fast) var(--mo-ease)}
+#side .settings-screen .hero-face:active{transform:scale(.97)}
+
+#side .settings-screen .cat-item{transition:border-radius var(--mo-base) var(--mo-ease),box-shadow var(--mo-base) var(--mo-ease)}
+#side .settings-screen .cat-row{transition:background-color var(--mo-fast) var(--mo-ease)}
+#side .settings-screen .cat-row:active{background:var(--ss-soft);transition-delay:60ms}
+#side .settings-screen .cat-chevron{transition:transform var(--mo-base) var(--mo-ease)}
+/* the opened category eases in as soon as the card opens (fires on the class change, not on re-renders) */
+#side .settings-screen .cat-item.is-open .cat-body-inner:not(:empty){animation:mo-drop var(--mo-base) var(--mo-ease-out) backwards}
+
+/* controls inside an opened category */
+#side .settings-screen :is(.btn,input,select,textarea){
+  transition:transform var(--mo-fast) var(--mo-ease),background-color var(--mo-fast) var(--mo-ease),border-color var(--mo-fast) var(--mo-ease),opacity var(--mo-fast) var(--mo-ease)}
+#side .settings-screen .btn:active{transform:scale(.97)}
+#side .settings-screen :is(input,select,textarea):focus{border-color:var(--accent)}
 `;
 
+/* Settings is built by settings.js, which this skin does not touch. Instead of
+   editing it, watch #side: the moment a .settings-screen appears where there was
+   none, slide it in and stagger its blocks. A re-render while it is already open
+   is swapped silently, so changing a setting never makes the page flash. */
+let watching = false;
+function watchEntrance() {
+  if (watching) return;
+  const side = document.getElementById('side');
+  if (!side || typeof MutationObserver !== 'function') return;
+  watching = true;
+  let present = false;
+  const scan = () => {
+    const el = side.querySelector(':scope > .settings-screen');
+    if (el && !present) {
+      whenAttached(el, () => {
+        enter(side, { x: 18, y: 0, duration: MOTION.screen });
+        stagger(el.querySelectorAll(':scope > .side-head, :scope > .info-hero, :scope .cat-item'),
+          { y: 8, step: 24, max: 8, delay: 40, duration: MOTION.base });
+      });
+    }
+    present = !!el;
+  };
+  new MutationObserver(scan).observe(side, { childList: true });
+  scan();
+}
+
 export function applySettingsSkin() {
+  ensureMotion();
+  watchEntrance();
   if (document.getElementById('ss-css')) return;
   const s = document.createElement('style');
   s.id = 'ss-css';

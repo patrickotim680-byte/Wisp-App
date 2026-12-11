@@ -8,6 +8,7 @@ import { sb, rpc, sel, ins, upd, del } from './db.js';
 import { S, person } from './state.js';
 import { h, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, copyText, avatarData, lastSeenText } from './util.js';
 import { openSide, openPhotoViewer, openProfileCard, openChatStyle, sharedMedia, openChatInfo } from './panels.js';
+import { MOTION, ensureMotion, enter, stagger, leave, swapText, whenAttached } from './motion.js';
 
 const PATHS = {
   back: '<path d="M15 5l-7 7 7 7"/>',
@@ -104,13 +105,15 @@ const CSS = `
 .cx-pill select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 
 .cx-switch{--sw:max(44px,${U(98)});position:relative;flex:none;width:var(--sw);height:calc(var(--sw)*.57);border-radius:99px;
-  background:var(--cx-track)!important;transition:background .2s}
+  background:var(--cx-track)!important;transition:background-color var(--mo-base) var(--mo-ease)}
 .cx-switch::after{content:"";position:absolute;top:calc(var(--sw)*.065);left:calc(var(--sw)*.065);width:calc(var(--sw)*.44);
   height:calc(var(--sw)*.44);border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.28);
-  transition:transform .25s cubic-bezier(.32,.72,0,1)}
+  transition:transform var(--mo-base) var(--mo-ease),width var(--mo-fast) var(--mo-ease)}
 .cx-switch[aria-checked="true"]{background:var(--cx-on)!important}
 .cx-switch[aria-checked="true"]::after{transform:translateX(calc(var(--sw)*.43))}
-@media (prefers-reduced-motion:reduce){.cx-switch,.cx-switch::after{transition:none}}
+/* the thumb stretches a touch while pressed, keeping its far edge in place */
+.cx-switch:active::after{width:calc(var(--sw)*.52)}
+.cx-switch[aria-checked="true"]:active::after{transform:translateX(calc(var(--sw)*.35))}
 
 .cx-titlerow{display:flex;align-items:center;justify-content:space-between;margin:${U(46)} 0 ${U(12)} ${U(4)}}
 .cx-titlerow .cx-title{margin:0}
@@ -122,9 +125,24 @@ const CSS = `
 .cx-dots{flex:none;display:grid;place-items:center;width:max(32px,${U(64)});height:max(32px,${U(64)});border-radius:50%;color:var(--cx-sub)}
 .cx-dots .cx-ico{width:max(18px,${U(36)});height:max(18px,${U(36)})}
 .cx-dots:active{background:var(--cx-fill)!important}
+
+/* ── motion ── transforms and opacity only; the press states are the only
+   thing that animates on interaction, so nothing here ever delays a tap */
+.cx-round,.cx-close,.cx-act,.cx-face,.cx-pill,.cx-dots,.cx-av{
+  transition:transform var(--mo-fast) var(--mo-ease),background-color var(--mo-fast) var(--mo-ease),opacity var(--mo-fast) var(--mo-ease)}
+.cx-round:active,.cx-close:active,.cx-dots:active,.cx-av:active{transform:scale(.94)}
+.cx-act:active{transform:scale(.96);opacity:.7}
+.cx-face:active{transform:scale(.97)}
+.cx-pill:active{transform:scale(.96)}
+.cx-row{transition:background-color var(--mo-fast) var(--mo-ease)}
+.cx-row:active,.cx-act:active{transition-delay:60ms}
+.cx-row .cx-go{transition:transform var(--mo-base) var(--mo-ease)}
+.cx-row.is-tap:active .cx-go{transform:translateX(${U(5)})}
+.cx.is-enter .cx-face i,.cx.is-enter .cx-status i{animation:mo-pop var(--mo-base) var(--mo-ease-out) 280ms backwards}
 `;
 
 function ensureStyle() {
+  ensureMotion();
   if (document.getElementById('cx-css')) return;
   const s = document.createElement('style');
   s.id = 'cx-css';
@@ -165,10 +183,10 @@ const choice = (current, options, label, onPick) => {
     onchange: async e => {
       const prev = current, v = e.target.value;
       current = v;
-      text.textContent = options.find(([o]) => o === v)[1];
+      swapText(text, options.find(([o]) => o === v)[1]);
       try { await onPick(v); } catch (err) {
         oops(err); current = prev; e.target.value = prev;
-        text.textContent = options.find(([o]) => o === prev)[1];
+        swapText(text, options.find(([o]) => o === prev)[1]);
       }
     },
   }, options.map(([v, l]) => h('option', { value: v, selected: v === current }, l)));
@@ -179,7 +197,8 @@ const DISAPPEAR = [['0', 'Off'], ['3600', '1 hour'], ['86400', '24 hours'], ['60
 const NOTIFY = [['all', 'All messages'], ['mentions', 'Mentions only'], ['none', 'Nothing']];
 
 const topBar = () => {
-  const close = () => openSide(null);
+  // slide the panel out (~180ms), then hand over to the normal close
+  const close = e => leave(e.currentTarget.closest('.side') || e.currentTarget.closest('.cx'), () => openSide(null));
   return h('div', { class: 'cx-top' },
     h('button', { class: 'cx-round', type: 'button', 'aria-label': 'Back', onclick: close }, ico('back')),
     h('button', { class: 'cx-close', type: 'button', onclick: close }, 'Close'));
@@ -268,6 +287,22 @@ const chatSection = (c, { meRow, loadChats, setE2ee }) => [
 ];
 
 
+/* Opens the screen with a slide/fade, and staggers the sections in. When the
+   screen is already showing (a re-render after a toggle, a rename, a block) it
+   swaps in place with no animation, so editing never makes the page flash. */
+function mount(page) {
+  const root = h('div', { class: 'cx' }, page);
+  const wasOpen = !!document.querySelector('.cx');
+  openSide(root);
+  if (wasOpen) return;
+  root.classList.add('is-enter');
+  setTimeout(() => root.classList.remove('is-enter'), 900);
+  whenAttached(root, () => {
+    enter(root.closest('.side') || root, { x: 18, y: 0, duration: MOTION.screen });
+    stagger(page.children, { y: 8, step: 24, max: 6, delay: 40, duration: MOTION.base });
+  });
+}
+
 /* ── contact (1:1) ──────────────────────────────────────────────────── */
 export function openContactInfo(c, p) {
   if (!p) return openGroupInfo(c);
@@ -328,7 +363,7 @@ export function openContactInfo(c, p) {
 
     ...chatSection(c, ctx));
 
-  openSide(h('div', { class: 'cx' }, page));
+  mount(page);
 }
 
 /* ── group / broadcast ──────────────────────────────────────────────── */
@@ -434,5 +469,5 @@ export async function openGroupInfo(c) {
 
     ...chatSection(c, ctx));
 
-  openSide(h('div', { class: 'cx' }, page));
+  mount(page);
 }
