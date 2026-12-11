@@ -486,10 +486,20 @@ export async function openChatInfo() {
 export async function sharedMedia() {
   const chatId = S.chat.chat_id;
   let rows;
-  try { rows = await rpc('shared_media', { p_chat: chatId }); } catch (e) { return oops(e); }
+  try {
+    // the RPC defaults to 200 rows and the API caps each response, so page through everything
+    rows = [];
+    for (let from = 0; ;) {
+      const { data, error } = await sb.rpc('shared_media', { p_chat: chatId, p_limit: 100000 }).range(from, from + 999);
+      if (error) throw error;
+      if (!data?.length) break;
+      rows.push(...data);
+      from += data.length;
+    }
+  } catch (e) { return oops(e); }
   if (S.chat?.chat_id !== chatId) return;
   openSide(buildGallery({
-    rows: rows || [],
+    rows: rows.filter(r => !r.view_once), // view-once must not be re-openable here
     nameOf,
     getThumb: r => thumbUrl(r.attachment),
     getFull: r => attUrl(r.attachment),
