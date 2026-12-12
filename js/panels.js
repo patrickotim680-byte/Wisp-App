@@ -262,16 +262,16 @@ export function convMenu(e) {
   const c = S.chat;
   if (!c) return;
   popMenu([
-    { label: c.type === 'dm' ? 'Contact info' : 'Group info', icon: 'info', onclick: openChatInfo },
-    { label: 'Search in chat', icon: 'search', onclick: searchInChat },
-    { label: 'Highlights', icon: 'list', onclick: () => openHighlights() },
-    { label: 'Catch me up', icon: 'spark', onclick: () => openDigest() },
+    { label: c.type === 'dm' ? 'Contact info' : 'Group info', icon: c.type === 'dm' ? 'm-person' : 'people', onclick: openChatInfo },
+    { label: 'Search in chat', icon: 'm-search', onclick: searchInChat },
+    { label: 'Highlights', icon: 'm-highlights', onclick: () => openHighlights() },
+    { label: 'Catch me up', icon: 'm-catchup', onclick: () => openDigest() },
     { sep: true },
-    { label: 'Theme & wallpaper', icon: 'palette', onclick: openChatStyle },
-    { label: 'Media & files', icon: 'image', onclick: sharedMedia },
-    { label: 'Export conversation', icon: 'download', onclick: exportChat },
+    { label: 'Theme & wallpaper', icon: 'm-palette', onclick: openChatStyle },
+    { label: 'Media & files', icon: 'm-folder', onclick: sharedMedia },
+    { label: 'Export conversation', icon: 'm-export', onclick: exportChat },
     { sep: true },
-    { label: 'Clear history', icon: 'eraser', danger: true, onclick: clearHistory },
+    { label: 'Clear history', icon: 'm-trash', danger: true, onclick: clearHistory },
   ], { anchor: e.currentTarget, title: c.name || 'Chat' });
 }
 

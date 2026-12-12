@@ -118,6 +118,21 @@ const CHAT_BUBBLES =
   + '<path fill="currentColor" stroke="none" d="M17.84 8.67A5.48 5.48 0 0 1 19.70 18.45L20.51 20.85A0.57 0.57 0 0 1 20.26 21.05L17.71 19.34A5.48 5.48 0 0 1 13.21 18.36A8.36 8.36 0 0 0 17.84 8.67Z"/>';
 
 const F = {
+  /* attach + chat menu glyphs */
+  'm-photo': '<rect x="3" y="3.5" width="18" height="17" rx="3.5"/><circle cx="8.5" cy="8.8" r="1.4"/><path d="M4 18.5l5.2-5.3 3.3 3 3.8-4.2 4.7 5"/>',
+  'm-camera': '<path d="M3 9a2.5 2.5 0 012.5-2.5H7l1.6-2.3h6.8L17 6.5h1.5A2.5 2.5 0 0121 9v8a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17z"/><circle cx="12" cy="13" r="3.6"/>',
+  'm-doc': '<rect x="4.5" y="3" width="15" height="18" rx="2.8"/><path d="M13.5 3v5.5h3V6.8h3"/><path d="M9.5 17l2-2.8 2 2.8z"/>',
+  'm-pin': '<path d="M12 21.5c-4.6-4.6-7.3-8-7.3-11.700a7.3 7.3 0 0114.6 0c0 3.700-2.700 7.100-7.300 11.700z"/><circle cx="12" cy="9.800" r="2.500"/>',
+  'm-person': '<circle cx="12" cy="7" r="4.2"/><path d="M4 18.500c0-3 2.600-4.700 5-4.700h6c2.400 0 5 1.700 5 4.700v.500a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>',
+  'm-poll': '<path d="M3 12h18M11 4v2.500a1.500 1.500 0 001.500 1.500h6a1.700 1.700 0 000-3.400H15M6.500 6.500h.01M5 16h3.500a1.700 1.700 0 010 3.400H5A1.700 1.700 0 015 16zM14 17.700h.01M18.500 17.700h.01"/>',
+  'm-schedule': '<path d="M5 6.200A9.200 9.200 0 1012 3a9.200 9.200 0 00-5 1.500"/><path d="M3.500 3.800L5 6.700l3-.5M12 7.500V12h4"/>',
+  'm-search': '<circle cx="10.500" cy="10.500" r="7.500"/><path d="M16 16l5 5"/>',
+  'm-highlights': '<path d="M9 5h12M9 12h12M9 19h12"/><path fill="currentColor" stroke-width=".6" d="M3.500 2.800l.65 1.500 1.6.15-1.2 1.05.35 1.6-1.4-.85-1.4.85.35-1.6-1.2-1.050 1.600-.15zM3.500 9.800l.65 1.500 1.6.15-1.2 1.05.35 1.6-1.4-.85-1.4.85.35-1.6-1.2-1.050 1.600-.15zM3.500 16.800l.65 1.500 1.6.15-1.2 1.05.35 1.6-1.4-.85-1.4.85.35-1.6-1.2-1.050 1.600-.15z"/>',
+  'm-catchup': '<circle cx="12" cy="8" r="6"/><path d="M10.300 14v6a1.700 1.700 0 003.400 0v-6"/>',
+  'm-palette': '<path d="M12 21.500a9.500 9.500 0 110-19c5.200 0 9.500 3.500 9.500 8 0 2.800-2.200 4.500-4.800 4.500h-1.900c-1.700 0-2.300 1.900-1.200 3.200 1.100 1.400.3 3.300-1.600 3.300z"/><path stroke-width="2.600" d="M7 12h.01M8.500 7.800h.01M12.500 6.300h.01M16.500 8.500h.01"/>',
+  'm-folder': '<path d="M3 7a2.500 2.500 0 012.500-2.500h3.800l2.4 2.500h6.800A2.500 2.500 0 0121 9.500v8a2.500 2.500 0 01-2.500 2.500h-13A2.500 2.500 0 013 17.500zM3 10.500h18"/>',
+  'm-export': '<path d="M8 9H6.500a2 2 0 00-2 2v8.500a2 2 0 002 2h11a2 2 0 002-2V11a2 2 0 00-2-2H16M12 15V2.500M8.500 6L12 2.500 15.500 6"/>',
+  'm-trash': '<path d="M3.500 6h17M9 6V4.500A1.500 1.500 0 0110.500 3h3A1.500 1.500 0 0115 4.500V6M5.500 6l1 13a2 2 0 002 2h7a2 2 0 002-2l1-13M10 10.500v6M14 10.500v6"/>',
   // Material "more_vert": three solid dots; colour comes from currentColor
   'more-vert': '<circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/>',
   chat: CHAT_BUBBLES,
@@ -356,8 +371,8 @@ export function promptBox(title, { label = '', value = '', type = 'text', note =
    for forms — centred, tall, and nowhere near the thumb that summoned it.
    This is a real context menu instead: a compact card that appears at the
    press, aligned to whichever side of the screen the press came from, with a
-   scrim you can tap anywhere to back out. Touch devices also get an explicit
-   Cancel row, because "tap outside" is not discoverable on a phone.
+   scrim you can tap anywhere to back out. Every menu also ends in a
+   Cancel button, because "tap outside" is not discoverable on a phone.
 
    items: [{ label, icon, trail, danger, on, onclick } | { sep: true }] */
 let openPop = null;
@@ -391,11 +406,9 @@ export function popMenu(items, opts = {}) {
     if (it.trail) b.append(h('small', { text: it.trail }));
     menu.append(b);
   });
-  if (matchMedia('(hover: none)').matches) {
-    menu.append(h('div', { class: 'pop-sep' }),
-      h('button', { class: 'pop-item pop-cancel', type: 'button', onclick: closePop },
-        h('span', { class: 'pop-label', text: 'Cancel' })));
-  }
+  // Added before placePop() so the menu is measured at its full height.
+  menu.append(h('button', { class: 'pop-item pop-cancel', type: 'button', onclick: closePop },
+    h('span', { class: 'pop-label', text: 'Cancel' })));
   scrim.append(menu);
   document.body.append(scrim);
   placePop(menu, opts);

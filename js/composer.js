@@ -198,15 +198,15 @@ async function pickFiles(accept, capture) {
 
 function attachMenu(e) {
   popMenu([
-    { label: 'Photos & videos', icon: 'image', onclick: () => pickFiles('image/*,video/*') },
-    { label: 'Camera', icon: 'camera', onclick: () => pickFiles('image/*', 'environment') },
-    { label: 'Document', icon: 'file', onclick: () => pickFiles('') },
+    { label: 'Photos & videos', icon: 'm-photo', onclick: () => pickFiles('image/*,video/*') },
+    { label: 'Camera', icon: 'm-camera', onclick: () => pickFiles('image/*', 'environment') },
+    { label: 'Document', icon: 'm-doc', onclick: () => pickFiles('') },
     { sep: true },
-    { label: 'Location', icon: 'globe', onclick: shareLocation },
-    { label: 'Contact card', icon: 'person', onclick: shareContact },
-    { label: 'Poll', icon: 'sliders', onclick: createPoll },
+    { label: 'Location', icon: 'm-pin', onclick: shareLocation },
+    { label: 'Contact card', icon: 'm-person', onclick: shareContact },
+    { label: 'Poll', icon: 'm-poll', onclick: createPoll },
     { sep: true },
-    { label: 'Schedule this message', icon: 'clock', onclick: scheduleDialog },
+    { label: 'Schedule this message', icon: 'm-schedule', onclick: scheduleDialog },
   ], { anchor: e.currentTarget, title: 'Attach' });
 }
 

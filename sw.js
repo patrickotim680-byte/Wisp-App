@@ -34,7 +34,8 @@
 // v36: sheets.css (iOS-style forward + call-details sheets; no dividers on People).
 // v37: Calls filter highlight rebuilt (no stacked white shapes); forward sheet always has search.
 // v38: Wisp sheet design for forward + call details (monochrome, selected-chats tray, call back).
-const CACHE_VERSION = 'wisp-shell-v38';
+// v39: attach and chat menus restyled (new icons, glass card, pill Cancel).
+const CACHE_VERSION = 'wisp-shell-v39';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
