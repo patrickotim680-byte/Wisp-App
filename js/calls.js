@@ -885,21 +885,28 @@ export function openCallDetails({ name, kind, state, duration, startedAt, chatId
     fn();
   };
 
-  modal(...[
-    h('div', { class: 'call-detail-head' },
-      h('div', { class: 'av lg' }, iconEl(isVideo ? 'video' : 'call', 22)),
-      h('div', {},
-        h('h3', { class: 'display' }, name || 'Call'),
-        h('p', { class: 'muted' }, `${isVideo ? 'Video' : 'Voice'} call${label ? ' · ' + label : ''}${duration ? ' · ' + dur(duration) : ''}`))),
-    startedAt && h('p', { class: 'hint' }, `${dayLabel(startedAt)} at ${clock(startedAt)}`),
-    h('div', { class: 'modal-actions call-detail-actions' },
-      !alreadyOpen && h('button', { class: 'btn icon-label', onclick: () => withChatOpen(() => {}) }, iconEl('chat', 16), 'Message'),
-      h('button', { class: 'btn icon-label', onclick: () => withChatOpen(() => startCall('audio')) }, iconEl('call', 16), 'Voice call'),
-      h('button', { class: 'btn icon-label', onclick: () => withChatOpen(() => startCall('video')) }, iconEl('video', 16), 'Video call'),
-      h('button', {
-        class: 'btn icon-label',
-        onclick: () => withChatOpen(async () => (await import('./composer.js')).scheduleDialog()),
-      }, iconEl('clock', 16), 'Schedule message'),
-      h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')),
-  ].filter(Boolean));
+  // Same chat photo the Calls list shows; falls back to initials.
+  const meta = chatId && S.chats.find(c => c.chat_id === chatId);
+  const photo = meta && (meta.icon_url || (meta.type === 'dm' ? person(meta.other_id)?.photo_url : null));
+  const bad = ['missed', 'declined', 'failed'].includes(state);
+
+  const action = (tone, icon, text, onclick) => h('button', { class: 'cd-row', type: 'button', onclick },
+    h('span', { class: `cd-tile is-${tone}`, 'aria-hidden': 'true' }, iconEl(icon, 18)),
+    h('span', { class: 'cd-label' }, text),
+    h('span', { class: 'cd-go', 'aria-hidden': 'true' }, iconEl('chevron', 16)));
+
+  modal(h('div', { class: 'cd' },
+    h('div', { class: 'cd-hero' },
+      h('div', { class: 'cd-av' }, photo ? h('img', { src: photo, alt: '' }) : initials(name || 'Call')),
+      h('h3', { class: 'display' }, name || 'Call'),
+      h('p', { class: 'cd-state' + (bad ? ' is-bad' : '') },
+        `${isVideo ? 'Video' : 'Voice'} call${label ? ' · ' + label : ''}${duration ? ' · ' + dur(duration) : ''}`),
+      startedAt && h('p', { class: 'cd-when' }, `${dayLabel(startedAt)} at ${clock(startedAt)}`)),
+    h('div', { class: 'sh-group' },
+      !alreadyOpen && action('green', 'chat', 'Message', () => withChatOpen(() => {})),
+      action('green', 'call', 'Voice call', () => withChatOpen(() => startCall('audio'))),
+      action('blue', 'video', 'Video call', () => withChatOpen(() => startCall('video'))),
+      action('orange', 'clock', 'Schedule message',
+        () => withChatOpen(async () => (await import('./composer.js')).scheduleDialog()))),
+    h('button', { class: 'sh-btn', type: 'button', onclick: closeModal }, 'Close')));
 }

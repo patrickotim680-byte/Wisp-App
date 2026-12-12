@@ -31,10 +31,11 @@
 // v33: chat list heading reads "Wisp Chat".
 // v35: tab data (js/tabdata.js) prefetched behind the splash; splash skipped on sign-in/up.
 // v34: splash screen (assets/softronics.png) held until the chat list and wallpapers are ready.
-const CACHE_VERSION = 'wisp-shell-v35';
+// v36: sheets.css (iOS-style forward + call-details sheets; no dividers on People).
+const CACHE_VERSION = 'wisp-shell-v36';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
-  '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/manifest.webmanifest',
+  '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
   '/js/app.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/call-denoiser.js', '/js/chats.js', '/js/composer.js',
   '/js/crypto.js', '/js/gallery.js', '/js/spring.js', '/js/media-browser.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/motion.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
