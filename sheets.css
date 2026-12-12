@@ -1,139 +1,176 @@
 /* sheets.css — loaded last on purpose.
 
    1. People tab: no row dividers (Chats and Calls already have none).
-   2. Forward sheet: grouped list, round check marks, search, sticky Send.
-   3. Call details sheet: centred header, one grouped list of actions with
-      coloured icon tiles, and a separate Close button — the way iOS lays out
-      an action sheet — instead of five buttons forced into one row.
+   2. Wisp sheet language, used by the forward sheet and the call details sheet.
+      One idea: monochrome and quiet. A near-black surface, hairline outlines,
+      warm-white type, and exactly one solid action per sheet. Colour is only
+      ever used to carry meaning (a missed call is coral), never as decoration.
+   3. Calls filter chips (the sliding highlight).
 
-   Every dialog#modal is dark glass (reference-ui.css), so the colours here use
-   translucent white over that surface and work in both app themes. */
+   Every dialog#modal is dark glass (reference-ui.css). The two sheets below
+   replace its surface with a deeper, almost opaque one. */
 
 /* ── 1 · People: remove the lines ─────────────────────────────────────── */
 #app:has([data-nav="people"].is-on) .list-body .row::after,
 #app:has([data-nav="people"].is-on) .list-body .row::before { content: none }
 
-/* ── shared sheet pieces ──────────────────────────────────────────────── */
-dialog#modal :is(.fw, .cd) { display: grid; gap: 14px; min-width: 0 }
+/* ── 2 · shared sheet language ────────────────────────────────────────── */
+dialog#modal:has(> #modal-body > :is(.fw, .cd)) {
+  --sh-bg: #0c0c0f; --sh-ink: #f4f4f1; --sh-mute: rgb(244 244 241 / .58);
+  --sh-line: rgb(244 244 241 / .12); --sh-wash: rgb(244 244 241 / .06);
+  --sh-ok: #7db4ff; --sh-bad: #ff6f61;
+  background: rgb(12 12 15 / .97); color: var(--sh-ink);
+  box-shadow: inset 0 1px 0 rgb(244 244 241 / .09), 0 -24px 60px -24px rgb(0 0 0 / .7);
+}
+dialog#modal :is(.fw, .cd) {
+  display: grid; gap: 16px; min-width: 0; color: var(--sh-ink);
+  font-family: var(--r-font, "Figtree", system-ui, sans-serif); letter-spacing: -.005em;
+}
 dialog#modal :is(.fw, .cd) * { box-sizing: border-box }
+dialog#modal :is(.fw, .cd) :is(button, label) { -webkit-tap-highlight-color: transparent }
+dialog#modal :is(.fw, .cd) h3 { margin: 0; text-align: left; font-size: 24px; font-weight: 650; letter-spacing: -.025em; line-height: 1.15 }
+dialog#modal :is(.fw, .cd) p { margin: 0; text-align: left; font-size: 14.5px; color: var(--sh-mute) }
+dialog#modal :is(.fw, .cd) :is(button, input):focus-visible { outline: 2px solid var(--sh-ink); outline-offset: 2px }
+dialog#modal :is(.fw, .cd) svg { fill: none }
 
-dialog#modal .sh-group {
-  display: grid; margin: 0; padding: 0; overflow: hidden;
-  border-radius: 16px; background: rgb(255 255 255 / .09);
+/* the one solid action: warm white, dark type */
+dialog#modal :is(.cd-primary, .fw-send) {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; margin: 0; padding: 0 20px;
+  border: 0; border-radius: 16px; background: var(--sh-ink); color: var(--sh-bg); box-shadow: none;
+  font: 650 16.5px/1 var(--r-font, "Figtree", system-ui, sans-serif); letter-spacing: -.01em; cursor: pointer;
+  transition: transform .15s ease, opacity .15s ease, background-color .15s ease;
 }
-dialog#modal .sh-btn {
-  display: grid; place-items: center; width: 100%; min-height: 52px; padding: 0 16px;
-  border: 0; border-radius: 16px; background: rgb(255 255 255 / .12); color: #fff;
-  font: 600 17px/1 var(--r-font, "Figtree", system-ui, sans-serif); letter-spacing: -.01em;
-  cursor: pointer; transition: background-color .15s ease, opacity .15s ease, transform .15s ease;
-}
-dialog#modal .sh-btn:active { transform: scale(.98); background: rgb(255 255 255 / .2) }
-dialog#modal .sh-btn.is-primary { background: #0a6cff }
-dialog#modal .sh-btn.is-primary:active { background: #0958d1 }
-dialog#modal .sh-btn:disabled { opacity: .4; cursor: default; transform: none }
-dialog#modal .sh-btn:focus-visible { outline: 2px solid #7cb4ff; outline-offset: 2px }
+dialog#modal :is(.cd-primary, .fw-send):active { transform: scale(.985); background: rgb(244 244 241 / .86) }
+dialog#modal :is(.cd-primary, .fw-send):disabled { opacity: .3; transform: none; cursor: default }
+dialog#modal :is(.cd-primary, .fw-send) svg { stroke-width: 1.9 }
 
-/* ── 2 · Forward sheet ────────────────────────────────────────────────── */
-dialog#modal .fw-head { display: grid; gap: 2px; padding: 2px 36px 0; text-align: center }
-dialog#modal .fw-head h3 { margin: 0 }
-dialog#modal .fw-head p { margin: 0; color: rgb(255 255 255 / .6); font-size: 13px }
-
-dialog#modal .fw-search {
-  display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px;
-  border-radius: 12px; background: rgb(118 118 128 / .28); color: rgb(255 255 255 / .6);
+/* quiet actions: outline only */
+dialog#modal :is(.fw-cancel, .cd-close) {
+  display: grid; place-items: center; margin: 0; padding: 0 18px; height: 54px; border: 1px solid var(--sh-line); border-radius: 16px;
+  background: transparent; color: var(--sh-ink); box-shadow: none;
+  font: 560 16px/1 var(--r-font, "Figtree", system-ui, sans-serif); cursor: pointer;
+  transition: background-color .15s ease, transform .15s ease;
 }
-dialog#modal .fw-search svg { width: 17px; height: 17px; flex: none }
+dialog#modal :is(.fw-cancel, .cd-close):active { background: var(--sh-wash); transform: scale(.985) }
+dialog#modal .cd-close { border-color: transparent; height: 44px; color: var(--sh-mute) }
+
+/* avatars, shared */
+dialog#modal :is(.cd-av, .fw-av, .fw-chip-av) {
+  display: grid; place-items: center; overflow: hidden; border-radius: 50%;
+  background: rgb(244 244 241 / .1); color: var(--sh-ink); font-weight: 600;
+}
+dialog#modal :is(.cd-av, .fw-av, .fw-chip-av) img { width: 100%; height: 100%; object-fit: cover; display: block }
+
+/* ── forward sheet ────────────────────────────────────────────────────── */
+dialog#modal .fw-head { display: grid; gap: 3px; padding-right: 44px }
+dialog#modal .fw .fw-sub { font-size: 14px }
+
+dialog#modal .fw-tray {
+  display: flex; gap: 8px; overflow-x: auto; margin: 0 -2px; padding: 2px; scrollbar-width: none;
+  scroll-behavior: smooth; overscroll-behavior-x: contain;
+}
+dialog#modal .fw-tray::-webkit-scrollbar { display: none }
+dialog#modal .fw-tray[hidden] { display: none }
+dialog#modal .fw-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; margin: 0; padding: 0 12px 0 5px;
+  border: 1px solid var(--sh-line); border-radius: 99px; background: var(--sh-wash); color: var(--sh-ink); cursor: pointer;
+  font: 540 14px/1 var(--r-font, "Figtree", system-ui, sans-serif); box-shadow: none;
+  animation: fw-chip-in .22s cubic-bezier(.2, .8, .2, 1) both;
+}
+dialog#modal .fw-chip:active { background: rgb(244 244 241 / .12) }
+dialog#modal .fw-chip-av { width: 26px; height: 26px; font-size: 11px }
+dialog#modal .fw-chip-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+dialog#modal .fw-chip svg { width: 12px; height: 12px; stroke-width: 2; color: var(--sh-mute) }
+@keyframes fw-chip-in { from { opacity: 0; transform: translateX(8px) scale(.94) } }
+
+dialog#modal .fw .fw-search {
+  display: flex; align-items: center; gap: 10px; height: 46px; margin: 0; padding: 0 14px;
+  border: 1px solid var(--sh-line); border-radius: 14px; background: transparent; color: var(--sh-mute);
+  font-size: 16px; transition: border-color .15s ease;
+}
+dialog#modal .fw .fw-search:focus-within { border-color: rgb(244 244 241 / .4) }
+dialog#modal .fw-search svg { width: 17px; height: 17px; flex: none; stroke-width: 1.7 }
 dialog#modal .fw .fw-search input {
-  -webkit-appearance: none; appearance: none;
-  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0;
-  background: none; box-shadow: none; outline: 0; color: #fff; font-size: 17px;
+  -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0; color: var(--sh-ink); font-size: 16px;
 }
-dialog#modal .fw .fw-search input::placeholder { color: rgb(255 255 255 / .5) }
+dialog#modal .fw .fw-search input::placeholder { color: var(--sh-mute) }
 
 dialog#modal .fw-list {
-  max-height: min(46dvh, 380px); overflow-y: auto; overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  max-height: min(38dvh, 340px); overflow-y: auto; margin: 0 -4px; padding: 0 4px; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
 }
+dialog#modal .fw-list::-webkit-scrollbar { display: none }
 dialog#modal .fw-row {
-  position: relative; display: flex; align-items: center; gap: 12px;
-  min-height: 60px; padding: 8px 16px 8px 14px; margin: 0; cursor: pointer;
-  font-size: 17px; font-weight: 500; color: #fff; -webkit-tap-highlight-color: transparent;
+  position: relative; display: flex; align-items: center; gap: 14px; min-height: 64px; margin: 0; padding: 8px 6px;
+  border-radius: 14px; cursor: pointer; font-size: 17px; font-weight: 520; color: var(--sh-ink);
   transition: background-color .12s ease;
 }
-dialog#modal .fw-row:active { background: rgb(255 255 255 / .08) }
+dialog#modal .fw-row:active { background: var(--sh-wash) }
 dialog#modal .fw-row[hidden] { display: none }
-/* hairline between rows, inset to start under the name */
 dialog#modal .fw-row:not([hidden]) ~ .fw-row:not([hidden])::before {
-  content: ""; position: absolute; top: 0; left: 68px; right: 0; height: 1px;
-  background: rgb(255 255 255 / .1);
+  content: ""; position: absolute; top: 0; left: 64px; right: 6px; height: 1px; background: var(--sh-line);
 }
+dialog#modal .fw-row:has(.fw-in:checked)::before, dialog#modal .fw-row:has(.fw-in:checked) + .fw-row::before { opacity: 0 }
 dialog#modal .fw-in { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none }
-dialog#modal .fw-av {
-  flex: none; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden;
-  border-radius: 50%; background: rgb(255 255 255 / .14); color: #fff; font-size: 16px; font-weight: 600;
-}
-dialog#modal .fw-av img { width: 100%; height: 100%; object-fit: cover; display: block }
+dialog#modal .fw-av { flex: none; width: 46px; height: 46px; font-size: 16px; box-shadow: 0 0 0 0 transparent; transition: box-shadow .2s ease }
+dialog#modal .fw-row:has(.fw-in:checked) .fw-av { box-shadow: 0 0 0 2px var(--sh-bg), 0 0 0 3.5px var(--sh-ink) }
 dialog#modal .fw-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 dialog#modal .fw-check {
   flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
-  border: 1.5px solid rgb(255 255 255 / .35); color: transparent;
-  transition: background-color .18s ease, border-color .18s ease, transform .22s cubic-bezier(.3, 1.6, .5, 1);
+  border: 1.5px solid rgb(244 244 241 / .28); color: transparent;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
 }
-dialog#modal .fw-check svg { width: 14px; height: 14px; stroke-width: 3 }
-dialog#modal .fw-in:checked ~ .fw-check { background: #0a6cff; border-color: #0a6cff; color: #fff; transform: scale(1.06) }
-dialog#modal .fw-in:focus-visible ~ .fw-check { outline: 2px solid #7cb4ff; outline-offset: 2px }
-dialog#modal .fw-empty { padding: 28px 16px; text-align: center; color: rgb(255 255 255 / .55); font-size: 15px }
+dialog#modal .fw-check svg { width: 13px; height: 13px; stroke-width: 3 }
+dialog#modal .fw-in:checked ~ .fw-check { background: var(--sh-ink); border-color: var(--sh-ink); color: var(--sh-bg) }
+dialog#modal .fw-in:focus-visible ~ .fw-check { outline: 2px solid var(--sh-ink); outline-offset: 2px }
+dialog#modal .fw-empty { padding: 28px 16px; text-align: center; color: var(--sh-mute); font-size: 15px }
 
-dialog#modal .fw-note { margin: 0; padding: 0 6px; color: rgb(255 255 255 / .5); font-size: 12.5px; line-height: 1.35; text-align: center }
-dialog#modal .fw-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 }
+dialog#modal .fw .fw-note { font-size: 12.5px; line-height: 1.4; color: rgb(244 244 241 / .42) }
+dialog#modal .fw-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; margin: 0 }
 
-/* ── 3 · Call details sheet ───────────────────────────────────────────── */
-dialog#modal .cd { gap: 16px }
-dialog#modal .cd-hero { display: grid; justify-items: center; gap: 4px; padding-top: 6px; text-align: center }
-dialog#modal .cd-av {
-  display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 8px; overflow: hidden;
-  border-radius: 50%; background: rgb(255 255 255 / .14); color: #fff; font-size: 28px; font-weight: 600;
+/* ── call details sheet ───────────────────────────────────────────────── */
+dialog#modal .cd { gap: 18px }
+dialog#modal .cd-head { display: flex; align-items: center; gap: 16px; padding-right: 44px; min-width: 0 }
+dialog#modal .cd-ring {
+  --tone: var(--sh-ok); flex: none; width: 72px; height: 72px; padding: 2px; border-radius: 50%;
+  background: conic-gradient(from 200deg, var(--tone), color-mix(in oklab, var(--tone) 6%, transparent) 60%, var(--tone));
 }
-dialog#modal .cd-av img { width: 100%; height: 100%; object-fit: cover; display: block }
-dialog#modal .cd-hero h3 { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-dialog#modal .cd-hero p { margin: 0; font-size: 15px; color: rgb(255 255 255 / .62) }
-dialog#modal .cd-hero p.cd-state.is-bad { color: #ff7b72 }
-dialog#modal .cd-hero p.cd-when { font-size: 13px; color: rgb(255 255 255 / .5) }
+dialog#modal .cd-ring[data-tone="bad"] { --tone: var(--sh-bad) }
+dialog#modal .cd-av { width: 100%; height: 100%; border: 3px solid var(--sh-bg); font-size: 24px }
+dialog#modal .cd-id { display: grid; gap: 4px; min-width: 0 }
+dialog#modal .cd-id h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+dialog#modal .cd .cd-state { display: flex; align-items: center; gap: 8px; color: var(--sh-ink); font-size: 15px; font-weight: 520 }
+dialog#modal .cd-dot {
+  --tone: var(--sh-ok); flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tone);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone) 22%, transparent);
+}
+dialog#modal .cd-dot[data-tone="bad"] { --tone: var(--sh-bad) }
+dialog#modal .cd .cd-when { display: flex; align-items: center; font-size: 14px }
+dialog#modal .cd-dur { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--sh-line); font-variant-numeric: tabular-nums }
 
-dialog#modal .cd-row {
-  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 0 14px;
-  border: 0; border-radius: 0; background: none; color: #fff; text-align: left; cursor: pointer;
-  font: 500 17px/1.2 var(--r-font, "Figtree", system-ui, sans-serif); letter-spacing: -.01em;
-  position: relative; transition: background-color .12s ease;
+dialog#modal .cd-keys { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px }
+dialog#modal .cd-key {
+  display: grid; justify-items: center; align-content: center; gap: 8px; height: 78px; margin: 0; padding: 0 6px;
+  border: 1px solid var(--sh-line); border-radius: 18px; background: transparent; color: var(--sh-ink); box-shadow: none;
+  font: 540 13.5px/1 var(--r-font, "Figtree", system-ui, sans-serif); cursor: pointer;
+  transition: background-color .15s ease, transform .15s ease;
 }
-dialog#modal .cd-row:active { background: rgb(255 255 255 / .1) }
-dialog#modal .cd-row:focus-visible { outline: 2px solid #7cb4ff; outline-offset: -2px }
-dialog#modal .cd-row + .cd-row::before {
-  content: ""; position: absolute; top: 0; left: 58px; right: 0; height: 1px; background: rgb(255 255 255 / .1);
-}
-dialog#modal .cd-tile {
-  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: #fff;
-}
-dialog#modal .cd-tile svg { width: 18px; height: 18px }
-dialog#modal .cd-tile.is-green { background: #30b950 }
-dialog#modal .cd-tile.is-blue { background: #0a6cff }
-dialog#modal .cd-tile.is-orange { background: #ff9f0a }
-dialog#modal .cd-label { flex: 1; min-width: 0 }
-dialog#modal .cd-go { flex: none; display: grid; color: rgb(255 255 255 / .35) }
-dialog#modal .cd-go svg { width: 16px; height: 16px }
+dialog#modal .cd-key:active { background: var(--sh-wash); transform: scale(.98) }
+dialog#modal .cd-ico { display: grid; color: var(--sh-ink) }
+dialog#modal .cd-ico svg { width: 22px; height: 22px; stroke-width: 1.5 }
 
-/* ── small phones / reduced motion ────────────────────────────────────── */
 @media (max-width: 360px) {
-  dialog#modal .fw-row { gap: 10px }
-  dialog#modal .fw-av { width: 40px; height: 40px }
-  dialog#modal .fw-row:not([hidden]) ~ .fw-row:not([hidden])::before { left: 64px }
+  dialog#modal .fw-row { gap: 12px }
+  dialog#modal .fw-av { width: 42px; height: 42px }
+  dialog#modal .fw-row:not([hidden]) ~ .fw-row:not([hidden])::before { left: 58px }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog#modal :is(.sh-btn, .fw-row, .fw-check, .cd-row) { transition: none }
+  dialog#modal :is(.cd-primary, .fw-send, .fw-cancel, .cd-close, .cd-key, .fw-row, .fw-check, .fw-av, .fw-chip) { transition: none; animation: none }
 }
-html[data-motion="reduce"] dialog#modal :is(.sh-btn, .fw-row, .fw-check, .cd-row) { transition: none }
+html[data-motion="reduce"] dialog#modal :is(.cd-primary, .fw-send, .fw-cancel, .cd-close, .cd-key, .fw-row, .fw-check, .fw-av, .fw-chip) { transition: none; animation: none }
 
-/* ── 4 · Calls filter chips ───────────────────────────────────────────────
+/* ── 3 · Calls filter chips ───────────────────────────────────────────────
    A single highlight (.chip-glow) slides under the active chip. Three rules
    elsewhere fought it, which is why switching tabs looked broken:
    - reference-ui.css paints the active chip solid white with a rule that

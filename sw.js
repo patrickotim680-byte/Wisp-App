@@ -33,7 +33,8 @@
 // v34: splash screen (assets/softronics.png) held until the chat list and wallpapers are ready.
 // v36: sheets.css (iOS-style forward + call-details sheets; no dividers on People).
 // v37: Calls filter highlight rebuilt (no stacked white shapes); forward sheet always has search.
-const CACHE_VERSION = 'wisp-shell-v37';
+// v38: Wisp sheet design for forward + call details (monochrome, selected-chats tray, call back).
+const CACHE_VERSION = 'wisp-shell-v38';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',

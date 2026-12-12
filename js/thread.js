@@ -909,16 +909,29 @@ export function toggleSelect(id) {
 export function clearSelection() { S.selection.clear(); $('#select-bar').hidden = true; renderThread(false); }
 
 export function forwardPicker(messageIds) {
-  const picked = new Set();
+  const picked = new Map();            // chat_id -> { name, photo, box }, in the order they were chosen
   const n = messageIds.length;
   const photoOf = c => c.icon_url || (c.type === 'dm' ? person(c.other_id)?.photo_url : null) || null;
+  const face = (name, photo, cls) => h('span', { class: cls }, photo ? h('img', { src: photo, alt: '' }) : initials(name));
   const chats = S.chats.filter(c => !c.archived);
 
-  const send = h('button', { class: 'sh-btn is-primary', type: 'button' }, 'Send');
+  const send = h('button', { class: 'fw-send', type: 'button' }, 'Send');
   send.disabled = true;
-  const paintSend = () => {
-    send.disabled = picked.size === 0;
-    send.textContent = picked.size ? `Send (${picked.size})` : 'Send';
+  const tray = h('div', { class: 'fw-tray', 'aria-label': 'Selected chats' });
+  tray.hidden = true;
+
+  // One place that redraws everything that depends on the selection.
+  const paint = () => {
+    const count = picked.size;
+    send.disabled = count === 0;
+    send.textContent = count ? `Send to ${count} chat${count > 1 ? 's' : ''}` : 'Send';
+    clear(tray);
+    tray.hidden = count === 0;
+    picked.forEach((it, id) => tray.append(h('button', {
+      class: 'fw-chip', type: 'button', 'aria-label': `Remove ${it.name}`,
+      onclick: () => { it.box.checked = false; picked.delete(id); paint(); },
+    }, face(it.name, it.photo, 'fw-chip-av'), h('span', { class: 'fw-chip-name' }, it.name), iconEl('x', 12))));
+    if (count) tray.scrollLeft = tray.scrollWidth;
   };
 
   const rows = chats.map(c => {
@@ -926,23 +939,22 @@ export function forwardPicker(messageIds) {
     const photo = photoOf(c);
     const box = h('input', { class: 'fw-in', type: 'checkbox', 'aria-label': name });
     box.addEventListener('change', () => {
-      box.checked ? picked.add(c.chat_id) : picked.delete(c.chat_id);
-      paintSend();
+      box.checked ? picked.set(c.chat_id, { name, photo, box }) : picked.delete(c.chat_id);
+      paint();
     });
     const row = h('label', { class: 'fw-row' },
-      box,
-      h('span', { class: 'fw-av' }, photo ? h('img', { src: photo, alt: '' }) : initials(name)),
+      box, face(name, photo, 'fw-av'),
       h('span', { class: 'fw-name' }, name),
-      h('span', { class: 'fw-check', 'aria-hidden': 'true' }, iconEl('check', 14)));
+      h('span', { class: 'fw-check', 'aria-hidden': 'true' }, iconEl('check', 13)));
     row.dataset.name = name.toLowerCase();
     return row;
   });
 
   const empty = h('div', { class: 'fw-empty' }, chats.length ? 'No chats match your search.' : 'You have no chats to forward to yet.');
   empty.hidden = chats.length > 0;
-  const list = h('div', { class: 'sh-group fw-list', role: 'group', 'aria-label': 'Chats' }, rows, empty);
+  const list = h('div', { class: 'fw-list', role: 'group', 'aria-label': 'Chats' }, rows, empty);
 
-  const input = h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search chats', autocomplete: 'off', enterkeyhint: 'search' });
+  const input = h('input', { type: 'search', placeholder: 'Search chats', 'aria-label': 'Search chats', autocomplete: 'off', enterkeyhint: 'search' });
   input.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
     let shown = 0;
@@ -953,22 +965,23 @@ export function forwardPicker(messageIds) {
   let sending = false;
   send.onclick = async () => {
     if (sending || !picked.size) return;
-    sending = true; send.disabled = true; send.textContent = 'Sending…';
+    sending = true; send.disabled = true; send.textContent = 'Sending\u2026';
     try {
-      const count = await rpc('forward_messages', { p_messages: messageIds, p_chats: [...picked] });
+      const count = await rpc('forward_messages', { p_messages: messageIds, p_chats: [...picked.keys()] });
       closeModal(); clearSelection(); toast(`Forwarded ${count}.`);
-    } catch (e) { sending = false; paintSend(); oops(e); }
+    } catch (e) { sending = false; paint(); oops(e); }
   };
 
   modal(h('div', { class: 'fw' },
     h('div', { class: 'fw-head' },
       h('h3', { class: 'display' }, 'Forward'),
-      h('p', {}, `${n} message${n > 1 ? 's' : ''}`)),
+      h('p', { class: 'fw-sub' }, `${n} message${n > 1 ? 's' : ''}`)),
+    tray,
     chats.length > 1 && h('label', { class: 'fw-search' }, iconEl('search', 17), input),
     list,
     h('p', { class: 'fw-note' }, 'Encrypted messages are skipped: their key is not shared with the target chat.'),
     h('div', { class: 'fw-foot' },
-      h('button', { class: 'sh-btn', type: 'button', onclick: closeModal }, 'Cancel'),
+      h('button', { class: 'fw-cancel', type: 'button', onclick: closeModal }, 'Cancel'),
       send)));
 }
 
