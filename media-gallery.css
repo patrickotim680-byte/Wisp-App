@@ -20,7 +20,7 @@
   justify-self: start; display: inline-flex; align-items: center; gap: 2px; height: 40px; padding: 0 10px 0 6px;
   border: 0; border-radius: 99px; background: none; color: var(--accent-strong); font-weight: 560; cursor: pointer;
 }
-.mg-back:hover { background: var(--sunken) }
+@media (hover: hover) and (pointer: fine) { .mg-back:hover { background: var(--sunken) } }
 .mg .mg-title { margin: 0; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.01em }
 
 /* Segmented control: one track, the active segment is a raised pill. */
@@ -78,7 +78,7 @@
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; border: 0; background: none;
   color: inherit; text-align: left; cursor: pointer; position: relative;
 }
-.mg-file:hover { background: var(--sunken) }
+@media (hover: hover) and (pointer: fine) { .mg-file:hover { background: var(--sunken) } }
 .mg-file + .mg-file::before { content: ""; position: absolute; top: 0; left: 72px; right: 0; height: 1px; background: var(--line-soft) }
 .mg-file-ico {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;

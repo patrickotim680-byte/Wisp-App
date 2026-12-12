@@ -81,12 +81,31 @@ function matchesFolder(c) {
   return true;
 }
 
+/* What the second line of a chat row says, the way WhatsApp does it: the real
+   last message, "You: " in front of one you sent, the sender's first name in
+   front of someone else's in a group, and a proper line for a deleted message.
+   It used to fall through to "No messages yet" whenever the last message had no
+   text body, which is every deleted message and every message whose body is
+   hidden, so a busy chat read as empty. "No messages yet" now means exactly
+   that: last_kind is null only when the chat has no messages at all. */
+const KIND_WORD = { image: 'Photo', video: 'Video', voice: 'Voice note', audio: 'Audio',
+  document: 'Document', location: 'Location', contact: 'Contact', poll: 'Poll', call: 'Call', sticker: 'Sticker' };
 const previewText = c => {
   if (c.locked) return 'Locked chat';
-  if (c.e2ee && !c.last_body) return 'Encrypted message';
-  const kindWord = { image: 'Photo', video: 'Video', voice: 'Voice note', audio: 'Audio',
-    document: 'Document', location: 'Location', contact: 'Contact', poll: 'Poll', call: 'Call' };
-  return c.last_body || kindWord[c.last_kind] || 'No messages yet';
+  if (!c.last_kind) return 'No messages yet';
+  const mine = !!c.last_sender && c.last_sender === S.me?.id;
+  if (c.last_deleted) return mine ? 'You deleted this message' : 'This message was deleted';
+  let text = c.last_body || KIND_WORD[c.last_kind];
+  // No text and not a media kind: either an encrypted body this list cannot
+  // read, or (on a database that has not got last_deleted yet) a deleted one.
+  if (!text) return c.e2ee ? 'Encrypted message' : (mine ? 'You deleted this message' : 'This message was deleted');
+  if (c.last_kind === 'system') return text;
+  if (mine) return 'You: ' + text;
+  if (c.type !== 'dm' && c.last_sender) {
+    const first = person(c.last_sender)?.display_name?.split(' ')[0];
+    if (first) return first + ': ' + text;
+  }
+  return text;
 };
 
 export const chatPhoto = c => c.icon_url || (c.type === 'dm' ? person(c.other_id)?.photo_url : null) || null;
@@ -360,6 +379,8 @@ function patchChatPreview(c, m) {
   c.last_at = m.created_at;
   c.last_kind = m.kind;
   c.last_body = m.deleted_all ? null : (m.cipher ? null : m.body);
+  c.last_sender = m.sender_id;
+  c.last_deleted = !!m.deleted_all;
   const amOpenAndVisible = S.chat?.chat_id === c.chat_id && document.visibilityState === 'visible';
   if (m.sender_id !== S.me.id && !amOpenAndVisible) c.unread = (c.unread || 0) + 1;
   // Mirrors chat_overview()'s own ordering (schema.sql: "order by me.pinned

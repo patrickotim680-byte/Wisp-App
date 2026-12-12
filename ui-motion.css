@@ -110,7 +110,7 @@
 .mm-row:hover, .mm-row:focus-visible { background: var(--sunken); padding-left: 14px; }
 .mm-row:active { background: var(--accent-quiet); transform: scale(0.985); }
 .mm-row.danger, .mm-row.danger svg { color: var(--danger); }
-.mm-row.danger:hover { background: color-mix(in oklab, var(--danger) 10%, transparent); }
+@media (hover: hover) and (pointer: fine) { .mm-row.danger:hover { background: color-mix(in oklab, var(--danger) 10%, transparent); } }
 .mm-sep { height: 1px; background: var(--line-soft); margin: 5px 8px; }
 .mm-list > :nth-child(2) { animation-delay: 30ms; } .mm-list > :nth-child(3) { animation-delay: 60ms; }
 .mm-list > :nth-child(4) { animation-delay: 90ms; } .mm-list > :nth-child(5) { animation-delay: 120ms; }
@@ -253,7 +253,7 @@
 }
 .ci-row + .ci-row, .ci-members .member + .member { border-top: 1px solid var(--line-soft); }
 .ci-row.is-action { cursor: pointer; }
-.ci-row.is-action:hover { background: var(--sunken); }
+@media (hover: hover) and (pointer: fine) { .ci-row.is-action:hover { background: var(--sunken); } }
 .ci-row.is-action:active { background: var(--accent-quiet); }
 .ci-row.is-action .ci-go { margin-left: auto; color: var(--ink-3); transition: transform 0.25s var(--spring), color 0.15s var(--glide); }
 .ci-row.is-action:hover .ci-go { transform: translateX(3px); color: var(--ink); }
@@ -287,7 +287,7 @@
 .ci .switch[aria-checked="true"]:active::after { transform: translateX(14px); }
 
 .ci-members .member { padding: 10px 14px; gap: 12px; transition: background 0.15s var(--glide); }
-.ci-members .member:hover { background: var(--sunken); }
+@media (hover: hover) and (pointer: fine) { .ci-members .member:hover { background: var(--sunken); } }
 .ci-members .member-face { width: 38px; height: 38px; transition: transform 0.25s var(--spring); }
 .ci-members .member-face:hover { transform: scale(1.08); }
 .ci-members .member-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 540; }

@@ -167,7 +167,7 @@ function changePhoto() {
    their dark colours, with the black option called out. Which groups are open
    survives re-renders (every pick calls openSettings() again), the same way
    openCat does for the categories above. */
-const openGroups = new Set(['theme']);
+const openGroups = new Set(['theme', 'acc-data', 'sec-pin', 'priv-see', 'not-alerts', 'a11y-motion']);
 const currentTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 
 function group(key, title, summary, ...kids) {
@@ -272,12 +272,15 @@ function accessibilitySection() {
   const s = S.settings;
   return h('section', {},
     h('h3', {}, 'Accessibility'),
-    row('Reduce motion', toggle(s.reduce_motion, v => saveSettings({ reduce_motion: v }))),
-    row('High contrast', toggle(s.high_contrast, v => saveSettings({ high_contrast: v }))),
-    row('Animation speed', slider(0.5, 2, 0.1, s.animation_speed, v => saveSettings({ animation_speed: v }), v => v + '×')));
+    group('a11y-motion', 'Motion', s.reduce_motion ? 'Reduced' : 'Full',
+      row('Reduce motion', toggle(s.reduce_motion, v => saveSettings({ reduce_motion: v }))),
+      row('Animation speed', slider(0.5, 2, 0.1, s.animation_speed, v => saveSettings({ animation_speed: v }), v => v + '×'))),
+    group('a11y-contrast', 'Contrast', s.high_contrast ? 'High' : 'Normal',
+      row('High contrast', toggle(s.high_contrast, v => saveSettings({ high_contrast: v })),
+        'Stronger borders and darker secondary text everywhere.')));
 }
 
-const SOUND_MAX_BYTES = 5 * 1024 * 1024; // keep in sync with the "sounds" bucket's file_size_limit
+const SOUND_MAX_BYTES = 8 * 1024 * 1024; // keep in sync with the "sounds" bucket's file_size_limit
 
 // The storage path itself carries the original filename (url-encoded, after
 // a "uuid__" separator) so the picker can show "Custom: my-song.mp3" instead
@@ -369,30 +372,27 @@ function notificationsSection() {
   const s = S.settings;
   return h('section', {},
     h('h3', {}, 'Notifications'),
-    row('Preview', selectBox([['full', 'Sender and message'], ['sender_only', 'Sender only'], ['hidden', 'Just “New message”']], s.notif_preview, v => saveSettings({ notif_preview: v }))),
-    soundRow({
-      title: 'Message sound', patchKey: 'notif_sound', fallback: 'chime',
-      presets: [['chime', 'Chime'], ['knock', 'Knock'], ['pop', 'Pop'], ['none', 'Silent']],
-    }),
-    soundRow({
-      title: 'Call sound', patchKey: 'call_sound', fallback: 'ring',
-      presets: [['ring', 'Classic ring'], ['marimba', 'Marimba'], ['pulse', 'Pulse'], ['none', 'Silent']],
-      note: 'Plays for incoming calls, and while an outgoing call is ringing.',
-    }),
-    row('Permission', h('button', {
-      class: 'btn small', onclick: async () => { const ok = await (await import('./notify.js')).askPermission(); toast(ok ? 'Granted' : 'Denied'); },
-    }, Notification.permission)));
-}
-
-function focusSection() {
-  const s = S.settings;
-  return h('section', {},
-    h('h3', {}, 'Focus'),
-    row('Focus mode', toggle(s.focus_mode, v => { saveSettings({ focus_mode: v }); }),
-      'App-wide quiet: no sounds, no notifications, unread counts stay.'),
-    row('Quiet hours', h('div', { class: 'row-btns' },
-      h('input', { type: 'time', value: s.quiet_from || '', onchange: e => saveSettings({ quiet_from: e.target.value || null }) }),
-      h('input', { type: 'time', value: s.quiet_to || '', onchange: e => saveSettings({ quiet_to: e.target.value || null }) }))));
+    group('not-alerts', 'Alerts', Notification.permission === 'granted' ? 'Allowed' : 'Not allowed',
+      row('Preview', selectBox([['full', 'Sender and message'], ['sender_only', 'Sender only'], ['hidden', 'Just “New message”']], s.notif_preview, v => saveSettings({ notif_preview: v }))),
+      row('Permission', h('button', {
+        class: 'btn small', onclick: async () => { const ok = await (await import('./notify.js')).askPermission(); toast(ok ? 'Granted' : 'Denied'); openSettings(); },
+      }, Notification.permission))),
+    group('not-sounds', 'Sounds', null,
+      soundRow({
+        title: 'Message sound', patchKey: 'notif_sound', fallback: 'chime',
+        presets: [['chime', 'Chime'], ['knock', 'Knock'], ['pop', 'Pop'], ['none', 'Silent']],
+      }),
+      soundRow({
+        title: 'Call sound', patchKey: 'call_sound', fallback: 'ring',
+        presets: [['ring', 'Classic ring'], ['marimba', 'Marimba'], ['pulse', 'Pulse'], ['none', 'Silent']],
+        note: 'Plays for incoming calls, and while an outgoing call is ringing.',
+      })),
+    group('not-focus', 'Focus & quiet hours', s.focus_mode ? 'Focus on' : (s.quiet_from && s.quiet_to ? `${s.quiet_from}\u2013${s.quiet_to}` : 'Off'),
+      row('Focus mode', toggle(s.focus_mode, v => saveSettings({ focus_mode: v }).then(openSettings)),
+        'App-wide quiet: no sounds, no notifications, unread counts stay.'),
+      row('Quiet hours', h('div', { class: 'row-btns' },
+        h('input', { type: 'time', value: s.quiet_from || '', onchange: e => saveSettings({ quiet_from: e.target.value || null }).then(openSettings) }),
+        h('input', { type: 'time', value: s.quiet_to || '', onchange: e => saveSettings({ quiet_to: e.target.value || null }).then(openSettings) })))));
 }
 
 function privacySection() {
@@ -400,12 +400,14 @@ function privacySection() {
   const vis = [['everyone', 'Everyone'], ['contacts', 'Contacts'], ['nobody', 'Nobody']];
   return h('section', {},
     h('h3', {}, 'Privacy'),
-    row('Read receipts', toggle(s.read_receipts, v => saveSettings({ read_receipts: v })), 'Off means you stop sending them. You still see others.'),
-    row('Last seen', selectBox(vis, s.last_seen_vis, v => saveSettings({ last_seen_vis: v }))),
-    row('Online status', selectBox(vis, s.online_vis, v => saveSettings({ online_vis: v }))),
-    row('Profile photo', selectBox(vis, s.photo_vis, v => saveSettings({ photo_vis: v })), 'Who can open your picture full size.'),
-    row('About', selectBox(vis, s.about_vis, v => saveSettings({ about_vis: v }))),
-    row('Default disappearing', selectBox([[0, 'Off'], [3600, '1 hour'], [86400, '24 hours'], [604800, '7 days'], [7776000, '90 days']].map(([v, l]) => [String(v), l]), String(s.default_disappear), v => saveSettings({ default_disappear: +v })), 'Applied to new chats you start.'),
+    group('priv-see', 'Who can see my info', null,
+      row('Last seen', selectBox(vis, s.last_seen_vis, v => saveSettings({ last_seen_vis: v }))),
+      row('Online status', selectBox(vis, s.online_vis, v => saveSettings({ online_vis: v }))),
+      row('Profile photo', selectBox(vis, s.photo_vis, v => saveSettings({ photo_vis: v })), 'Who can open your picture full size.'),
+      row('About', selectBox(vis, s.about_vis, v => saveSettings({ about_vis: v })))),
+    group('priv-msg', 'Messages & media', s.read_receipts ? 'Receipts on' : 'Receipts off',
+      row('Read receipts', toggle(s.read_receipts, v => saveSettings({ read_receipts: v })), 'Off means you stop sending them. You still see others.'),
+      row('Default disappearing', selectBox([[0, 'Off'], [3600, '1 hour'], [86400, '24 hours'], [604800, '7 days'], [7776000, '90 days']].map(([v, l]) => [String(v), l]), String(s.default_disappear), v => saveSettings({ default_disappear: +v })), 'Applied to new chats you start.'),
     // Max raised from 200 to 500: it used to exceed what the `media` bucket's
     // own file_size_limit would actually accept (100MB — see the
     // 20261127_resumable_media_uploads migration), so a cap set above 100MB
@@ -413,8 +415,9 @@ function privacySection() {
     // resumable endpoint (js/upload.js) rather than one plain PUT, which is
     // what makes a genuinely higher ceiling realistic instead of just failing
     // uploads past the old single-request limit.
-    row('Media size cap', slider(4, 500, 4, s.media_limit_mb, v => saveSettings({ media_limit_mb: v }), v => v + ' MB')),
-    h('button', { class: 'btn small', onclick: blockedList }, 'Blocked list'));
+      row('Media size cap', slider(4, 500, 4, s.media_limit_mb, v => saveSettings({ media_limit_mb: v }), v => v + ' MB'))),
+    group('priv-block', 'Blocked contacts', null,
+      h('button', { class: 'btn small', onclick: blockedList }, 'Open blocked list')));
 }
 
 async function blockedList() {
@@ -437,34 +440,38 @@ async function securitySection() {
   const s = S.settings;
   const { data: keys } = await sb.from('user_keys').select('created_at').eq('user_id', S.me.id).maybeSingle();
   const devices = await sel('devices', { eq: { user_id: S.me.id }, order: ['last_active', 'desc'] });
+  const pinBtn = h('button', {
+    class: 'btn small', onclick: async () => {
+      if (s.two_step_pin) {
+        if (await confirmBox('Turn off the PIN?', 'You will only need your password after this.', 'Turn off')) {
+          await rpc('set_two_step_pin', { p_pin: null }); S.settings.two_step_pin = null; openSettings();
+        }
+        return;
+      }
+      const pin = await promptBox('Set a PIN', { type: 'password', label: 'PIN', note: 'Asked when the app loads. Checked with bcrypt in Postgres. It gates this app, not the auth session itself.' });
+      if (pin) { await rpc('set_two_step_pin', { p_pin: pin }); S.settings.two_step_pin = 'set'; openSettings(); }
+    },
+  }, s.two_step_pin ? 'On' : 'Off');
   return h('section', {},
     h('h3', {}, 'Security'),
-    row('Two-step PIN', h('button', {
-      class: 'btn small', onclick: async () => {
-        if (s.two_step_pin) {
-          if (await confirmBox('Turn off the PIN?', 'You will only need your password after this.', 'Turn off')) {
-            await rpc('set_two_step_pin', { p_pin: null }); S.settings.two_step_pin = null; openSettings();
-          }
-          return;
-        }
-        const pin = await promptBox('Set a PIN', { type: 'password', label: 'PIN', note: 'Asked when the app loads. Checked with bcrypt in Postgres. It gates this app, not the auth session itself.' });
-        if (pin) { await rpc('set_two_step_pin', { p_pin: pin }); S.settings.two_step_pin = 'set'; openSettings(); }
-      },
-    }, s.two_step_pin ? 'On' : 'Off')),
-    row('Encryption identity', h('small', { class: 'hint' }, keys ? 'created ' + shortWhen(keys.created_at) : 'not created')),
-    h('p', { class: 'hint' }, 'Encryption is per chat: an AES-256-GCM chat key wrapped to each member\u2019s RSA key. No forward secrecy, no safety numbers. Encrypted chats are excluded from server-side search and digests.'),
-    h('h3', { style: { marginTop: '10px' } }, 'Devices'),
-    ...devices.map(d => h('div', { class: 'member' },
-      h('div', {}, h('div', {}, d.platform), h('small', { class: 'hint' }, (d.label || '').slice(0, 44)),
-        h('small', { class: 'hint' }, 'active ' + shortWhen(d.last_active))),
-      h('button', { class: 'role btn small ghost', onclick: async () => { await del('devices', { id: d.id }); openSettings(); } }, 'Forget'))),
-    h('button', { class: 'btn small danger', onclick: async () => { if (await confirmBox('Log out everywhere?', 'Every session for this account ends, including this one.', 'Log out all')) signOutEverywhere(); } }, 'Log out of all devices'));
+    group('sec-pin', 'Two-step PIN', s.two_step_pin ? 'On' : 'Off',
+      row('Ask for a PIN when the app opens', pinBtn)),
+    group('sec-enc', 'Encryption', keys ? 'Key created' : 'No key',
+      row('Encryption identity', h('small', { class: 'hint' }, keys ? 'created ' + shortWhen(keys.created_at) : 'not created')),
+      h('p', { class: 'set-note' }, 'Encryption is per chat: an AES-256-GCM chat key wrapped to each member\u2019s RSA key. No forward secrecy, no safety numbers. Encrypted chats are excluded from server-side search and digests.')),
+    group('sec-dev', 'Devices', String(devices.length),
+      ...devices.map(d => h('div', { class: 'member' },
+        h('div', {}, h('div', {}, d.platform), h('small', { class: 'hint' }, (d.label || '').slice(0, 44)),
+          h('small', { class: 'hint' }, 'active ' + shortWhen(d.last_active))),
+        h('button', { class: 'role btn small ghost', onclick: async () => { await del('devices', { id: d.id }); openSettings(); } }, 'Forget'))),
+      h('button', { class: 'btn small danger', onclick: async () => { if (await confirmBox('Log out everywhere?', 'Every session for this account ends, including this one.', 'Log out all')) signOutEverywhere(); } }, 'Log out of all devices')));
 }
 
 function accountSection() {
   return h('section', {},
     h('h3', {}, 'Account'),
-    h('div', { class: 'row-btns' },
+    group('acc-data', 'Your data', null,
+      h('p', { class: 'set-note' }, 'Download a copy of your profile, chats and settings as a JSON file.'),
       h('button', {
         class: 'btn small', onclick: async () => {
           try {
@@ -474,16 +481,19 @@ function accountSection() {
             document.body.append(a); a.click(); a.remove();
           } catch (e) { oops(e); }
         },
-      }, 'Export my data'),
-      h('button', { class: 'btn small ghost', onclick: signOut }, 'Sign out')),
-    h('button', {
-      class: 'btn small danger', onclick: async () => {
-        if (!await confirmBox('Delete this account?', 'Profile, memberships and settings go. Message bodies you sent are wiped. This cannot be undone.', 'Delete forever')) return;
-        const typed = await promptBox('Type DELETE to confirm');
-        if (typed !== 'DELETE') return toast('Not deleted.');
-        try { await rpc('delete_my_account'); await sb.auth.signOut(); location.reload(); } catch (e) { oops(e); }
-      },
-    }, 'Delete account'));
+      }, 'Export my data')),
+    group('acc-session', 'Session', null,
+      h('button', { class: 'btn small', onclick: signOut }, 'Sign out')),
+    group('acc-danger', 'Delete account', null,
+      h('p', { class: 'set-note' }, 'Your profile, memberships and settings are removed and the message bodies you sent are wiped. This cannot be undone.'),
+      h('button', {
+        class: 'btn small danger', onclick: async () => {
+          if (!await confirmBox('Delete this account?', 'Profile, memberships and settings go. Message bodies you sent are wiped. This cannot be undone.', 'Delete forever')) return;
+          const typed = await promptBox('Type DELETE to confirm');
+          if (typed !== 'DELETE') return toast('Not deleted.');
+          try { await rpc('delete_my_account'); await sb.auth.signOut(); location.reload(); } catch (e) { oops(e); }
+        },
+      }, 'Delete account')));
 }
 
 /* ── grouped categories ───────────────────────────────────────────
@@ -495,11 +505,11 @@ function accountSection() {
    panel shut on the user mid-edit. Only the open category's content is
    built, so Security's device/key fetch doesn't run on every render. */
 const CATEGORIES = [
-  { key: 'account', icon: 'person', tint: 'oklch(0.6 0.03 70)', title: 'Account', sub: 'Export data, sign out, delete account', build: () => accountSection() },
+  { key: 'account', icon: 'person', tint: 'oklch(0.6 0.03 70)', title: 'Account', sub: 'Your data, session, delete account', build: () => accountSection() },
   { key: 'security', icon: 'shield-lock', tint: 'oklch(0.55 0.13 38)', title: 'Security', sub: 'Two-step PIN, encryption, devices', build: () => securitySection() },
-  { key: 'privacy', icon: 'eye-off', tint: 'oklch(0.52 0.11 148)', title: 'Privacy', sub: 'Last seen, read receipts, blocked contacts', build: () => privacySection() },
+  { key: 'privacy', icon: 'eye-off', tint: 'oklch(0.52 0.11 148)', title: 'Privacy', sub: 'Who sees you, messages, blocked', build: () => privacySection() },
   { key: 'chats', icon: 'chat-dots', tint: 'oklch(0.5 0.14 274)', title: 'Chats', sub: 'Theme, black mode, accent, wallpaper, text', build: () => appearanceSection() },
-  { key: 'notifications', icon: 'bell', tint: 'oklch(0.63 0.13 78)', title: 'Notifications', sub: 'Sound, previews, focus mode, quiet hours', build: () => h('div', { class: 'stack' }, notificationsSection(), focusSection()) },
+  { key: 'notifications', icon: 'bell', tint: 'oklch(0.63 0.13 78)', title: 'Notifications', sub: 'Alerts, sounds, focus and quiet hours', build: () => notificationsSection() },
   { key: 'accessibility', icon: 'access', tint: 'oklch(0.47 0.05 250)', title: 'Accessibility', sub: 'Motion, contrast, animation speed', build: () => accessibilitySection() },
 ];
 let openCat = null;

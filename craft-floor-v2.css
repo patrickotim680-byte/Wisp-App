@@ -262,7 +262,7 @@ label:has(input:focus, textarea:focus, select:focus) { color: var(--ink); }
 
 /* ── Jump-to-new ───────────────────────────────────────────────────────── */
 .jump-new { box-shadow: 0 1px 2px oklch(0 0 0 / 0.1), 0 10px 26px -10px oklch(0 0 0 / 0.3); }
-.jump-new:hover { background: color-mix(in oklab, var(--ink) 92%, var(--accent)); }
+@media (hover: hover) and (pointer: fine) { .jump-new:hover { background: color-mix(in oklab, var(--ink) 92%, var(--accent)); } }
 .jump-new:focus-visible { box-shadow: var(--ring-focus), 0 10px 26px -10px oklch(0 0 0 / 0.3); }
 
 /* ── Composer ──────────────────────────────────────────────────────────── */
@@ -368,10 +368,10 @@ dialog#modal[open] {
 
 .btn[disabled], .btn[aria-disabled="true"] { box-shadow: none; }
 
-.btn.danger:hover { background: color-mix(in oklab, var(--danger) 10%, var(--surface)); }
+@media (hover: hover) and (pointer: fine) { .btn.danger:hover { background: color-mix(in oklab, var(--danger) 10%, var(--surface)); } }
 .btn.danger:focus-visible { box-shadow: var(--ring-danger); }
 
-.composer .icon-btn:hover { background: color-mix(in oklab, var(--accent-quiet) 70%, var(--sunken)); }
+@media (hover: hover) and (pointer: fine) { .composer .icon-btn:hover { background: color-mix(in oklab, var(--accent-quiet) 70%, var(--sunken)); } }
 
 /* ── Inputs: caret and invalid state ───────────────────────────────────
    Fixed: the previous rule used :invalid:not(:placeholder-shown). On a

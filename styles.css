@@ -105,10 +105,10 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
   border-radius: 999px; padding: 9px 16px; font-weight: 550; cursor: pointer;
   transition: transform 0.18s var(--ease), background 0.18s var(--ease), border-color 0.18s var(--ease);
 }
-.btn:hover { background: var(--sunken); }
+@media (hover: hover) and (pointer: fine) { .btn:hover { background: var(--sunken); } }
 .btn:active { transform: translateY(1px); }
 .btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
-.btn.primary:hover { background: var(--accent-strong); }
+@media (hover: hover) and (pointer: fine) { .btn.primary:hover { background: var(--accent-strong); } }
 .btn.ghost { background: none; border-color: transparent; color: var(--ink-2); }
 .btn.danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 35%, var(--line)); }
 .btn.small { padding: 5px 11px; font-size: 0.85em; }
@@ -119,14 +119,14 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
   border: none; background: none; border-radius: 12px; color: var(--ink-2);
   transition: background 0.15s var(--ease), color 0.15s var(--ease), transform 0.12s var(--ease);
 }
-.icon-btn:hover { background: var(--sunken); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--sunken); color: var(--ink); } }
 .icon-btn:active { transform: scale(0.94); }
 .icon-btn.small-btn { width: 30px; height: 30px; border-radius: 9px; }
 .icon-btn.send, .icon-btn.rec {
   background: var(--accent); color: var(--on-accent); border-radius: 50%;
   width: 42px; height: 42px; flex: none;
 }
-.icon-btn.send:hover, .icon-btn.rec:hover { background: var(--accent-strong); color: var(--on-accent); }
+@media (hover: hover) and (pointer: fine) { .icon-btn.send:hover, .icon-btn.rec:hover { background: var(--accent-strong); color: var(--on-accent); } }
 /* The send glyph is a filled paper plane, not an outline — override the
    generic icon() stroke-only rendering just for this one button. */
 .icon-btn.send svg { fill: currentColor; stroke: none; }
@@ -285,7 +285,7 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
   transition: max-width 0.4s var(--ease), padding 0.4s var(--ease), opacity 0.3s var(--ease), transform 0.4s var(--ease), background 0.15s var(--ease);
 }
 .search-cancel.is-shown { max-width: 100px; padding: 0 16px; opacity: 1; transform: translateX(0) scale(1) }
-.search-cancel:hover { background: color-mix(in oklab, var(--accent-quiet) 65%, var(--surface)) }
+@media (hover: hover) and (pointer: fine) { .search-cancel:hover { background: color-mix(in oklab, var(--accent-quiet) 65%, var(--surface)) } }
 .folders { display: flex; gap: 6px; padding: 0 14px 10px; overflow-x: auto; scrollbar-width: none }
 .folders:empty { display: none }
 .folders::-webkit-scrollbar { display: none }
@@ -294,7 +294,7 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
   padding: 5px 13px; border-radius: 999px; font-size: 0.84em; white-space: nowrap;
   transition: background 0.15s var(--ease), color 0.15s var(--ease);
 }
-.chip:hover { background: var(--sunken) }
+@media (hover: hover) and (pointer: fine) { .chip:hover { background: var(--sunken) } }
 .chip.is-on { background: var(--ink); color: var(--bg); border-color: transparent }
 .chip.add { border-style: dashed; color: var(--ink-3) }
 .list-body { overflow-y: auto; padding-bottom: 20px }
@@ -313,7 +313,7 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
 .row + .row::before, .row + .result::before {
   content: ""; position: absolute; top: 0; left: 75px; right: 16px; height: 1px; background: var(--line-soft);
 }
-.row:hover { background: var(--sunken) }
+@media (hover: hover) and (pointer: fine) { .row:hover { background: var(--sunken) } }
 .row:active { background: var(--accent-quiet) }
 .row.is-on { background: var(--accent-quiet) }
 .row img.av, .av {
@@ -383,7 +383,6 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
   flex: 1; min-width: 0; display: grid; gap: 1px; border: none; background: none;
   cursor: pointer; text-align: left; padding: 3px 6px; border-radius: 11px; color: inherit;
 }
-.conv-id:hover { background: var(--sunken) }
 .conv-id b { font-size: calc(1.03rem * var(--scale)); font-weight: 620; letter-spacing: -0.014em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .conv-id small { color: var(--ink-2); font-size: 0.78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .conv-tools { display: flex; gap: 1px; flex: none }
@@ -416,7 +415,7 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
   flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
   border: 0; background: transparent; color: inherit; cursor: pointer;
 }
-.pin-list:hover { background: color-mix(in oklab, currentColor 12%, transparent) }
+@media (hover: hover) and (pointer: fine) { .pin-list:hover { background: color-mix(in oklab, currentColor 12%, transparent) } }
 .foot-pin { display: inline-flex; align-items: center }
 .foot-pin svg { width: 11px; height: 11px; fill: currentColor; opacity: 0.8; transform: rotate(35deg) }
 .row-pin { display: inline-grid; place-items: center; margin-left: 6px; color: var(--ink-3); vertical-align: -2px }
@@ -542,7 +541,7 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
 .in .msg-tools { right: -6px } .out .msg-tools { left: -6px }
 .msg:hover .msg-tools, .msg:focus-within .msg-tools { opacity: 1; pointer-events: auto; transform: none }
 .msg-tools button { border: none; background: none; cursor: pointer; width: 27px; height: 25px; border-radius: 999px; color: var(--ink-2) }
-.msg-tools button:hover { background: var(--sunken); color: var(--ink) }
+@media (hover: hover) and (pointer: fine) { .msg-tools button:hover { background: var(--sunken); color: var(--ink) } }
 
 .media img, .media video { border-radius: calc(var(--radius) - 4px); max-height: 340px; object-fit: cover }
 .doc-row { display: flex; gap: 10px; align-items: center; padding: 4px 2px }
@@ -649,7 +648,7 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
 .pop-item small { color: var(--ink-3); font-size: 0.78em; flex: none }
 .pop-item svg { color: var(--ink-3); flex: none }
 .pop-gap { width: 17px; flex: none }
-.pop-item:hover { background: var(--sunken) }
+@media (hover: hover) and (pointer: fine) { .pop-item:hover { background: var(--sunken) } }
 .pop-item:active { background: var(--accent-quiet) }
 .pop-item.danger, .pop-item.danger svg { color: var(--danger) }
 .pop-item.is-on svg { color: var(--accent-strong) }
@@ -716,7 +715,7 @@ input[type="range"] { padding: 0; border: none; background: none; accent-color: 
   border: none; background: none; cursor: pointer; text-align: left; color: inherit;
   transition: background 0.15s var(--ease);
 }
-.cat-row:hover { background: var(--sunken) }
+@media (hover: hover) and (pointer: fine) { .cat-row:hover { background: var(--sunken) } }
 .cat-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; color: #fff }
 .cat-row-main { flex: 1; display: grid; gap: 1px; min-width: 0 }
 .cat-row-main b { font-size: 0.92em; font-weight: 600 }
@@ -979,7 +978,7 @@ dialog::backdrop { background: oklch(0.2 0.01 70 / 0.44); backdrop-filter: blur(
 .qlist article { font-size: 0.88em; padding: 8px 10px; background: var(--sunken); border-radius: 10px }
 .result { display: grid; gap: 3px; padding: 12px 18px; cursor: pointer; text-align: left; background: none; width: 100%; border: none; position: relative }
 .result + .result::before { content: ""; position: absolute; top: 0; left: 18px; right: 18px; height: 1px; background: var(--line-soft) }
-.result:hover { background: var(--sunken) }
+@media (hover: hover) and (pointer: fine) { .result:hover { background: var(--sunken) } }
 .result small { color: var(--ink-3); font-size: 0.76em }
 mark { background: var(--accent-quiet); color: inherit; border-radius: 3px }
 

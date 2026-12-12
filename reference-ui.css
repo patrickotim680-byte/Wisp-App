@@ -324,3 +324,17 @@ html[data-motion="reduce"] :is(.side,.conv,dialog#modal,.cat-body-inner,.pop-men
 @keyframes m-in{0%{opacity:0;transform:translateY(18px) scale(.7)}60%{opacity:1;transform:translateY(-2px) scale(1.03)}}
 @keyframes m-av{from{opacity:0;scale:.3}}
 html[data-motion="reduce"] #app :is(.msg.arrive .bub,.msg.arrive .msg-av){animation:none}
+
+/* ── no tap boxes ─────────────────────────────────────────────────────────
+   Tapping the name in a chat header (or a row, a button, a tab) used to leave
+   a filled rectangle behind it: a touch screen has no pointer to move away, so
+   the :hover background the stylesheet gave desktop mice stuck to whatever was
+   tapped last, and the browser's own tap flash sat on top. Hover fills now
+   apply only where a real hovering pointer exists (the rules in styles.css and
+   friends are wrapped in @media (hover:hover) and (pointer:fine)), the header
+   name never gets one at all, and the browser tap highlight is off everywhere.
+   Keyboard focus keeps its ring: that is :focus-visible and untouched. */
+*{-webkit-tap-highlight-color:transparent}
+.conv-id,.conv-id:hover,.conv-id:active,.conv-id:focus,.conv-face:focus{background:none!important;box-shadow:none}
+.conv-id:focus:not(:focus-visible),.conv-face:focus:not(:focus-visible),
+:is(button,[role="button"],summary):focus:not(:focus-visible){outline:none!important}

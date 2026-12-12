@@ -992,7 +992,8 @@ create or replace function chat_overview()
 returns table (chat_id uuid, type chat_type, name text, icon_url text, other_id uuid,
                last_body text, last_kind msg_kind, last_at timestamptz, unread int,
                pinned boolean, archived boolean, muted boolean, folder_id uuid,
-               locked boolean, e2ee boolean, disappear_seconds int, member_count int)
+               locked boolean, e2ee boolean, disappear_seconds int, member_count int,
+               last_sender uuid, last_deleted boolean)
 language sql security definer stable set search_path = public as $$
   select c.id, c.type,
          coalesce(c.name, op.display_name),
@@ -1010,7 +1011,11 @@ language sql security definer stable set search_path = public as $$
          me.pinned, me.archived,
          (me.mute_forever or coalesce(me.muted_until > now(), false)),
          me.folder_id, me.locked, c.e2ee, c.disappear_seconds,
-         (select count(*)::int from chat_members k where k.chat_id = c.id)
+         (select count(*)::int from chat_members k where k.chat_id = c.id),
+         (select m.sender_id from messages m where m.chat_id = c.id and m.created_at >= me.cleared_at
+            order by m.created_at desc limit 1),
+         (select m.deleted_all from messages m where m.chat_id = c.id and m.created_at >= me.cleared_at
+            order by m.created_at desc limit 1)
     from chat_members me
     join chats c on c.id = me.chat_id
     left join chat_members o on o.chat_id = c.id and o.user_id <> auth.uid() and c.type = 'dm'
