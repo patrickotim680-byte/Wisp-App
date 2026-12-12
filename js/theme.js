@@ -3,7 +3,7 @@
 // holds nothing but a small per-chat cache so reopening a chat paints its own
 // colour and wallpaper in the same frame as the tap instead of a beat later.
 import { S, person } from './state.js';
-import { upd, publicUrl } from './db.js';
+import { upd, sel, publicUrl } from './db.js';
 import { $ } from './util.js';
 
 export const ACCENTS = {
@@ -225,6 +225,59 @@ export function paintWall(el, value, { dim = 0, blur = 0, live = true } = {}) {
   syncWallVideo(el, live && !reducedMotion() ? w?.video : null);
 }
 
+/* ── warming ──────────────────────────────────────────────────────────────
+   A wallpaper that has to be fetched when you open a chat is a wallpaper that
+   pops in a beat after everything else. So the splash waits for the ones that
+   matter, and the rest are pulled into the cache quietly once the app is up. */
+const warmed = new Map();
+function warmImage(url) {
+  if (!warmed.has(url)) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    warmed.set(url, (img.decode ? img.decode() : new Promise((ok, no) => { img.onload = ok; img.onerror = no; })).catch(() => {}));
+  }
+  return warmed.get(url);
+}
+function warmVideo(url) {
+  // Into the HTTP cache, so the <video> that paints it later starts at once.
+  return fetch(url).then(r => r.blob()).catch(() => {});
+}
+const stillUrl = value => {
+  const w = resolveWall(value);
+  const m = w?.img && /^url\("(.*)"\)$/.exec(w.img);
+  return m && !/^(blob|data):/.test(m[1]) ? m[1] : null;
+};
+
+/* Called while the splash is up: the account wallpaper (video included), plus
+   every per-chat wallpaper this device already knows about. Bounded by `ms`,
+   so a slow connection never keeps anyone staring at the splash. */
+export async function preloadWallpapers(ms = 1500) {
+  const jobs = [];
+  const own = S.settings?.wallpaper_url ?? null;
+  const values = new Set([own]);
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith('wisp.chat-style.')) values.add(JSON.parse(localStorage.getItem(k))?.wallpaper ?? null);
+    }
+  } catch { /* private mode: the account wallpaper is still warmed */ }
+  for (const v of values) { const u = stillUrl(v); if (u) jobs.push(warmImage(u)); }
+  const live = resolveWall(own)?.video;
+  if (live) jobs.push(warmVideo(live));
+  await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, ms))]);
+}
+
+/* After the app is on screen: one small query for the wallpaper of every chat
+   this person is in, so the first time they open each one it is already here. */
+export async function warmMemberWallpapers() {
+  try {
+    if (!S.me) return;
+    const rows = await sel('chat_members', { select: 'wallpaper_url', eq: { user_id: S.me.id } });
+    for (const r of rows) { const u = stillUrl(r.wallpaper_url); if (u) warmImage(u); }
+  } catch { /* a warm-up is never worth an error */ }
+}
+
 /* ── per-chat cache ───────────────────────────────────────────────────────
    Not a source of truth — chat_members is. This exists so tapping a chat you
    have already opened on this device doesn't flash the account accent and the
@@ -363,9 +416,11 @@ export const applyWallpaper = applyChatStyle;
 /* The PWA/browser chrome around the app (address bar, task switcher card)
    reads <meta name="theme-color">, which was a hard-coded cream hex. Left
    alone it frames a Midnight-themed app in a cream bar. */
-function paintBrowserChrome() {
+export function paintBrowserChrome() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
+  // The splash is black, so the bar around it stays black until it lifts.
+  if (document.getElementById('boot')?.hidden === false) { meta.setAttribute('content', '#000000'); return; }
   // body's resolved backgroundColor rather than the raw --bg token: the token
   // is an oklch() string, and theme-color is parsed by the OS shell rather than
   // the page, so handing it rgb() is the portable answer.

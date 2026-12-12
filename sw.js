@@ -28,7 +28,9 @@
 // v31: fluid.css (sign-in shake and busy state), solid more-vert icon; gooey menu removed.
 // (v30 briefly shipped js/goo.js)
 // v32: live wallpapers (sunset-bird poster precached; video bypasses the worker).
-const CACHE_VERSION = 'wisp-shell-v33';
+// v33: chat list heading reads "Wisp Chat".
+// v34: splash screen (assets/softronics.png) held until the chat list and wallpapers are ready.
+const CACHE_VERSION = 'wisp-shell-v34';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/manifest.webmanifest',
@@ -37,7 +39,7 @@ const PRECACHE = [
   '/js/outbox.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
   '/js/thread.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/wisp-logo.png',
-  '/assets/auth-hero.jpg', '/assets/wallpapers/sunset-bird.jpg',
+  '/assets/auth-hero.jpg', '/assets/wallpapers/sunset-bird.jpg', '/assets/softronics.png',
 ];
 
 self.addEventListener('install', e => {

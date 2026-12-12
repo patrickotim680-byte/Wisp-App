@@ -160,6 +160,10 @@ export async function loadMe() {
 /* Two-step verification: a PIN layered on top of the password, checked in SQL
    with bcrypt. It gates the UI on this device; it is not a second factor for
    the Supabase session itself (documented in the README). */
+/* Whether twoStepGate() is about to put a PIN screen up. The splash has to step
+   aside for that screen, and only for that. */
+export const gateNeedsPrompt = () => !!S.settings?.two_step_pin && !localLock()?.hash;
+
 export async function twoStepGate() {
   if (!S.settings?.two_step_pin) { clearLock(); return true; }
   if (localLock()?.hash) return true; // already asked at boot, offline

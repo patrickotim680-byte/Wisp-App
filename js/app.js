@@ -2,7 +2,8 @@ import { initDb, sb, rpc } from './db.js';
 import { saveEnvLocally, forgetEnvLocally, normalizeUrl, normalizeKey, envError } from './env.js';
 import { S } from './state.js';
 import { $, $$, h, clear, toast, oops, paintIcons, modal, closeModal, promptBox, popMenu, setActiveNav, clearToasts, paintRailAvatar } from './util.js';
-import { mountAuthUI, loadMe, twoStepGate, initIdentity, startPresence } from './auth.js';
+import { mountAuthUI, loadMe, twoStepGate, gateNeedsPrompt, initIdentity, startPresence } from './auth.js';
+import { preloadWallpapers, warmMemberWallpapers, paintBrowserChrome } from './theme.js';
 import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal, newGroupFlow, startDm, chatPhoto } from './chats.js';
 import { localLock, showLock, clearLock } from './lock.js';
 import { warmAllCached } from './cache.js';
@@ -41,10 +42,28 @@ const boot = $('#boot');
    nobody could tap through — no error, no way out, not even a scroll. Every
    exit from boot now goes through hideBoot(), a watchdog covers the "never
    resolves" case, and fatal() always leaves something usable on screen. */
-let bootTimer = setTimeout(() => {
-  if (!boot.hidden) fatal(new Error('Still waiting on the network after 15 seconds.'));
-}, 15000);
-function hideBoot() { clearTimeout(bootTimer); boot.hidden = true; }
+let bootTimer;
+function armBoot() {
+  clearTimeout(bootTimer);
+  bootTimer = setTimeout(() => {
+    if (!boot.hidden) fatal(new Error('Still waiting on the network after 20 seconds.'));
+  }, 20000);
+}
+armBoot();
+function hideBoot() { clearTimeout(bootTimer); boot.hidden = true; paintBrowserChrome(); }
+// The PIN screen needs the splash out of the way; once it is passed, the splash
+// goes back up until the app underneath is actually ready.
+function showBoot() { boot.hidden = false; paintBrowserChrome(); armBoot(); }
+
+/* The splash lifts when there is something finished to show: the chat list is
+   in and the wallpapers are decoded. Never sooner than MIN_SPLASH_MS after the
+   page started, so it reads as a launch rather than a flicker. */
+const MIN_SPLASH_MS = 700;
+async function settleSplash() {
+  await preloadWallpapers(1500);
+  const wait = MIN_SPLASH_MS - performance.now();
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+}
 
 function fatal(e, note) {
   console.error('Wisp could not start', e);
@@ -97,7 +116,7 @@ async function main() {
   // chat tapped after signing back in is warm too, not just chats switched
   // between mid-session.
   warmAllCached();
-  if (localLock()?.hash) { hideBoot(); await showLock(); } // no network needed
+  if (localLock()?.hash) { hideBoot(); await showLock(); showBoot(); } // no network needed
   const client = await initDb();
   if (!client) return setupScreen();
 
@@ -132,16 +151,17 @@ function saveSnap() {
 }
 
 /* Saved chat list and cached messages; reloads once the network is back. */
-function startOffline(snap) {
+async function startOffline(snap) {
   if (starting) return;
   starting = true;
   Object.assign(S, { me: snap.me, settings: snap.settings, chats: snap.chats, folders: snap.folders });
-  hideBoot();
   $('#auth').hidden = true; $('#app').hidden = false;
   paintRailAvatar(S.me);
   mountThread(); mountHighlights(); mountComposer(); mountCalls(); wireChrome();
   renderChatList();
   initOutbox();
+  await settleSplash();
+  hideBoot();
   toast('You are offline. Showing saved chats.');
   addEventListener('online', () => location.reload(), { once: true });
 }
@@ -155,13 +175,23 @@ async function start() {
     $('#auth').hidden = true;
     await loadMe();
     paintRailAvatar(S.me);
-    hideBoot(); // before the gate, so the boot watchdog can't fire while typing
+    // Only when the PIN screen is really coming: otherwise the splash stays up
+    // and lifts once the chat list is ready, below.
+    const gated = gateNeedsPrompt();
+    if (gated) hideBoot(); // so the boot watchdog can't fire while typing
     if (!await twoStepGate()) return;
+    if (gated) showBoot();
     $('#app').hidden = false;
 
     mountThread(); mountHighlights(); mountComposer(); mountCalls(); wireChrome();
     await loadFolders();
-    await loadChats();
+    const chatsP = loadChats();
+    // On a slow line, don't hold the splash forever: after 5s the list shows
+    // its skeleton, exactly as it always did.
+    await Promise.race([chatsP.catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
+    if (!boot.hidden) { await settleSplash(); hideBoot(); }
+    warmMemberWallpapers();
+    await chatsP;
     saveSnap();
     subscribeGlobal();
     // Resumes any message still sitting in the outbox from before this
