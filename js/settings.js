@@ -122,7 +122,7 @@ function profileHero() {
   return h('section', { class: 'info-hero' },
     h('button', {
       class: 'hero-face', title: photo ? 'View your photo' : 'Add a photo',
-      onclick: () => photo ? openPhotoViewer(photo, '', { bare: true }) : changePhoto(),
+      onclick: () => photo ? openPhotoViewer(photo, me.display_name) : changePhoto(),
     }, h('img', { src: photo || avatarData(me.display_name), alt: '' }),
       h('span', { class: 'hero-cam' }, iconEl('camera', 15))),
     h('b', { class: 'display' }, me.display_name),

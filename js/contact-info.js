@@ -70,6 +70,8 @@ const CSS = `
 .cx-face-in img{width:100%;height:100%;object-fit:cover;display:block}
 .cx-face i{position:absolute;right:${U(13)};bottom:${U(20)};width:${U(38)};height:${U(38)};box-sizing:border-box;
   border:${U(5)} solid var(--cx-bg);border-radius:50%;background:var(--cx-online)}
+.cx-hero>.cx-face{align-self:center;margin-left:auto!important;margin-right:auto!important}
+.cx-hero>.cx-status{align-self:stretch;justify-content:center}
 .cx-name{margin-top:${U(22)};font-size:max(22px,${U(53)});line-height:1.15;font-weight:700;letter-spacing:-.01em}
 .cx-status{margin-top:${U(8)};display:flex;align-items:center;gap:${U(10)};font-size:max(14px,${U(27)});font-weight:500}
 .cx-status i{width:${U(17)};height:${U(17)};min-width:8px;min-height:8px;border-radius:50%;background:var(--cx-online)}
@@ -212,7 +214,7 @@ const heroBlock = ({ photo, name, online, status, about }) => {
       onclick: () => photo ? openPhotoViewer(photo, name) : toast('No photo has been set for this chat.'),
     }, h('span', { class: 'cx-face-in' }, photo ? h('img', { src: photo, alt: '' }) : letter), online && h('i', {})),
     h('b', { class: 'cx-name' }, name),
-    status && h('div', { class: 'cx-status' }, online && h('i', {}), online ? 'Online' : status),
+    status && h('div', { class: 'cx-status' }, online ? 'Online' : status),
     about && h('p', { class: 'cx-about' }, about));
 };
 
