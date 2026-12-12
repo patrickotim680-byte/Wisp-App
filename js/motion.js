@@ -87,6 +87,19 @@ export function leave(el, done, { x = 14, y = 0, duration = MOTION.fast } = {}) 
   a.finished.then(finish, finish);
 }
 
+/* The "no" of a UI: a damped side-to-side shake (each swing smaller than the
+   last, like a head shaking), plus a short haptic buzz where the device has one.
+   With reduced motion it does not move at all; the red state alone says it. */
+export function shake(el, { distance = 11, duration = 520 } = {}) {
+  try { navigator.vibrate?.([24, 40, 18]); } catch { /* no haptics here */ }
+  if (!el || !el.animate || reduced()) return NOOP;
+  const d = distance;
+  const swing = [0, -d, d * 0.85, -d * 0.62, d * 0.42, -d * 0.24, d * 0.1, 0];
+  return el.animate(
+    swing.map((x, i) => ({ transform: `translate3d(${x}px,0,0)${i && i < swing.length - 1 ? ` rotate(${x * 0.04}deg)` : ''}`, offset: i / (swing.length - 1) })),
+    { duration, easing: 'cubic-bezier(.36,.07,.19,.97)' });
+}
+
 /* Replace a label's text with a quick cross-fade. */
 export function swapText(el, text, { y = 4 } = {}) {
   if (!el || el.textContent === text) return;

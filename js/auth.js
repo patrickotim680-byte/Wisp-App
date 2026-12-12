@@ -4,8 +4,25 @@ import { $, $$, h, toast, oops, modal, closeModal, clear, paintIcons } from './u
 import { showLock, localLock, saveLocalPin, clearLock } from './lock.js';
 import { applySettings } from './theme.js';
 import { unlockIdentity, createIdentity, forgetKeys } from './crypto.js';
+import { shake } from './motion.js';
 
-const msg = (t, ok = false) => { const el = $('#auth-msg'); el.textContent = t; el.className = 'auth-msg' + (ok ? ' ok' : ''); };
+const msg = (t, ok = false) => {
+  const el = $('#auth-msg');
+  el.textContent = t;
+  // restart the CSS entrance each time, even for the same text twice in a row
+  el.className = 'auth-msg' + (ok ? ' ok' : '');
+  if (t && !ok) { void el.offsetWidth; }
+};
+
+/* While a request is in flight the button shimmers and cannot be hit twice.
+   Returns the function that puts it back. */
+function busy(form) {
+  const b = form.querySelector('button[type="submit"]');
+  b?.classList.add('is-busy');
+  b?.setAttribute('aria-busy', 'true');
+  return () => { b?.classList.remove('is-busy'); b?.removeAttribute('aria-busy'); };
+}
+const withBusy = fn => async e => { const done = busy(e.target); try { return await fn(e); } finally { done(); } };
 
 /* Mark one field as the thing to fix: aria-invalid for assistive tech and the
    danger border (craft-floor-v2 styles [aria-invalid="true"]), focus so the
@@ -14,13 +31,20 @@ const msg = (t, ok = false) => { const el = $('#auth-msg'); el.textContent = t; 
    no field clears every flag in the form — used at the top of each submit so a
    fresh attempt starts clean. */
 function flagField(form, name) {
-  $$('input', form).forEach(i => i.setAttribute('aria-invalid', 'false'));
+  $$('input', form).forEach(i => { i.setAttribute('aria-invalid', 'false'); i.closest('.field')?.classList.remove('is-err'); });
   if (!name) return;
   const field = form.elements[name];
   if (!field) return;
   field.setAttribute('aria-invalid', 'true');
   field.focus();
-  field.addEventListener('input', () => field.setAttribute('aria-invalid', 'false'), { once: true });
+  // The wrong field shakes its head, and the whole submit button gives a small
+  // "nope" too, so the failure is felt even if the message is off-screen.
+  const shell = field.closest('.field') || field;
+  shell.classList.remove('is-err'); void shell.offsetWidth; shell.classList.add('is-err');
+  shake(shell);
+  const btn = form.querySelector('button[type="submit"]');
+  if (btn) shake(btn, { distance: 6, duration: 420 });
+  field.addEventListener('input', () => { field.setAttribute('aria-invalid', 'false'); shell.classList.remove('is-err'); }, { once: true });
 }
 
 const AUTH_COPY = {
@@ -54,7 +78,7 @@ export function mountAuthUI() {
     paintIcons(btn);
   });
 
-  $('#form-in').onsubmit = async e => {
+  $('#form-in').onsubmit = withBusy(async e => {
     e.preventDefault();
     flagField(e.target);
     const f = new FormData(e.target);
@@ -73,9 +97,9 @@ export function mountAuthUI() {
     }
     sessionStorage.setItem('wisp.pw', f.get('password'));   // kept in memory for key unwrap only
     msg('');
-  };
+  });
 
-  $('#form-up').onsubmit = async e => {
+  $('#form-up').onsubmit = withBusy(async e => {
     e.preventDefault();
     flagField(e.target);
     const f = new FormData(e.target);
@@ -94,7 +118,7 @@ export function mountAuthUI() {
     }
     sessionStorage.setItem('wisp.pw', f.get('password'));
     if (!data.session) msg('Check your inbox to verify the address, then sign in.', true);
-  };
+  });
 
   $('#link-forgot').onclick = async () => {
     const email = new FormData($('#form-in')).get('email');
