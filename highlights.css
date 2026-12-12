@@ -1,0 +1,142 @@
+/* Wisp Highlights: the sheet (inside the shared #modal glass) and the banner
+   above the thread. Three priority colours, used the same way everywhere:
+   high = needs you, med = worth acting on, low = good to know. */
+
+.hl-body, .hl-pill {
+  --hl-high: #ff6b5e;
+  --hl-med:  #ffb02e;
+  --hl-low:  #8f93a1;
+}
+
+/* ── banner ─────────────────────────────────────────────────────────────
+   Sits in the thread's own grid cell (row 4) and floats over its top edge, so
+   it takes no row of its own and the layout around it never shifts. */
+.hl-pill {
+  grid-row: 4; grid-column: 1; z-index: 3;
+  align-self: start; justify-self: center;
+  margin-top: 10px; max-width: calc(100% - 24px);
+  display: flex; align-items: stretch;
+  background: var(--ink); color: var(--surface);
+  border-radius: 999px; box-shadow: var(--shadow);
+}
+.hl-pill[hidden] { display: none }
+.hl-pill button {
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hl-pill-open {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 8px 6px 8px 14px; font-size: 0.84em;
+}
+.hl-pill-open:active { opacity: 0.8 }
+.hl-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--hl-med) }
+.hl-pill[data-level="high"] .hl-dot { background: var(--hl-high) }
+.hl-pill-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.hl-pill-text span { opacity: 0.7 }
+.hl-pill .ico, .hl-pill svg { flex: none; opacity: 0.7 }
+.hl-pill-x { display: grid; place-items: center; width: 34px; padding: 0 10px 0 4px; opacity: 0.6 }
+.hl-pill-x:active { opacity: 1 }
+
+/* ── sheet ──────────────────────────────────────────────────────────── */
+.hl-sub { margin: -8px 0 0; color: var(--ink-3); font-size: 0.85em }
+.hl-tabs button { font-size: 0.8em; white-space: nowrap }
+.hl-body { display: grid; gap: 14px; min-width: 0 }
+dialog#modal .hl-body p, dialog#modal .hl-body h4 { text-align: left; margin: 0 }
+.hl-loading { color: var(--ink-3); padding: 18px 0 }
+
+.hl-empty { display: grid; gap: 4px; padding: 22px 8px; text-align: center; color: var(--ink-2) }
+.hl-empty b { color: var(--ink); font-size: 1.05em }
+
+/* the exact numbers */
+.hl-sum { display: grid; gap: 10px }
+.hl-lead { color: var(--ink-2); font-size: 0.92em; line-height: 1.35 }
+.hl-lead b { color: var(--ink); font-size: 1.5em; font-weight: 700; margin-right: 2px; letter-spacing: -0.02em }
+.hl-bar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden }
+.hl-bar i { display: block; min-width: 6px; height: 100% }
+.hl-bar i.high, .hl-legend i.high { background: var(--hl-high) }
+.hl-bar i.med,  .hl-legend i.med  { background: var(--hl-med) }
+.hl-bar i.low,  .hl-legend i.low  { background: var(--hl-low) }
+.hl-bar i.wait, .hl-legend i.wait { background: color-mix(in srgb, var(--ink) 16%, transparent) }
+.hl-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8em; color: var(--ink-2) }
+.hl-legend li { display: flex; align-items: center; gap: 5px }
+.hl-legend i { width: 8px; height: 8px; border-radius: 50% }
+.hl-legend b { color: var(--ink) }
+
+.hl-next {
+  display: flex; align-items: flex-start; gap: 9px; width: 100%; text-align: left;
+  padding: 9px 11px; border: 0; border-radius: 12px; cursor: pointer; font: inherit; font-size: 0.84em;
+  background: color-mix(in srgb, var(--hl-med) 16%, transparent); color: var(--ink);
+}
+.hl-next svg { flex: none; margin-top: 1px; color: var(--hl-med) }
+.hl-next b { font-weight: 650 }
+.hl-next small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.hl-next:active { filter: brightness(1.1) }
+
+/* the list */
+.hl-scroll {
+  display: grid; gap: 18px; align-content: start;
+  max-height: min(50vh, 470px); overflow-y: auto; overscroll-behavior: contain;
+  margin: 0 -8px; padding: 2px 8px 4px;
+}
+.hl-sec { display: grid; gap: 8px }
+.hl-sec h4 { display: flex; align-items: center; gap: 8px; font-size: 0.95em; font-weight: 650; color: var(--ink) }
+.hl-n {
+  font-size: 0.78em; font-weight: 700; min-width: 20px; padding: 1px 7px; text-align: center;
+  border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink-2);
+}
+.hl-hint { color: var(--ink-3); font-size: 0.78em }
+
+.hl-card {
+  display: grid; gap: 7px; padding: 11px 12px 9px 13px; cursor: pointer;
+  background: var(--surface); border-radius: 14px;
+  border-left: 3px solid var(--hl-low);
+  -webkit-tap-highlight-color: transparent;
+}
+.hl-card.high { border-left-color: var(--hl-high) }
+.hl-card.med  { border-left-color: var(--hl-med) }
+.hl-card:active { filter: brightness(1.12) }
+.hl-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+
+.hl-top { display: flex; align-items: baseline; gap: 8px; min-width: 0 }
+.hl-who { font-weight: 650; font-size: 0.92em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+.hl-when { font-size: 0.76em; color: var(--ink-3); white-space: nowrap }
+.hl-level { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 0.74em; font-weight: 700; color: var(--ink-2); white-space: nowrap }
+.hl-level i { width: 7px; height: 7px; border-radius: 50%; background: var(--hl-low) }
+.hl-level.high i { background: var(--hl-high) }
+.hl-level.med i  { background: var(--hl-med) }
+.hl-level.high { color: var(--hl-high) }
+
+.hl-text {
+  color: var(--ink); font-size: 0.92em; line-height: 1.4; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.hl-chips { display: flex; flex-wrap: wrap; gap: 5px }
+.hl-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.72em; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 13%, transparent); color: var(--ink-2);
+}
+.hl-chip svg { width: 12px; height: 12px }
+.hl-chip.due.soon   { background: color-mix(in srgb, var(--hl-high) 24%, transparent); color: var(--hl-high) }
+.hl-chip.due.later  { background: color-mix(in srgb, var(--hl-med) 24%, transparent); color: var(--hl-med) }
+.hl-chip.due.passed { text-decoration: line-through; opacity: 0.7 }
+
+.hl-acts { display: flex; gap: 4px; margin: 0 -6px -2px }
+.hl-act {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 10px;
+  border: 0; border-radius: 10px; background: none; color: var(--ink-2); font: inherit; font-size: 0.8em; font-weight: 600; cursor: pointer;
+}
+.hl-act:active { background: color-mix(in srgb, var(--ink) 14%, transparent) }
+.hl-act.on { color: var(--accent-strong) }
+.hl-act svg { width: 15px; height: 15px }
+
+.hl-foot { display: grid; gap: 8px; justify-items: start; padding-top: 2px; border-top: 1px solid var(--line-soft) }
+.hl-foot > p { color: var(--ink-3); font-size: 0.78em; line-height: 1.4; padding-top: 10px }
+.hl-foot p + p { padding-top: 0 }
+.hl-foot b { color: var(--ink-2) }
+.hl-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent-strong); cursor: pointer; text-decoration: underline }
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-card, .hl-act, .hl-pill-open { transition: none }
+}

@@ -22,14 +22,15 @@
 // v15: Pure theme pack (neutral white / true black) and grouped appearance settings.
 // v26: media viewer physics (js/spring.js), shared-element open/close.
 // v25: pop menus restyled to the original look (reference-ui.css, popmenu-skin.js).
-const CACHE_VERSION = 'wisp-shell-v26';
+// v27: Highlights (js/highlights.js, js/highlights-core.js, highlights.css).
+const CACHE_VERSION = 'wisp-shell-v27';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
-  '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/auth.css', '/manifest.webmanifest',
+  '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/manifest.webmanifest',
   '/js/app.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/chats.js', '/js/composer.js',
   '/js/crypto.js', '/js/gallery.js', '/js/spring.js', '/js/media-browser.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/motion.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
-  '/js/thread.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
+  '/js/thread.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/wisp-logo.png',
   '/assets/auth-hero.jpg',
 ];

@@ -9,6 +9,7 @@ import { warmAllCached } from './cache.js';
 import { initOutbox } from './outbox.js';
 import { resumePendingUploads } from './upload.js';
 import { mountThread } from './thread.js';
+import { mountHighlights } from './highlights.js';
 import { mountComposer } from './composer.js';
 import { mountCalls, setIceServers } from './calls.js';
 import { openChatInfo, searchInChat, runSearch, viewPeople, viewCalls, viewSaved, openSide, convMenu, openPhotoViewer, openProfileCard } from './panels.js';
@@ -138,7 +139,7 @@ function startOffline(snap) {
   hideBoot();
   $('#auth').hidden = true; $('#app').hidden = false;
   paintRailAvatar(S.me);
-  mountThread(); mountComposer(); mountCalls(); wireChrome();
+  mountThread(); mountHighlights(); mountComposer(); mountCalls(); wireChrome();
   renderChatList();
   initOutbox();
   toast('You are offline. Showing saved chats.');
@@ -158,7 +159,7 @@ async function start() {
     if (!await twoStepGate()) return;
     $('#app').hidden = false;
 
-    mountThread(); mountComposer(); mountCalls(); wireChrome();
+    mountThread(); mountHighlights(); mountComposer(); mountCalls(); wireChrome();
     await loadFolders();
     await loadChats();
     saveSnap();

@@ -8,6 +8,7 @@ import { notify } from './notify.js';
 import { getMemThread, warmCache } from './cache.js';
 import { mergeIntoThread } from './outbox.js';
 import './popmenu-skin.js';
+import { rememberUnread, refreshHighlightsBanner, hideHighlightsBanner } from './highlights.js';
 
 export async function loadPeople(ids) {
   const need = [...new Set(ids.filter(Boolean))].filter(id => !S.people.has(id));
@@ -216,6 +217,7 @@ export function closeChat() {
   if (S.chat) S.pendingByChat.set(S.chat.chat_id, S.pending);
   S.pending = [];
   S.chat = null; S.msgs = []; S.selection.clear(); S.msgsReady = false;
+  S.unreadSince = null; hideHighlightsBanner();
   drop('chat');
   $('#conv-inner').hidden = true;
   $('#conv-empty').hidden = false;
@@ -258,6 +260,7 @@ export async function openChat(chatId) {
   S.pending = S.pendingByChat.get(chatId) || [];
 
   S.chat = c; S.msgs = []; S.members = []; S.selection.clear(); S.replyTo = null;
+  S.unreadSince = null; hideHighlightsBanner();
   S.msgsReady = false;
   resetJumpPill();
   // This chat's own accent and wallpaper, right now, synchronously, before
@@ -290,6 +293,8 @@ export async function openChat(chatId) {
 
     S.members = await sel('chat_members', { select: '*', eq: { chat_id: chatId } });
     if (myToken !== S.chatToken) return;
+    // Remember when this chat was last read *before* mark_read below overwrites it: Highlights' "since you left".
+    rememberUnread(chatId, S.members.find(x => x.user_id === S.me.id)?.last_read_at, c.unread);
     rememberChatStyle();
     applyChatStyle();
     await loadPeople(S.members.map(m => m.user_id));
@@ -316,6 +321,7 @@ export async function openChat(chatId) {
     renderThread(false);
     applyWallpaper();
     subscribeChat(chatId);
+    refreshHighlightsBanner(chatId);   // not awaited: the banner must never slow the chat down
     await rpc('mark_delivered', { p_chat: chatId }).catch(() => {});
     await rpc('mark_read', { p_chat: chatId }).catch(() => {});
     if (myToken !== S.chatToken) return;

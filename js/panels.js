@@ -6,6 +6,7 @@ import { saveChatStyle, startStyleDraft, setStyleDraft, cancelStyleDraft, styleD
 import { thumbUrl, attUrl, compressImage } from './media.js';
 import { buildMediaBrowser as buildGallery } from './media-browser.js';
 import { jumpTo, renderThread } from './thread.js';
+import { openHighlights } from './highlights.js';
 
 export function openSide(node) {
   const side = $('#side'), app = $('#app');
@@ -262,6 +263,7 @@ export function convMenu(e) {
   popMenu([
     { label: c.type === 'dm' ? 'Contact info' : 'Group info', icon: 'info', onclick: openChatInfo },
     { label: 'Search in chat', icon: 'search', onclick: searchInChat },
+    { label: 'Highlights', icon: 'list', onclick: () => openHighlights() },
     { label: 'Catch me up', icon: 'spark', onclick: () => openDigest() },
     { sep: true },
     { label: 'Theme & wallpaper', icon: 'palette', onclick: openChatStyle },
@@ -470,6 +472,7 @@ export async function openChatInfo() {
 
   wrap.append(igroup('Housekeeping',
     iaction('download', 'Export conversation', 'Save a copy as a file', exportChat, 'blue'),
+    iaction('list', 'Highlights', 'What needs you, what is due, what can wait', () => openHighlights(), 'accent'),
     iaction('spark', 'Catch me up', 'A short summary of what you missed', openDigest, 'violet'),
     iaction('eraser', 'Clear history', 'Removes it for you only', clearHistory, 'rose', true)));
 

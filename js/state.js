@@ -26,6 +26,7 @@ export const S = {
   keys: null,          // { pub, priv } CryptoKeys
   chatKeys: new Map(), // chat_id -> AES CryptoKey
   unlocked: new Set(), // chat ids unlocked this session
+  unreadSince: null,   // { chatId, at, unread }: when the open chat was last read, captured before mark_read
 };
 
 const subs = new Map();

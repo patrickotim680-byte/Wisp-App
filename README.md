@@ -190,7 +190,7 @@ preview, bubble radius, wallpapers with opacity and blur, per-contact accent
 and nickname, notification sounds incl. custom upload, reduce motion, high
 contrast, animation speed, user-defined chat tabs. All of it in
 `user_settings`, so it follows the account across devices.
-**Beyond WhatsApp** scheduled and recurring sends invisible to the recipient
+**Beyond WhatsApp** Highlights (per-chat priority view: every message ranked High / Medium / Low with the exact reason, deadlines read from the text, and a count of what can wait; rule-based, no AI), scheduled and recurring sends invisible to the recipient
 until dispatch, SQL "catch me up" digest, app-wide focus mode with quiet
 hours, cross-chat full-text search, per-chat PIN lock, pinned-messages list
 separate from stars, bookmarks with notes, conversation export to text or PDF,

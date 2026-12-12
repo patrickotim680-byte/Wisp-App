@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="/ui-motion.css" />
 <!-- shared media grid + viewer (js/gallery.js) -->
 <link rel="stylesheet" href="/media-gallery.css" />
+<link rel="stylesheet" href="/highlights.css" />
 <!-- sign-in / sign-up screen; last on purpose, it overrides the auth rules above -->
 <link rel="stylesheet" href="/auth.css" />
 </head>
@@ -154,6 +155,15 @@
       </div>
 
       <div class="thread" id="thread"></div>
+      <!-- Highlights banner: shares the thread's grid cell, floats over its top edge -->
+      <div class="hl-pill" id="hl-pill" hidden>
+        <button class="hl-pill-open" id="hl-pill-open" type="button">
+          <span class="hl-dot" aria-hidden="true"></span>
+          <span class="hl-pill-text" id="hl-pill-text"></span>
+          <span class="ico" data-size="14" aria-hidden="true">chevron</span>
+        </button>
+        <button class="hl-pill-x" id="hl-pill-x" type="button" aria-label="Dismiss"><span class="ico" data-size="13" aria-hidden="true">x</span></button>
+      </div>
       <button class="jump-new" id="jump-new" type="button" hidden>
         <span class="ico" data-size="16" aria-hidden="true">down</span><span id="jump-new-count"></span>
       </button>
