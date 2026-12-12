@@ -24,7 +24,8 @@
 // v25: pop menus restyled to the original look (reference-ui.css, popmenu-skin.js).
 // v27: Highlights (js/highlights.js, js/highlights-core.js, highlights.css).
 // v28: call-denoiser.js precached (calls could lose noise removal offline); voice notes stay in their own chat.
-const CACHE_VERSION = 'wisp-shell-v28';
+// v29: chat photos/videos open in the fluid media viewer; calls list has no dividers.
+const CACHE_VERSION = 'wisp-shell-v29';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/manifest.webmanifest',

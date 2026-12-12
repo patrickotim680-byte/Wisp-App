@@ -92,8 +92,7 @@
 /* Calls */
 #app:has([data-nav="calls"].is-on) .search-wrap{margin:0 var(--r-pad) 10px}
 #app:has([data-nav="calls"].is-on) .folders{display:flex;gap:8px;padding:0 var(--r-pad) 6px}
-#app:has([data-nav="calls"].is-on) .list-body .row::after{left:calc(var(--r-pad) + var(--r-av) + 14px)}
-#app:has([data-nav="calls"].is-on) .list-body .row:last-child::after{content:none}
+#app:has([data-nav="calls"].is-on) .list-body .row::after{content:none}
 #app:has([data-nav="calls"].is-on) .chip{border-radius:99px;padding:9px 17px;border:1px solid var(--r-line);background:none;color:var(--r-ink)}
 #app:has([data-nav="calls"].is-on) .chip.is-on{background:var(--r-ink);color:var(--r-sheet)}
 #app .list-body .call-line{display:flex;align-items:center;gap:8px;color:var(--r-sub)}

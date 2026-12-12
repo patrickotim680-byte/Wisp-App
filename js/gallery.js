@@ -71,6 +71,14 @@ function originFor(r) {
   for (const host of hostsByRow.get(r) || []) {
     if (host.isConnected && !host.closest('.mgv')) return host;
   }
+  // The chat redraws its bubbles (and swaps the row objects) on every status
+  // tick, so also find the picture by message id: the viewer must grow out of,
+  // and shrink back into, whichever bubble is on screen right now.
+  if (r.id != null) {
+    for (const host of document.querySelectorAll('[data-media-id]')) {
+      if (host.dataset.mediaId === String(r.id) && host.isConnected && !host.closest('.mgv')) return host;
+    }
+  }
   return null;
 }
 
@@ -255,11 +263,14 @@ const decoded = img => (img.decode ? img.decode().then(() => true, () => img.com
     img.addEventListener('error', () => res(false), { once: true });
   }));
 
-export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, onShowInChat }) {
+/* `minimal` is the in-chat viewer: just the picture on black, no bars, no
+   buttons, no filmstrip. Tap anywhere (or pull it away) and it shrinks back
+   into the bubble it came from. */
+export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, onShowInChat = () => {}, minimal = false }) {
   if (!items.length) return null;
   const n = items.length;
   const prevFocus = document.activeElement;
-  const layer = h('div', { class: 'mgv is-flying', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Media viewer' });
+  const layer = h('div', { class: 'mgv is-flying' + (minimal ? ' is-minimal' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Media viewer' });
   const nameEl = h('b', { class: 'mgv-name' });
   const whenEl = h('small', { class: 'mgv-when' });
   const track = h('div', { class: 'mgv-track', tabindex: '-1' });
@@ -728,8 +739,13 @@ export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, o
   track.addEventListener('click', e => {
     if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); return; }
     if (e.target.closest('video, .mgv-err, .pip-open')) return;
-    // Wait out a possible second tap before hiding the chrome.
+    // Wait out a possible second tap (double-tap zoom) before acting on this one.
     clearTimeout(tapT);
+    if (minimal) {
+      const x = e.clientX, y = e.clientY;
+      tapT = setTimeout(() => { if (st[cur].s > 1.01) zoomAt(x, y); else close(); }, 270);
+      return;
+    }
     tapT = setTimeout(() => layer.classList.toggle('chrome-off'), items[cur]?.kind === 'video' ? 0 : 270);
   }, true);
   track.addEventListener('pointerdown', onDown);
@@ -750,14 +766,12 @@ export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, o
       class: 'mgv-thumb' + (vid ? ' is-video' : ''), type: 'button', role: 'option',
       'aria-label': `${vid ? 'Video' : 'Photo'} ${i + 1} of ${n}`, onclick: () => goto(i),
     });
-    fillThumb(t, r, getThumb);
-    thumbs.push(t);
-    strip.append(t);
+    if (!minimal) { fillThumb(t, r, getThumb); thumbs.push(t); strip.append(t); }
   });
 
   layer.append(
     track,
-    h('div', { class: 'mgv-ui' },
+    minimal ? null : h('div', { class: 'mgv-ui' },
       h('div', { class: 'mgv-bar' },
         h('button', { class: 'mgv-btn', type: 'button', title: 'Close', 'aria-label': 'Close', onclick: () => close() }, iconEl('back', 22)),
         h('div', { class: 'mgv-who' }, nameEl, whenEl),

@@ -1,8 +1,9 @@
-import { audio, playTrack, isCurrent, watch, floatVideo } from './player.js';
+import { audio, playTrack, isCurrent, watch } from './player.js';
 import { sb, rpc, ins, del } from './db.js';
 import { person, S, nameOf } from './state.js';
 import { avatarData, $, h, clear, linkify, firstUrl, clock, dayLabel, dur, bytes, initials, toast, oops, modal, closeModal, confirmBox, promptBox, iconEl, debounce } from './util.js';
 import { attUrl, thumbUrl } from './media.js';
+import { openMediaViewer } from './gallery.js';
 import { openBody } from './crypto.js';
 import { getCachedThread, setCachedThread } from './cache.js';
 import { openCallDetails } from './calls.js';
@@ -405,7 +406,8 @@ function renderBody(m, bub) {
       const box = h('div', { class: 'media is-loading' + (isVid ? ' is-video' : '') });
       box.style.setProperty('--ar', ar.toFixed(3));
       bub.append(box);
-      const open = async ev => { ev.stopPropagation(); lightbox(await attUrl(a), a.mime); };
+      box.dataset.mediaId = m.id;
+      const open = ev => { ev.stopPropagation(); openChatMedia(m); };
       thumbUrl(a).then(u => {
         if (!u) { box.classList.remove('is-loading'); box.classList.add('is-empty'); return; }
         const img = h('img', { src: u, alt: isVid ? 'Video' : 'Photo', loading: 'lazy', decoding: 'async', onclick: open });
@@ -489,16 +491,24 @@ function renderBody(m, bub) {
   }
 }
 
-function lightbox(url, mime) {
-  modal(mime?.startsWith('video') ? h('video', { src: url, controls: true, autoplay: true })
-    : h('img', { src: url, style: { borderRadius: '12px' } }),
-    h('div', { class: 'modal-actions' },
-      h('a', { class: 'btn', href: url, download: '', target: '_blank', rel: 'noopener' }, 'Download'),
-      mime?.startsWith('video') && h('button', { class: 'btn', onclick: () => {
-        const time = document.querySelector('#modal video')?.currentTime;
-        closeModal(); floatVideo(url, time);
-      } }, 'Picture in picture'),
-      h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')));
+/* Photos and videos in a chat open in the same fluid viewer as the Media
+   gallery, in its bare form: the picture grows out of its bubble, you swipe
+   between the chat's other pictures, and a tap or a pull dismisses it. */
+const fullMemo = new Map(), thumbMemo = new Map();
+const memo = (cache, fn) => r => {
+  const k = r.id;
+  if (!cache.has(k)) cache.set(k, Promise.resolve().then(() => fn(r.attachment)).catch(() => null));
+  return cache.get(k);
+};
+const chatFull = memo(fullMemo, attUrl), chatThumb = memo(thumbMemo, thumbUrl);
+
+function openChatMedia(m) {
+  const all = S.msgs.filter(x => (x.kind === 'image' || x.kind === 'video') && x.attachment?.path && !x.view_once && !x.deleted_all);
+  let at = all.findIndex(x => x.id === m.id);
+  if (at < 0) { all.push(m); at = all.length - 1; }
+  // Bound the work for a chat with hundreds of pictures: 30 either side is plenty.
+  const lo = Math.max(0, at - 30), items = all.slice(lo, at + 31);
+  openMediaViewer({ items, index: at - lo, nameOf, getFull: chatFull, getThumb: chatThumb, minimal: true });
 }
 
 /* ── voice notes ───────────────────────────────────────────────────────── */
