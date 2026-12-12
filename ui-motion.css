@@ -377,3 +377,21 @@ dialog#modal[open]::backdrop { animation: fade-in 0.3s var(--glide) both; }
 }
 html[data-motion="reduce"] :is(.app .conv, .app .list, .msg .bub, .online-dot, .conv-face::after, dialog#modal[open], dialog#modal::backdrop) { animation: none !important; }
 html[data-motion="reduce"].theme-fade, html[data-motion="reduce"].theme-fade * { transition: none !important; }
+
+/* ── pop menu micro-interactions ──────────────────────────────────
+   Only opacity and transform move, so nothing reflows. The blur is set
+   once and faded with the scrim, never switched on and off mid-animation. */
+.pop-scrim,.pop-scrim.is-open{background:#0000004d;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.pop-scrim{opacity:0;transition:opacity .14s ease-in}
+.pop-scrim.is-open{opacity:1;transition:opacity .18s ease-out}
+.pop-scrim .pop-menu{opacity:1;backdrop-filter:none;-webkit-backdrop-filter:none;scrollbar-width:none;
+  overscroll-behavior:contain;touch-action:pan-y;transform:none;transition:transform .36s cubic-bezier(.22,1.18,.36,1)}
+.pop-scrim:not(.is-open) .pop-menu{transform:translateY(8px) scale(.96);transition:transform .14s cubic-bezier(.4,0,1,1)}
+.pop-menu::-webkit-scrollbar{display:none}
+.pop-scrim .pop-menu .pop-item{-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  transition:transform .32s cubic-bezier(.22,1.25,.36,1),background-color .24s ease-out}
+.pop-scrim .pop-menu .pop-item:active{transform:scale(.97);background-color:#ffffff1f;transition-duration:.06s}
+/* a closing menu can't fire a second action; the scrim still absorbs the tap */
+.pop-scrim:not(.is-open) .pop-item{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.pop-scrim .pop-menu,.pop-scrim .pop-menu .pop-item{transform:none!important;transition:none}}
+html[data-motion="reduce"] .pop-scrim :is(.pop-menu,.pop-item){transform:none!important;transition:none}

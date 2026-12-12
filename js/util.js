@@ -409,6 +409,8 @@ export function popMenu(items, opts = {}) {
   // Added before placePop() so the menu is measured at its full height.
   menu.append(h('button', { class: 'pop-item pop-cancel', type: 'button', onclick: closePop },
     h('span', { class: 'pop-label', text: 'Cancel' })));
+  // iOS Safari only applies :active (the press effect) with a touch listener.
+  menu.addEventListener('touchstart', () => {}, { passive: true });
   scrim.append(menu);
   document.body.append(scrim);
   placePop(menu, opts);
