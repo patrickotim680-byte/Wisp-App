@@ -235,14 +235,14 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
   /* selection ------------------------------------------------------- */
   const titleEl = h('h3', { class: 'md-title' }, 'Media');
   const refreshSel = () => {
-    root.querySelectorAll('.md-pick').forEach(b => b.classList.toggle('is-on', picked.has(b.dataset.id)));
+    root.querySelectorAll('.md-pick').forEach(b => { b.hidden = !picked.size; b.classList.toggle('is-on', picked.has(b.dataset.id)); });
     root.classList.toggle('is-selecting', picked.size > 0);
     selBar.hidden = !picked.size;
     swapText(titleEl, picked.size ? `${picked.size} selected` : 'Media');
   };
   const pick = (r, list) => {
     const b = h('button', {
-      class: 'md-pick' + (list ? ' is-list' : ''), type: 'button', 'aria-label': 'Select', dataset: { id: r.id },
+      class: 'md-pick' + (list ? ' is-list' : ''), type: 'button', hidden: true, 'aria-label': 'Select', dataset: { id: r.id },
       onclick: e => { e.stopPropagation(); picked.has(r.id) ? picked.delete(r.id) : picked.add(r.id); refreshSel(); },
     }, ico('check', 'md-tick'));
     return b;
@@ -250,10 +250,15 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
 
   /* Long press starts selecting; after that a plain tap toggles. */
   const selectable = (el, r, onTap) => {
-    const hold = () => { picked.add(r.id); refreshSel(); };
+    let openedAt = 0;
+    const hold = at => {
+      if (Date.now() - openedAt < 800) return; // touch timer and contextmenu both fire
+      openedAt = Date.now();
+      if (picked.size) { picked.add(r.id); refreshSel(); } else itemMenu(r, at);
+    };
     longPress(el, hold);
     el.addEventListener('pointerdown', () => delete el.dataset.pressed);
-    el.addEventListener('contextmenu', e => { e.preventDefault(); el.dataset.pressed = '1'; hold(); });
+    el.addEventListener('contextmenu', e => { e.preventDefault(); el.dataset.pressed = '1'; hold({ x: e.clientX, y: e.clientY }); });
     el.addEventListener('click', () => {
       if (el.dataset.pressed) { delete el.dataset.pressed; return; }
       if (!picked.size) return onTap();
@@ -262,24 +267,56 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
     });
   };
   const chosen = () => all.filter(r => picked.has(r.id));
-  const save = async () => {
-    let failed = 0;
-    for (const r of chosen()) {
-      try {
-        const res = await fetch(await getFull(r));
-        if (!res.ok) throw new Error(res.status);
-        const blob = await res.blob();
-        const ext = (blob.type.split('/')[1] || 'bin').split(';')[0].replace('jpeg', 'jpg');
-        const a = h('a', { href: URL.createObjectURL(blob), download: r.attachment.name || `wisp-${r.id.slice(0, 8)}.${ext}` });
-        document.body.append(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      } catch { failed++; }
+  const toFile = async r => {
+    const res = await fetch(await getFull(r));
+    if (!res.ok) throw new Error('That file is not available.');
+    const blob = await res.blob();
+    const ext = (blob.type.split('/')[1] || 'bin').split(';')[0].replace('jpeg', 'jpg');
+    return new File([blob], r.attachment.name || `wisp-${String(r.id).slice(0, 8)}.${ext}`, { type: blob.type });
+  };
+  const download = file => {
+    const a = h('a', { href: URL.createObjectURL(file), download: file.name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+  const share = async files => {
+    if (!navigator.canShare?.({ files })) return toast('This browser can\u2019t share this file. Use Save instead.', true);
+    try { await navigator.share({ files }); }
+    catch (e) {
+      if (e.name === 'AbortError') return;
+      // The download outlasted the tap; a fresh tap is needed to open the sheet.
+      if (e.name === 'NotAllowedError' && await confirmBox('Ready to share', 'Your file is loaded.', 'Share')) return share(files);
+      toast('Could not share that file.', true);
     }
-    toast(failed ? `${failed} could not be saved.` : 'Saved to your Downloads', !!failed);
+  };
+  /* Runs an action on the files, clearing the selection afterwards. */
+  const withFiles = async (loading, action) => {
+    try { await action(await loading); } catch (e) { toast(e?.message || 'That did not work.', true); }
     picked.clear(); refreshSel();
   };
-  const remove = async () => {
-    const list = chosen();
+  const load = list => { const p = Promise.all(list.map(toFile)); p.catch(() => {}); return p; };
+  const save = list => withFiles(load(list), files => { files.forEach(download); toast('Saved to your Downloads'); });
+  const forward = async list => (await import('./thread.js')).forwardPicker(list.map(r => r.id));
+
+  const itemMenu = (r, at) => {
+    const loading = load([r]); // start now so Share and Save respond at once
+    popMenu([
+      { label: 'Share', icon: 'send', onclick: () => withFiles(loading, share) },
+      { label: 'Forward', icon: 'fwd', onclick: () => forward([r]) },
+      { label: 'Save to phone', icon: 'download', onclick: () => withFiles(loading, f => { f.forEach(download); toast('Saved to your Downloads'); }) },
+      window.showSaveFilePicker && { label: 'Save to folder\u2026', icon: 'file', onclick: async () => {
+        try {
+          const target = await window.showSaveFilePicker({ suggestedName: r.attachment.name || 'wisp-file' });
+          const out = await target.createWritable();
+          await out.write((await loading)[0]); await out.close(); toast('Saved');
+        } catch (e) { if (e.name !== 'AbortError') toast('Could not save there.', true); }
+      } },
+      { label: 'Show in chat', icon: 'chat', onclick: () => onShowInChat(r) },
+      { label: 'Select', icon: 'check', onclick: () => { picked.add(r.id); refreshSel(); } },
+      { label: 'Delete', icon: 'trash', danger: true, onclick: () => remove([r]) },
+    ], { ...at, title: r.attachment?.name || 'Media' });
+  };
+  const remove = async list => {
     if (!await confirmBox(`Delete ${list.length} item(s)?`, 'Removes these messages for you only.', 'Delete')) return;
     try {
       for (const r of list) { await onDelete(r); all = all.filter(x => x !== r); picked.delete(r.id); }
@@ -287,8 +324,10 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
     draw();
   };
   const selBar = h('div', { class: 'md-selbar', hidden: true },
-    h('button', { type: 'button', onclick: save }, 'Save to phone'),
-    h('button', { type: 'button', class: 'is-danger', onclick: remove }, 'Delete'));
+    h('button', { type: 'button', onclick: () => withFiles(load(chosen()), share) }, 'Share'),
+    h('button', { type: 'button', onclick: () => forward(chosen()) }, 'Forward'),
+    h('button', { type: 'button', onclick: () => save(chosen()) }, 'Save'),
+    h('button', { type: 'button', class: 'is-danger', onclick: () => remove(chosen()) }, 'Delete'));
 
   /* audio ----------------------------------------------------------- */
   let player = null, playingId = null;

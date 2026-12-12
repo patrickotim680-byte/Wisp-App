@@ -20,7 +20,7 @@
 // precached so the full UI is available offline from the first load.
 // v16: grouped settings, last-message previews, no tap boxes.
 // v15: Pure theme pack (neutral white / true black) and grouped appearance settings.
-const CACHE_VERSION = 'wisp-shell-v21';
+const CACHE_VERSION = 'wisp-shell-v22';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/auth.css', '/manifest.webmanifest',
@@ -88,7 +88,11 @@ self.addEventListener('fetch', event => {
       if (res && res.ok) cache.put(event.request, res.clone());
       return res;
     }).catch(() => null);
-    return cached || (await revalidate) || new Response('Offline and not yet cached.', { status: 503 });
+    // Newest code first so a deploy shows on the next open; the cache covers
+    // offline and very slow connections.
+    const slow = new Promise(r => setTimeout(r, 3000, null));
+    const fresh = await Promise.race([revalidate, cached ? slow : revalidate]);
+    return (fresh?.ok && fresh) || cached || new Response('Offline and not yet cached.', { status: 503 });
   })());
 });
 
