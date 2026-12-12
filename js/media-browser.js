@@ -10,6 +10,7 @@
    any panel width. */
 import { h, clear, bytes, dur, popMenu, toast, longPress, confirmBox } from './util.js';
 import { fillThumb, openMediaViewer, groupByMonth, isVisual } from './gallery.js';
+import { audio, playTrack, isCurrent, watch } from './player.js';
 import { MOTION, ensureMotion, animate, enter, stagger, swapText, expand, collapse, reduced, whenAttached } from './motion.js';
 
 const ICONS = {
@@ -271,22 +272,27 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
     const res = await fetch(await getFull(r));
     if (!res.ok) throw new Error('That file is not available.');
     const blob = await res.blob();
-    const ext = (blob.type.split('/')[1] || 'bin').split(';')[0].replace('jpeg', 'jpg');
-    return new File([blob], r.attachment.name || `wisp-${String(r.id).slice(0, 8)}.${ext}`, { type: blob.type });
+    const type = blob.type.split(';')[0] || r.attachment.mime || 'application/octet-stream';
+    const known = { 'audio/webm': 'weba', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'image/jpeg': 'jpg', 'video/quicktime': 'mov' };
+    const ext = known[type] || type.split('/')[1] || 'bin';
+    let name = r.attachment.name || `wisp-${String(r.id).slice(0, 8)}`;
+    if (type.startsWith('audio/') || !/\.\w{2,5}$/.test(name)) name = `${name.replace(/\.\w{2,5}$/, '')}.${ext}`;
+    return new File([blob], name, { type });
   };
   const download = file => {
     const a = h('a', { href: URL.createObjectURL(file), download: file.name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
-  const share = async files => {
-    if (!navigator.canShare?.({ files })) return toast('This browser can\u2019t share this file. Use Save instead.', true);
+  const share = async (files, retried) => {
+    const fallback = () => { files.forEach(download); toast('This browser can\u2019t share this type, so it was saved to Downloads.'); };
+    if (!navigator.canShare?.({ files })) return fallback();
     try { await navigator.share({ files }); }
     catch (e) {
       if (e.name === 'AbortError') return;
-      // The download outlasted the tap; a fresh tap is needed to open the sheet.
-      if (e.name === 'NotAllowedError' && await confirmBox('Ready to share', 'Your file is loaded.', 'Share')) return share(files);
-      toast('Could not share that file.', true);
+      // A slow download can outlast the tap: ask once for a fresh one.
+      if (e.name === 'NotAllowedError' && !retried && await confirmBox('Ready to share', 'Your file is loaded.', 'Share')) return share(files, true);
+      fallback();
     }
   };
   /* Runs an action on the files, clearing the selection afterwards. */
@@ -330,25 +336,10 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
     h('button', { type: 'button', class: 'is-danger', onclick: () => remove(chosen()) }, 'Delete'));
 
   /* audio ----------------------------------------------------------- */
-  let player = null, playingId = null;
   const syncPlay = () => root.querySelectorAll('.md-play').forEach(b =>
-    b.classList.toggle('is-on', !!player && !player.paused && b.dataset.id === playingId));
-  const togglePlay = async r => {
-    if (player && playingId === r.id) { player.paused ? player.play().catch(() => {}) : player.pause(); return; }
-    if (player) player.pause();
-    try {
-      const url = await getFull(r);
-      if (!url) return toast('That file is not available.', true);
-      player = new Audio(url);
-      playingId = r.id;
-      player.addEventListener('play', syncPlay);
-      player.addEventListener('pause', syncPlay);
-      player.addEventListener('ended', syncPlay);
-      // leaving the screen must not leave a voice note playing behind it
-      player.addEventListener('timeupdate', () => { if (!root.isConnected) player.pause(); });
-      await player.play();
-    } catch { toast('That file could not be played.', true); }
-  };
+    b.classList.toggle('is-on', isCurrent(b.dataset.id) && !audio.paused));
+  const togglePlay = r => playTrack(String(r.id), r.kind === 'voice' ? `Voice message \u00b7 ${nameOf(r.sender_id)}` : (r.attachment?.name || 'Audio'), () => getFull(r))
+    .catch(() => toast('That file could not be played.', true));
 
   /* pieces ---------------------------------------------------------- */
   const cell = (r, list) => {
@@ -530,6 +521,7 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
 
   paintSeg(false);
   draw();
+  watch(root, syncPlay);
   whenAttached(root, () => {
     enter(root.closest('.side') || root, { x: 18, y: 0, duration: MOTION.screen });
     stagger(root.firstChild.children, { y: 8, step: 24, max: 5, delay: 40, duration: MOTION.base });

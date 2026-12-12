@@ -1,3 +1,4 @@
+import { audio, playTrack, isCurrent, watch, floatVideo } from './player.js';
 import { sb, rpc, ins, del } from './db.js';
 import { person, S, nameOf } from './state.js';
 import { avatarData, $, h, clear, linkify, firstUrl, clock, dayLabel, dur, bytes, initials, toast, oops, modal, closeModal, confirmBox, promptBox, iconEl, debounce } from './util.js';
@@ -493,6 +494,10 @@ function lightbox(url, mime) {
     : h('img', { src: url, style: { borderRadius: '12px' } }),
     h('div', { class: 'modal-actions' },
       h('a', { class: 'btn', href: url, download: '', target: '_blank', rel: 'noopener' }, 'Download'),
+      mime?.startsWith('video') && h('button', { class: 'btn', onclick: () => {
+        const time = document.querySelector('#modal video')?.currentTime;
+        closeModal(); floatVideo(url, time);
+      } }, 'Picture in picture'),
       h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')));
 }
 
@@ -522,16 +527,17 @@ function voicePlayer(m, bub) {
     }
   };
   requestAnimationFrame(() => draw(0));
-  let audio;
-  btn.onclick = async e => {
+  const id = String(m.id);
+  let mine = false;
+  watch(row, () => {
+    const on = isCurrent(id);
+    btn.innerHTML = ''; btn.append(iconEl(on && !audio.paused ? 'pause' : 'play', 18));
+    if (on) { mine = true; draw(audio.currentTime / (audio.duration || 1)); time.textContent = dur(audio.currentTime); }
+    else if (mine) { mine = false; draw(0); time.textContent = dur(a.duration || 0); }
+  });
+  btn.onclick = e => {
     e.stopPropagation();
-    if (!audio) {
-      audio = new Audio(await attUrl(a));
-      audio.ontimeupdate = () => { draw(audio.currentTime / (audio.duration || 1)); time.textContent = dur(audio.currentTime); };
-      audio.onended = () => { btn.innerHTML = ''; btn.append(iconEl('play', 18)); draw(0); time.textContent = dur(a.duration || 0); };
-    }
-    if (audio.paused) { audio.play(); btn.innerHTML = ''; btn.append(iconEl('pause', 18)); }
-    else { audio.pause(); btn.innerHTML = ''; btn.append(iconEl('play', 18)); }
+    playTrack(id, `Voice message \u00b7 ${S.chat?.name || ''}`, () => attUrl(a)).catch(oops);
   };
   if (m.meta?.transcript) bub.append(h('div', { class: 'hint', style: { marginTop: '4px' } }, '“' + m.meta.transcript + '”'));
 }

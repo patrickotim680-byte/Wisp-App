@@ -338,3 +338,29 @@ html[data-motion="reduce"] #app :is(.msg.arrive .bub,.msg.arrive .msg-av){animat
 .conv-id,.conv-id:hover,.conv-id:active,.conv-id:focus,.conv-face:focus{background:none!important;box-shadow:none}
 .conv-id:focus:not(:focus-visible),.conv-face:focus:not(:focus-visible),
 :is(button,[role="button"],summary):focus:not(:focus-visible){outline:none!important}
+
+/* iOS-style menus and sheets */
+.pop-menu,dialog#modal,dialog#modal :is(h3,label,input,button,p){font-family:-apple-system,"Figtree",system-ui,sans-serif;letter-spacing:-.01em}
+.pop-menu{width:250px;box-sizing:border-box;border-radius:14px;padding:0;overflow-x:hidden}
+.pop-menu .pop-title{padding:11px 16px;text-align:center;font-size:13px;opacity:.6;border-bottom:.5px solid rgb(128 128 128/.35)}
+.pop-menu .pop-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0 16px;border-radius:0;font-size:17px;font-weight:400;text-align:left;border-bottom:.5px solid rgb(128 128 128/.35)}
+.pop-menu .pop-item svg{order:2;width:19px;height:19px}
+.pop-menu .pop-gap,.pop-menu .pop-cancel,.pop-menu .pop-sep{display:none}
+dialog#modal h3{text-align:center;font-size:17px;font-weight:600;margin:0}
+dialog#modal p{text-align:center;font-size:13px}
+dialog#modal label{font-size:13px}
+dialog#modal input:not([type=checkbox]){font-size:17px;border:0;border-radius:10px;padding:11px 14px;background:rgb(128 128 128/.24);box-shadow:none;outline:0}
+dialog#modal .modal-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+dialog#modal .btn{border-radius:12px;min-height:46px;font-size:17px;font-weight:600}
+
+/* now playing + floating video */
+.np{position:fixed;z-index:80;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;align-items:center;gap:6px;overflow:hidden;padding:4px 6px;border-radius:14px;background:rgb(30 30 32/.92);color:#fff;backdrop-filter:blur(20px);box-shadow:0 8px 24px rgb(0 0 0/.3);font:500 14px/1.3 -apple-system,"Figtree",system-ui,sans-serif}
+.np button{width:38px;height:38px;border:0;background:none;color:inherit;font-size:14px}
+.np span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.np i{position:absolute;left:0;bottom:0;height:2px;background:#0a84ff}
+.pip{position:fixed;z-index:85;right:12px;top:80px;width:min(62vw,300px);border-radius:14px;overflow:hidden;background:#000;box-shadow:0 14px 40px rgb(0 0 0/.45)}
+.pip video{display:block;width:100%;max-height:45vh}
+.pip-grip{display:flex;align-items:center;justify-content:space-between;height:32px;padding-left:12px;touch-action:none;color:#fff;cursor:move}
+.pip-grip span{width:36px;height:4px;border-radius:2px;background:#ffffff66}
+.pip-grip button{width:36px;height:32px;border:0;background:none;color:#fff}
+.pip-open{position:absolute;z-index:3;top:8px;left:50%;transform:translateX(-50%);border:0;border-radius:99px;padding:9px 14px;background:rgb(40 40 42/.85);color:#fff;font-size:13px;font-weight:600}

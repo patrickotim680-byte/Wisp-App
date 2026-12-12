@@ -1,3 +1,4 @@
+import { floatVideo } from './player.js';
 // Shared media browser, modelled on the Photos app rather than a plain thumbnail
 // dump: an edge-to-edge grid grouped by month with sticky month headers, a
 // filter control, a files list underneath, and a full-screen viewer that pages
@@ -227,6 +228,12 @@ export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, o
       if (vid) {
         node = h('video', { src: full, controls: true, playsinline: true, preload: 'metadata', poster: r.attachment?.thumb ? thumb : null });
         node.addEventListener('loadeddata', () => page.classList.add('is-ready'), { once: true });
+        const video = node;
+        page.append(h('button', { type: 'button', class: 'pip-open', onclick: e => {
+          e.stopPropagation();
+          const at = video.currentTime;
+          video.pause(); close(); floatVideo(full, at);
+        } }, 'Picture in picture'));
       } else {
         // The small image is already cached by the grid, so it paints at once;
         // the full-size one replaces it when it has finished decoding.
