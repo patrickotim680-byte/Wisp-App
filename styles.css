@@ -1033,3 +1033,7 @@ mark { background: var(--accent-quiet); color: inherit; border-radius: 3px }
 
 .arch-row { display: flex; align-items: center; gap: 18px; width: 100%; padding: 14px 22px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .arch-row b { flex: 1; }
+
+.row-marks { display: flex; align-items: center; gap: 7px; }
+.row-mark { display: grid; color: var(--ink-3); }
+.row-mark svg { width: 18px; height: 18px; }

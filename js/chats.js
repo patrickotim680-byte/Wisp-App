@@ -110,6 +110,14 @@ const previewText = c => {
 
 export const chatPhoto = c => c.icon_url || (c.type === 'dm' ? person(c.other_id)?.photo_url : null) || null;
 
+/* Solid status glyphs, sat under the time the way iPhone messengers do it. */
+const PIN = '<g transform="rotate(45 12 12)"><path d="M8 2.5h8a1.2 1.2 0 0 1 0 2.4h-.6l.5 5.2c1.9.9 3.1 2.500 3.100 4.400 0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1 0-1.900 1.200-3.500 3.100-4.400l.5-5.200H8a1.2 1.2 0 0 1 0-2.4z"/><path d="M11.100 15h1.800l-.3 6.200c0 .9-1.2.9-1.2 0z"/></g>';
+const MUTE = '<path d="M12 2.500c-3.600 0-6.200 2.800-6.200 6.400v3.600l-1.600 3c-.4.800.1 1.500 1 1.500h13.600c.900 0 1.400-.7 1-1.5l-1.600-3V8.900c0-3.600-2.600-6.400-6.200-6.400zM9.4 18.6a2.700 2.700 0 0 0 5.2 0z"/><path d="M3.500 3l17 18" fill="none" stroke="var(--r-sheet, var(--bg))" stroke-width="4.500"/><path d="M3.500 3l17 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+const mark = (label, shape) => h('span', {
+  class: 'row-mark', role: 'img', 'aria-label': label,
+  html: `<svg viewBox="0 0 24 24" fill="currentColor">${shape}</svg>`,
+});
+
 export function renderChatList() {
   if (S.view !== 'chats') return;
   const body = clear($('#list-body'));
@@ -148,12 +156,14 @@ export function renderChatList() {
       h('div', { class: 'row-main' },
         h('div', { class: 'row-top' },
           h('span', { class: 'row-name' }, c.name || 'Chat'),
-          c.pinned && h('span', { class: 'row-pin', title: 'Pinned', 'aria-label': 'Pinned' }, iconEl('pin', 13)),
           c.type !== 'dm' && h('small', { class: 'hint' }, `${c.member_count}`)),
         h('div', { class: 'row-prev' }, previewText(c))),
       h('div', { class: 'row-side' },
         h('span', {}, shortWhen(c.last_at)),
-        c.unread > 0 && h('div', { class: 'dot-row' }, h('b', { class: 'pill' }, String(c.unread)))));
+        (c.muted || c.pinned || c.unread > 0) && h('div', { class: 'row-marks' },
+          c.muted && mark('Muted', MUTE),
+          c.pinned && mark('Pinned', PIN),
+          c.unread > 0 && h('b', { class: 'pill' }, String(c.unread)))));
     longPress(row, at => chatMenu(c, at));
     body.append(row);
     if (p?.is_online) row.querySelector('.row-name').append(' ', h('span', { class: 'online-dot', title: 'online' }));
