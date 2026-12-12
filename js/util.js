@@ -118,6 +118,8 @@ const CHAT_BUBBLES =
   + '<path fill="currentColor" stroke="none" d="M17.84 8.67A5.48 5.48 0 0 1 19.70 18.45L20.51 20.85A0.57 0.57 0 0 1 20.26 21.05L17.71 19.34A5.48 5.48 0 0 1 13.21 18.36A8.36 8.36 0 0 0 17.84 8.67Z"/>';
 
 const F = {
+  // Material "more_vert": three solid dots; colour comes from currentColor
+  'more-vert': '<circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/>',
   chat: CHAT_BUBBLES,
   'mic-fill': MIC_BODY,
   'mic-off-fill': MIC_BODY + SLASH,

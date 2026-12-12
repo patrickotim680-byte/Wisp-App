@@ -1,90 +1,6 @@
-/* fluid.css — liquid motion: the gooey "+" menu, the sign-in shake and busy state.
-   Everything animates transform/opacity only. Reduced motion is handled in
-   js/goo.js (falls back to the normal menu) and at the bottom of this file. */
-
-/* ── gooey plus menu ───────────────────────────────────────────────────── */
-.goo { position: fixed; inset: 0; z-index: 96; --goo-ease: cubic-bezier(.22, 1, .36, 1); }
-.goo-scrim {
-  position: absolute; inset: 0; background: #0000; opacity: 0;
-  transition: opacity .3s var(--goo-ease), backdrop-filter .3s var(--goo-ease), -webkit-backdrop-filter .3s var(--goo-ease);
-}
-.goo.is-open .goo-scrim { opacity: 1; background: #00000052; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.goo.is-closing .goo-scrim { opacity: 0; background: #00000052; }
-
-/* the one filtered box: trimmed to the column the bubbles travel in */
-.goo-blobs { position: absolute; filter: url(#wisp-goo); pointer-events: none; contain: layout style; }
-.goo-blob {
-  position: absolute; display: block; border-radius: 50%; background: var(--accent, #2f6bff);
-  will-change: transform; transform: translate3d(0, 0, 0) scale(.7);
-}
-.goo-base { opacity: 0; transform: scale(.9); transition: opacity .12s linear, transform .35s cubic-bezier(.34, 1.56, .64, 1); }
-.goo.is-open .goo-base { opacity: 1; transform: scale(1); }
-.goo.is-closing .goo-base { opacity: 1; transform: scale(1); transition-delay: .12s; }
-
-/* out: pull away from the button, stretched along the travel, overshoot, settle */
-@keyframes goo-out {
-  0%   { transform: translate3d(0, 0, 0) scale(.7); }
-  42%  { transform: translate3d(0, calc(var(--ty) * 1.12), 0) scale(.82, 1.24); }
-  70%  { transform: translate3d(0, calc(var(--ty) * .975), 0) scale(1.07, .93); }
-  100% { transform: translate3d(0, var(--ty), 0) scale(1); }
-}
-/* in: the bubbles are drawn back into the button, thinning as they go */
-@keyframes goo-in {
-  0%   { transform: translate3d(0, var(--ty), 0) scale(1); }
-  35%  { transform: translate3d(0, calc(var(--ty) * .62), 0) scale(.84, 1.18); }
-  100% { transform: translate3d(0, 0, 0) scale(.6); }
-}
-.goo.is-open .goo-item    { animation: goo-out .72s cubic-bezier(.3, .9, .3, 1) both; animation-delay: calc(var(--i) * 42ms); }
-.goo.is-closing .goo-item { animation: goo-in .34s cubic-bezier(.5, 0, .75, .4) both; animation-delay: calc((var(--n) - var(--i)) * 14ms); }
-
-/* unfiltered layer: icons and labels ride along with their bubbles */
-.goo-ui { position: absolute; inset: 0; pointer-events: none; }
-.goo-ui > * { pointer-events: auto; }
-@keyframes goo-ride-out {
-  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
-  20%  { opacity: 1; }
-  42%  { transform: translate3d(0, calc(var(--ty) * 1.12), 0); }
-  70%  { transform: translate3d(0, calc(var(--ty) * .975), 0); }
-  100% { transform: translate3d(0, var(--ty), 0); opacity: 1; }
-}
-@keyframes goo-ride-in {
-  0%   { transform: translate3d(0, var(--ty), 0); opacity: 1; }
-  45%  { opacity: 0; }
-  100% { transform: translate3d(0, 0, 0); opacity: 0; }
-}
-.goo-row {
-  position: absolute; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none;
-  color: var(--on-accent, #fff); font: inherit; cursor: pointer; opacity: 0; -webkit-tap-highlight-color: transparent;
-  transform: translate3d(0, 0, 0);
-}
-.goo-row.is-left { flex-direction: row-reverse; }
-.goo.is-open .goo-row    { animation: goo-ride-out .72s cubic-bezier(.3, .9, .3, 1) both; animation-delay: calc(var(--i) * 42ms); }
-.goo.is-closing .goo-row { animation: goo-ride-in .3s cubic-bezier(.5, 0, .75, .4) both; animation-delay: calc((var(--n) - var(--i)) * 14ms); pointer-events: none; }
-.goo-ico { display: grid; place-items: center; width: var(--D); height: var(--D); flex: none; border-radius: 50%; transition: transform .2s cubic-bezier(.34, 1.56, .64, 1); }
-.goo-row:active .goo-ico { transform: scale(.88); }
-.goo-label {
-  padding: 9px 15px; border-radius: 99px; white-space: nowrap; font-size: .95rem; font-weight: 600; letter-spacing: -.01em;
-  background: #1c1c1ed9; color: #fff; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 6px 18px -8px #0008; opacity: 0; transform: translate3d(calc(var(--lx, -8px)), 0, 0) scale(.92);
-  transition: opacity .22s ease, transform .4s cubic-bezier(.34, 1.56, .64, 1);
-  transition-delay: calc(var(--i) * 42ms + 260ms);
-}
-.goo-row.is-left .goo-label { --lx: 8px; }
-.goo.is-open .goo-label { opacity: 1; transform: none; }
-.goo.is-closing .goo-label { opacity: 0; transition: opacity .12s ease; transition-delay: 0s; }
-.goo-row.danger .goo-label { color: #ff8a80; }
-.goo-row:focus-visible .goo-label, .goo-row:focus-visible .goo-ico { outline: 2px solid #fff; outline-offset: 2px; }
-
-/* the plus that turns into a cross */
-.goo-x {
-  position: absolute; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none;
-  color: var(--on-accent, #fff); cursor: pointer; opacity: 0; -webkit-tap-highlight-color: transparent;
-}
-.goo-x svg { transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); stroke-width: 2.4; }
-.goo.is-open .goo-x { opacity: 1; transition: opacity .1s linear; }
-.goo.is-open .goo-x svg { transform: rotate(135deg); }
-.goo.is-closing .goo-x { opacity: 1; }
-.goo.is-closing .goo-x svg { transform: rotate(0deg); transition-duration: .3s; }
+/* fluid.css — fluid motion: the sign-in shake and busy state, and the chat
+   header's more button. Everything animates transform/opacity only; reduced
+   motion is handled at the bottom of this file. */
 
 /* ── sign-in error shake ──────────────────────────────────────────────── */
 /* The motion itself is WAAPI (js/motion.js shake()); this is the colour that goes with it. */
@@ -111,3 +27,22 @@
   #auth .field.is-err input, #auth .auth-msg, #auth .btn.primary.is-busy::after, #auth .btn.primary.is-busy span { animation: none; }
 }
 html[data-motion="reduce"] :is(#auth .field.is-err input, #auth .auth-msg, #auth .btn.primary.is-busy::after, #auth .btn.primary.is-busy span) { animation: none; }
+
+/* ── chat header "more" button: solid Material-style dots ────────────────
+   Three filled dots in currentColor, so the glyph is white on a dark theme and
+   dark on a light one, exactly as the rest of the header text. A round tonal
+   disc grows out of the touch point's centre on press, and the dots part
+   slightly, like the Android/Google touch state. */
+#app #btn-conv-more { position: relative; width: 40px; height: 40px; border-radius: 50%; color: inherit; overflow: visible; }
+#app #btn-conv-more svg { width: 26px; height: 26px; stroke: none; position: relative; z-index: 1; }
+#app #btn-conv-more svg circle { fill: currentColor; transform-box: fill-box; transform-origin: center; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+#app #btn-conv-more::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor;
+  opacity: 0; transform: scale(.4); transition: opacity .2s ease, transform .35s cubic-bezier(.22, 1, .36, 1);
+}
+#app #btn-conv-more:active::before { opacity: .16; transform: scale(1); }
+#app #btn-conv-more:active svg circle:first-child { transform: translateY(-1.5px) scale(1.15); }
+#app #btn-conv-more:active svg circle:last-child { transform: translateY(1.5px) scale(1.15); }
+@media (hover: hover) and (pointer: fine) { #app #btn-conv-more:hover::before { opacity: .1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #app #btn-conv-more::before, #app #btn-conv-more svg circle { transition: none; } }
+html[data-motion="reduce"] #app #btn-conv-more::before, html[data-motion="reduce"] #app #btn-conv-more svg circle { transition: none; }

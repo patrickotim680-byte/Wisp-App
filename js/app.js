@@ -1,7 +1,7 @@
 import { initDb, sb, rpc } from './db.js';
 import { saveEnvLocally, forgetEnvLocally, normalizeUrl, normalizeKey, envError } from './env.js';
 import { S } from './state.js';
-import { $, $$, h, clear, toast, oops, paintIcons, modal, closeModal, promptBox, setActiveNav, clearToasts, paintRailAvatar } from './util.js';
+import { $, $$, h, clear, toast, oops, paintIcons, modal, closeModal, promptBox, popMenu, setActiveNav, clearToasts, paintRailAvatar } from './util.js';
 import { mountAuthUI, loadMe, twoStepGate, initIdentity, startPresence } from './auth.js';
 import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal, newGroupFlow, startDm, chatPhoto } from './chats.js';
 import { localLock, showLock, clearLock } from './lock.js';
@@ -9,7 +9,6 @@ import { warmAllCached } from './cache.js';
 import { initOutbox } from './outbox.js';
 import { resumePendingUploads } from './upload.js';
 import { mountThread } from './thread.js';
-import { gooMenu } from './goo.js';
 import { mountHighlights } from './highlights.js';
 import { mountComposer } from './composer.js';
 import { mountCalls, setIceServers } from './calls.js';
@@ -228,7 +227,7 @@ function wireChrome() {
     try { await goto(btn.dataset.nav); } catch (e) { oops(e); }
   });
 
-  $('#btn-new-group').onclick = e => gooMenu([
+  $('#btn-new-group').onclick = e => popMenu([
     { label: 'New group', icon: 'group-add', onclick: () => newGroupFlow('group') },
     { label: 'New broadcast list', icon: 'broadcast', onclick: () => newGroupFlow('broadcast') },
     { sep: true },

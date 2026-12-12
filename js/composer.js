@@ -7,7 +7,6 @@ import { renderThread } from './thread.js';
 import { unlockKeysInteractive } from './auth.js';
 import { enqueue } from './outbox.js';
 import { isSlowNetwork } from './net.js';
-import { gooMenu } from './goo.js';
 import { buildVoiceGraph, getVoiceProfile, setVoiceProfile, VOICE_PROFILES } from './voice-dsp.js';
 
 const input = () => $('#input');
@@ -198,7 +197,7 @@ async function pickFiles(accept, capture) {
 }
 
 function attachMenu(e) {
-  gooMenu([
+  popMenu([
     { label: 'Photos & videos', icon: 'image', onclick: () => pickFiles('image/*,video/*') },
     { label: 'Camera', icon: 'camera', onclick: () => pickFiles('image/*', 'environment') },
     { label: 'Document', icon: 'file', onclick: () => pickFiles('') },
