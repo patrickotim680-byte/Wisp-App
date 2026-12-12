@@ -1,6 +1,7 @@
 import { sb, rpc, sel, dropAll } from './db.js';
 import { S } from './state.js';
 import { $, $$, h, toast, oops, modal, closeModal, clear, paintIcons } from './util.js';
+import { showLock, localLock, saveLocalPin, clearLock } from './lock.js';
 import { applySettings } from './theme.js';
 import { unlockIdentity, createIdentity, forgetKeys } from './crypto.js';
 
@@ -136,57 +137,13 @@ export async function loadMe() {
    with bcrypt. It gates the UI on this device; it is not a second factor for
    the Supabase session itself (documented in the README). */
 export async function twoStepGate() {
-  if (!S.settings?.two_step_pin) return true;
-  return new Promise(res => {
-    const wrap = $('#lock');
-    let pin = '', busy = false, typing = false;
-    const dots = h('div', { class: 'lock-dots', 'aria-hidden': 'true' });
-    const err = h('p', { class: 'lock-err', role: 'alert' });
-    // Only for PINs containing letters or symbols; the keypad covers digits.
-    const text = h('input', { class: 'lock-text', type: 'password', autocomplete: 'off', 'aria-label': 'PIN', hidden: true });
-    const paint = () => {
-      clear(dots).append(...Array.from({ length: Math.max(4, pin.length) }, (_, n) => h('i', { class: n < pin.length ? 'on' : '' })));
-      ok.disabled = !pin || busy;
-    };
-    const press = d => { if (busy) return; pin += d; err.textContent = ''; paint(); };
-    const erase = () => { if (busy) return; pin = pin.slice(0, -1); paint(); };
-    const submit = async () => {
-      if (!pin || busy) return;
-      busy = true; paint();
-      try {
-        if (await rpc('verify_two_step_pin', { p_pin: pin })) {
-          removeEventListener('keydown', onKey);
-          wrap.hidden = true; clear(wrap); res(true); return;
-        }
-        err.textContent = 'Wrong PIN. Try again.';
-      } catch (e) {
-        console.error('PIN check failed', e);
-        err.textContent = `Couldn\u2019t check the PIN: ${e?.message || 'network error'}`;
-      }
-      busy = false; pin = ''; text.value = ''; paint();
-    };
-    const key = (label, fn, props = {}) => h('button', { type: 'button', onclick: fn, ...props }, label);
-    const ok = key('OK', submit, { class: 'lock-fn' });
-    const pad = h('div', { class: 'lock-pad' },
-      ...'123456789'.split('').map(d => key(d, () => press(d))),
-      key('\u232b', erase, { class: 'lock-fn', 'aria-label': 'Delete' }), key('0', () => press('0')), ok);
-    const alt = key('Use keyboard', () => {
-      if (typing) return submit();
-      typing = true; pin = ''; paint();
-      text.hidden = false; pad.hidden = true; dots.hidden = true; alt.textContent = 'Unlock'; text.focus();
-    }, { class: 'lock-alt' });
-    text.addEventListener('input', () => { pin = text.value; err.textContent = ''; });
-    const onKey = e => {
-      if (e.key === 'Enter') { e.preventDefault(); submit(); }
-      else if (!typing && /^\d$/.test(e.key)) press(e.key);
-      else if (!typing && e.key === 'Backspace') erase();
-    };
-    addEventListener('keydown', onKey);
-    wrap.className = 'lock';
-    clear(wrap).append(h('div', { class: 'lock-box' },
-      h('h1', {}, 'Enter Passcode'), dots, text, err, pad, alt));
-    paint();
-    wrap.hidden = false;
+  if (!S.settings?.two_step_pin) { clearLock(); return true; }
+  if (localLock()?.hash) return true; // already asked at boot, offline
+  // First run on this device: check with the server once, then keep a local hash.
+  return showLock(async pin => {
+    const good = await rpc('verify_two_step_pin', { p_pin: pin });
+    if (good) await saveLocalPin(pin);
+    return good;
   });
 }
 
@@ -228,6 +185,7 @@ export async function signOut() {
   sessionStorage.removeItem('wisp.pw');
   sessionStorage.removeItem('wisp.device');
   dropAll();
+  clearLock(); localStorage.removeItem('wisp.snap');
   await sb.auth.signOut();
   location.reload();
 }

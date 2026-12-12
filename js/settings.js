@@ -5,6 +5,7 @@ import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, ini
 import { ACCENTS, WALLPAPERS, THEME_PACKS, PACK_IDS, DEFAULT_PACK, saveSettings, toCustom, parseCustom, applyWallpaper, paintWall } from './theme.js';
 import { signOut, signOutEverywhere } from './auth.js';
 import { compressImage } from './media.js';
+import { localLock, saveLocalPin, clearLock, fingerprintAvailable, enableFingerprint, disableFingerprint } from './lock.js';
 import { openSide, openPhotoViewer } from './panels.js';
 
 const row = (label, control, note) => h('div', { class: 'kv' },
@@ -444,18 +445,30 @@ async function securitySection() {
     class: 'btn small', onclick: async () => {
       if (s.two_step_pin) {
         if (await confirmBox('Turn off the PIN?', 'You will only need your password after this.', 'Turn off')) {
-          await rpc('set_two_step_pin', { p_pin: null }); S.settings.two_step_pin = null; openSettings();
+          await rpc('set_two_step_pin', { p_pin: null }); S.settings.two_step_pin = null; clearLock(); openSettings();
         }
         return;
       }
       const pin = await promptBox('Set a PIN', { type: 'password', label: 'PIN', note: 'Asked when the app loads. Checked with bcrypt in Postgres. It gates this app, not the auth session itself.' });
-      if (pin) { await rpc('set_two_step_pin', { p_pin: pin }); S.settings.two_step_pin = 'set'; openSettings(); }
+      if (pin) { await rpc('set_two_step_pin', { p_pin: pin }); S.settings.two_step_pin = 'set'; await saveLocalPin(pin); openSettings(); }
     },
   }, s.two_step_pin ? 'On' : 'Off');
+  const finger = !!localLock()?.cred;
+  const canFinger = s.two_step_pin && localLock()?.hash && await fingerprintAvailable();
+  const fingerBtn = h('button', {
+    class: 'btn small', disabled: !canFinger,
+    onclick: async () => {
+      try {
+        if (finger) disableFingerprint(); else await enableFingerprint(S.me.email);
+        openSettings();
+      } catch (e) { oops(e); }
+    },
+  }, finger ? 'On' : 'Off');
   return h('section', {},
     h('h3', {}, 'Security'),
     group('sec-pin', 'Two-step PIN', s.two_step_pin ? 'On' : 'Off',
-      row('Ask for a PIN when the app opens', pinBtn)),
+      row('Ask for a PIN when the app opens', pinBtn),
+      row('Unlock with fingerprint', fingerBtn)),
     group('sec-enc', 'Encryption', keys ? 'Key created' : 'No key',
       row('Encryption identity', h('small', { class: 'hint' }, keys ? 'created ' + shortWhen(keys.created_at) : 'not created')),
       h('p', { class: 'set-note' }, 'Encryption is per chat: an AES-256-GCM chat key wrapped to each member\u2019s RSA key. No forward secrecy, no safety numbers. Encrypted chats are excluded from server-side search and digests.')),

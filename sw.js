@@ -20,13 +20,13 @@
 // precached so the full UI is available offline from the first load.
 // v16: grouped settings, last-message previews, no tap boxes.
 // v15: Pure theme pack (neutral white / true black) and grouped appearance settings.
-const CACHE_VERSION = 'wisp-shell-v17';
+const CACHE_VERSION = 'wisp-shell-v18';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/auth.css', '/manifest.webmanifest',
   '/js/app.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/chats.js', '/js/composer.js',
   '/js/crypto.js', '/js/gallery.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/motion.js', '/js/net.js', '/js/notify.js',
-  '/js/outbox.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
+  '/js/outbox.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
   '/js/thread.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/wisp-logo.png',
   '/assets/auth-hero.jpg',
@@ -46,7 +46,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter(n => n !== CACHE_VERSION).map(n => caches.delete(n)));
+    await Promise.all(names.filter(n => n !== CACHE_VERSION && n !== 'wisp-vendor').map(n => caches.delete(n)));
     await self.clients.claim();
   })());
 });
@@ -63,6 +63,17 @@ const isShellRequest = url => url.origin === self.location.origin &&
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  // Version-pinned library code; the app can't start offline without it.
+  if (url.origin === 'https://esm.sh') {
+    event.respondWith(caches.open('wisp-vendor').then(async c => {
+      const hit = await c.match(event.request);
+      if (hit) return hit;
+      const res = await fetch(event.request);
+      if (res.ok) c.put(event.request, res.clone());
+      return res;
+    }));
+    return;
+  }
   if (!isShellRequest(url)) return;
 
   event.respondWith((async () => {

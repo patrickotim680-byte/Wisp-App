@@ -4,6 +4,7 @@ import { S } from './state.js';
 import { $, $$, h, clear, toast, oops, paintIcons, modal, closeModal, promptBox, popMenu, setActiveNav, clearToasts, paintRailAvatar } from './util.js';
 import { mountAuthUI, loadMe, twoStepGate, initIdentity, startPresence } from './auth.js';
 import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal, newGroupFlow, startDm, chatPhoto } from './chats.js';
+import { localLock, showLock, clearLock } from './lock.js';
 import { warmAllCached } from './cache.js';
 import { initOutbox } from './outbox.js';
 import { resumePendingUploads } from './upload.js';
@@ -95,8 +96,12 @@ async function main() {
   // chat tapped after signing back in is warm too, not just chats switched
   // between mid-session.
   warmAllCached();
+  if (localLock()?.hash) { hideBoot(); await showLock(); } // no network needed
   const client = await initDb();
   if (!client) return setupScreen();
+
+  const snap = readSnap();
+  if (snap && !navigator.onLine) return startOffline(snap);
 
   try {
     const r = await fetch('/api/config').then(r => r.ok ? r.json() : null);
@@ -106,13 +111,38 @@ async function main() {
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && !S.me) start();
     if (S.me && session?.user?.id && session.user.id !== S.me.id) location.reload();
-    if (event === 'SIGNED_OUT') location.reload();
+    if (event === 'SIGNED_OUT') { clearLock(); localStorage.removeItem(SNAP); location.reload(); }
   });
 
-  const { data: { session } } = await sb.auth.getSession();
+  // A dead connection can leave this waiting for a long time.
+  const slow = snap && new Promise(r => setTimeout(r, 6000, 'slow'));
+  const got = await Promise.race([sb.auth.getSession(), slow].filter(Boolean));
+  if (got === 'slow' || (snap && got.error)) return startOffline(snap);
+  const { data: { session } } = got;
   mountAuthUI();
   if (!session) { hideBoot(); $('#auth').hidden = false; return; }
   start();
+}
+
+const SNAP = 'wisp.snap';
+function readSnap() { try { return JSON.parse(localStorage.getItem(SNAP)); } catch { return null; } }
+function saveSnap() {
+  try { localStorage.setItem(SNAP, JSON.stringify({ me: S.me, settings: S.settings, chats: S.chats, folders: S.folders })); } catch {}
+}
+
+/* Saved chat list and cached messages; reloads once the network is back. */
+function startOffline(snap) {
+  if (starting) return;
+  starting = true;
+  Object.assign(S, { me: snap.me, settings: snap.settings, chats: snap.chats, folders: snap.folders });
+  hideBoot();
+  $('#auth').hidden = true; $('#app').hidden = false;
+  paintRailAvatar(S.me);
+  mountThread(); mountComposer(); mountCalls(); wireChrome();
+  renderChatList();
+  initOutbox();
+  toast('You are offline. Showing saved chats.');
+  addEventListener('online', () => location.reload(), { once: true });
 }
 
 let starting = false;
@@ -131,6 +161,7 @@ async function start() {
     mountThread(); mountComposer(); mountCalls(); wireChrome();
     await loadFolders();
     await loadChats();
+    saveSnap();
     subscribeGlobal();
     // Resumes any message still sitting in the outbox from before this
     // session existed (a send that failed, or was still queued, when the

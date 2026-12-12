@@ -56,7 +56,10 @@ export async function loadEnv() {
       const j = await r.json();
       const url = normalizeUrl(j.url), anonKey = normalizeKey(j.anonKey);
       if (j.mapsKey) mapsKey = String(j.mapsKey).trim();
-      if (url && anonKey) return { url, anonKey };
+      if (url && anonKey) {
+        try { saveEnvLocally(url, anonKey); } catch {} // for offline opens
+        return { url, anonKey };
+      }
       if (j.url && !url) noteEnvError('SUPABASE_URL on the server is not a usable URL.');
       else if (url && !anonKey) noteEnvError('SUPABASE_ANON_KEY is missing on the server.');
     }

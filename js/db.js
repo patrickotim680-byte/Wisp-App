@@ -8,13 +8,8 @@ export async function initDb() {
   if (!env) return null;
   try {
     sb = createClient(env.url, env.anonKey, {
-      // sessionStorage (not localStorage) on purpose: localStorage is shared by
-      // every tab of the same origin, so two tabs signed into two accounts would
-      // fight over one session and Supabase's own cross-tab sync would flip one
-      // tab to the other account. sessionStorage is private per tab, so each tab
-      // keeps its own account — closing a tab ends that tab's session, same as
-      // opening a fresh browser profile per account would.
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: window.sessionStorage },
+      // localStorage so the app stays signed in after closing, including offline.
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: window.localStorage },
       realtime: { params: { eventsPerSecond: 20 } },
     });
   } catch (e) {
