@@ -5,7 +5,7 @@ import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, pop
 import { saveChatStyle, startStyleDraft, setStyleDraft, cancelStyleDraft, styleDraft, paintWall, WALLPAPERS, ACCENTS, toCustom } from './theme.js';
 import { thumbUrl, attUrl, compressImage } from './media.js';
 import { buildMediaBrowser as buildGallery } from './media-browser.js';
-import { jumpTo } from './thread.js';
+import { jumpTo, renderThread } from './thread.js';
 
 export function openSide(node) {
   const side = $('#side'), app = $('#app');
@@ -484,8 +484,16 @@ export async function sharedMedia() {
   let rows;
   try { rows = await rpc('shared_media', { p_chat: chatId }); } catch (e) { return oops(e); }
   if (S.chat?.chat_id !== chatId) return;
+  // "Delete for me" lives in message_hides, which shared_media doesn't filter.
+  let hidden = new Set();
+  try { hidden = new Set((await sel('message_hides', { eq: { user_id: S.me.id } })).map(x => x.message_id)); } catch (e) { oops(e); }
   openSide(buildGallery({
-    rows: rows || [],
+    rows: (rows || []).filter(r => !hidden.has(r.id)),
+    onDelete: async r => {
+      await ins('message_hides', { message_id: r.id, user_id: S.me.id });
+      const m = S.msgs.find(x => x.id === r.id);
+      if (m) { m.hiddenLocal = true; renderThread(false); }
+    },
     nameOf,
     getThumb: r => thumbUrl(r.attachment),
     getFull: r => attUrl(r.attachment),

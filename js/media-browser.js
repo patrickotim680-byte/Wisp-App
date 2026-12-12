@@ -8,7 +8,7 @@
 
    Sizes are in "u", one pixel of an 852px-wide artboard, so proportions hold at
    any panel width. */
-import { h, clear, bytes, dur, popMenu, toast } from './util.js';
+import { h, clear, bytes, dur, popMenu, toast, longPress, confirmBox } from './util.js';
 import { fillThumb, openMediaViewer, groupByMonth, isVisual } from './gallery.js';
 import { MOTION, ensureMotion, animate, enter, stagger, swapText, expand, collapse, reduced, whenAttached } from './motion.js';
 
@@ -145,6 +145,16 @@ const CSS = `
 .md-empty b{color:var(--md-ink);font-size:max(16px,${U(32)})}
 .md-empty p{margin:0;font-size:max(13px,${U(26)})}
 
+/* circles and actions exist only while selecting */
+.md:not(.is-selecting) .md-pick{display:none}
+.md-cell,.md-card{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.md-cell > img{pointer-events:none}
+.md-selbar{position:sticky;bottom:0;z-index:3;display:flex;justify-content:space-around;background:var(--md-bg);
+  border-top:1px solid var(--md-line);padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.md-selbar[hidden]{display:none}
+.md-selbar button{padding:10px 16px;color:var(--md-blue);font-weight:600;font-size:16px}
+.md-selbar button.is-danger{color:#ff453a}
+
 /* ── motion ── */
 .md-cancel,.md-all,.md-more,.md-search-btn,.md-play,.md-tab{
   transition-property:transform,opacity,background-color,color,box-shadow;transition-duration:var(--mo-fast);transition-timing-function:var(--mo-ease)}
@@ -207,9 +217,9 @@ const PREVIEW = 12;
  * @param {(row)=>void} o.onShowInChat
  * @param {(row)=>void} o.onOpenFile
  */
-export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onShowInChat, onOpenFile }) {
+export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onShowInChat, onOpenFile, onDelete }) {
   ensureStyle();
-  const all = rows.filter(r => r.attachment).sort(newest);
+  let all = rows.filter(r => r.attachment).sort(newest);
   let view = 'all', query = '', searching = false;
   const picked = new Set();
 
@@ -226,6 +236,8 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
   const titleEl = h('h3', { class: 'md-title' }, 'Media');
   const refreshSel = () => {
     root.querySelectorAll('.md-pick').forEach(b => b.classList.toggle('is-on', picked.has(b.dataset.id)));
+    root.classList.toggle('is-selecting', picked.size > 0);
+    selBar.hidden = !picked.size;
     swapText(titleEl, picked.size ? `${picked.size} selected` : 'Media');
   };
   const pick = (r, list) => {
@@ -235,6 +247,48 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
     }, ico('check', 'md-tick'));
     return b;
   };
+
+  /* Long press starts selecting; after that a plain tap toggles. */
+  const selectable = (el, r, onTap) => {
+    const hold = () => { picked.add(r.id); refreshSel(); };
+    longPress(el, hold);
+    el.addEventListener('pointerdown', () => delete el.dataset.pressed);
+    el.addEventListener('contextmenu', e => { e.preventDefault(); el.dataset.pressed = '1'; hold(); });
+    el.addEventListener('click', () => {
+      if (el.dataset.pressed) { delete el.dataset.pressed; return; }
+      if (!picked.size) return onTap();
+      picked.has(r.id) ? picked.delete(r.id) : picked.add(r.id);
+      refreshSel();
+    });
+  };
+  const chosen = () => all.filter(r => picked.has(r.id));
+  const save = async () => {
+    let failed = 0;
+    for (const r of chosen()) {
+      try {
+        const res = await fetch(await getFull(r));
+        if (!res.ok) throw new Error(res.status);
+        const blob = await res.blob();
+        const ext = (blob.type.split('/')[1] || 'bin').split(';')[0].replace('jpeg', 'jpg');
+        const a = h('a', { href: URL.createObjectURL(blob), download: r.attachment.name || `wisp-${r.id.slice(0, 8)}.${ext}` });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch { failed++; }
+    }
+    toast(failed ? `${failed} could not be saved.` : 'Saved to your Downloads', !!failed);
+    picked.clear(); refreshSel();
+  };
+  const remove = async () => {
+    const list = chosen();
+    if (!await confirmBox(`Delete ${list.length} item(s)?`, 'Removes these messages for you only.', 'Delete')) return;
+    try {
+      for (const r of list) { await onDelete(r); all = all.filter(x => x !== r); picked.delete(r.id); }
+    } catch (e) { toast(e?.message || 'Could not delete.', true); }
+    draw();
+  };
+  const selBar = h('div', { class: 'md-selbar', hidden: true },
+    h('button', { type: 'button', onclick: save }, 'Save to phone'),
+    h('button', { type: 'button', class: 'is-danger', onclick: remove }, 'Delete'));
 
   /* audio ----------------------------------------------------------- */
   let player = null, playingId = null;
@@ -263,12 +317,12 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
     const c = h('div', {
       class: 'md-cell' + (vid ? ' is-video' : ''), role: 'button', tabindex: '0',
       'aria-label': vid ? 'Video' : 'Photo',
-      onclick: () => openViewer(list, r),
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openViewer(list, r); } },
     });
     fillThumb(c, r, getThumbOnce);
     if (vid) c.append(h('span', { class: 'md-badge' }, ico('play'), a.duration ? h('span', {}, dur(a.duration)) : null));
     c.append(pick(r, false));
+    selectable(c, r, () => openViewer(list, r));
     return c;
   };
 
@@ -286,7 +340,7 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
   const audioCard = r => {
     const a = r.attachment || {};
     const meta = [a.size ? bytes(a.size) : null, a.duration ? dur(a.duration) : null, when(r.created_at)].filter(Boolean).join(' • ');
-    return h('div', { class: 'md-card', role: 'button', tabindex: '0', onclick: () => togglePlay(r) },
+    const card = h('div', { class: 'md-card', role: 'button', tabindex: '0' },
       h('span', { class: 'md-tile is-audio' }, ico('note')),
       h('span', { class: 'md-text' }, h('b', {}, r.kind === 'voice' ? 'Voice message' : (a.name || 'Audio')), h('small', {}, meta)),
       h('button', {
@@ -294,18 +348,23 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
         onclick: e => { e.stopPropagation(); togglePlay(r); },
       }, h('span', { class: 'md-ico is-play', html: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="${ICONS.play.match(/d="([^"]+)"/)[1]}"/></svg>` }),
         h('span', { class: 'md-ico is-pause', html: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="${ICONS.pause.match(/d="([^"]+)"/)[1]}"/></svg>` })),
+      pick(r, true),
       more(r));
+    selectable(card, r, () => togglePlay(r));
+    return card;
   };
 
   const fileCard = r => {
     const a = r.attachment || {};
     const ext = (a.name?.split('.').pop() || 'file').slice(0, 4).toUpperCase();
     const meta = [a.size ? bytes(a.size) : null, when(r.created_at)].filter(Boolean).join(' • ');
-    return h('div', { class: 'md-card', role: 'button', tabindex: '0', onclick: () => onOpenFile(r) },
+    const card = h('div', { class: 'md-card', role: 'button', tabindex: '0' },
       h('span', { class: 'md-tile' }, h('span', { class: 'md-doc', dataset: { tone: tone(a) } }, ext)),
       h('span', { class: 'md-text' }, h('b', {}, a.name || 'File'), h('small', {}, meta)),
       pick(r, true),
       more(r));
+    selectable(card, r, () => onOpenFile(r));
+    return card;
   };
 
   const section = (icon, title, onAll, content) => h('section', { class: 'md-sec' },
@@ -428,7 +487,7 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
         onclick: () => { if (picked.size) { picked.clear(); refreshSel(); } else onBack(); },
       }, 'Cancel'),
       titleEl, searchBtn),
-    searchRow, seg, body));
+    searchRow, seg, body), selBar);
 
   paintSeg(false);
   draw();
