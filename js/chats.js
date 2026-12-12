@@ -114,9 +114,18 @@ export function renderChatList() {
   if (S.view !== 'chats') return;
   const body = clear($('#list-body'));
   const rows = S.chats.filter(matchesFolder);
+  // The tab chips are hidden on the Chats screen, so archive gets its own row.
+  const archived = S.chats.filter(x => x.archived).length;
+  const inArchive = S.folder === 'archived';
+  if (inArchive || (!S.folder && archived)) {
+    body.append(h('button', {
+      class: 'arch-row',
+      onclick: () => { S.folder = inArchive ? null : 'archived'; renderFolders(); renderChatList(); },
+    }, iconEl(inArchive ? 'back' : 'archive', 20), h('b', {}, 'Archived'), !inArchive && h('span', {}, String(archived))));
+  }
   if (!rows.length) {
     body.append(h('div', { class: 'empty' }, h('p', {}, 'Nothing here'),
-      h('p', { class: 'hint' }, S.folder ? 'No chats in this tab yet.' : 'Find someone in People to start.')));
+      h('p', { class: 'hint' }, inArchive ? 'No archived chats.' : S.folder ? 'No chats in this tab yet.' : 'Find someone in People to start.')));
     return;
   }
   rows.forEach(c => {

@@ -79,14 +79,14 @@ export function openPhotoViewer(url, name = '', { bare = false } = {}) {
     setTimeout(() => layer.remove(), 200);
   };
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-  layer.append(
-    h('div', { class: 'photo-bar' },
+  layer.append(...[
+    !bare && h('div', { class: 'photo-bar' },
       h('button', { class: 'icon-btn', title: 'Close', onclick: close }, iconEl('x', 20)),
-      !bare && h('b', {}, name || ''),
-      !bare && h('a', { class: 'icon-btn', href: url, download: '', target: '_blank', rel: 'noopener', title: 'Open full size' }, iconEl('download', 20))),
+      h('b', {}, name || ''),
+      h('a', { class: 'icon-btn', href: url, download: '', target: '_blank', rel: 'noopener', title: 'Open full size' }, iconEl('download', 20))),
     h('figure', { class: 'photo-frame' },
-      h('img', { src: url, alt: name || 'Photo', onerror: e => { e.target.replaceWith(h('p', { class: 'hint' }, 'That photo could not be loaded.')); } })));
-  layer.addEventListener('click', e => { if (e.target === layer || e.target.closest('.photo-frame')) close(); });
+      h('img', { src: url, alt: name || 'Photo', onerror: e => { e.target.replaceWith(h('p', { class: 'hint' }, 'That photo could not be loaded.')); } }))].filter(Boolean));
+  layer.addEventListener('click', e => { if (bare || e.target === layer || e.target.closest('.photo-frame')) close(); });
   document.body.append(layer);
   addEventListener('keydown', onKey, true);
   requestAnimationFrame(() => layer.classList.add('is-open'));

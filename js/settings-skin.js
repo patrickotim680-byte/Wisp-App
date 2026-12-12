@@ -61,8 +61,7 @@ const CSS = `
   width:max(34px,${U(66)});height:max(34px,${U(66)});min-height:0;border:0;border-radius:50%;background:var(--ss-soft);
   box-shadow:none;font-size:0}
 #side .settings-screen .hero-acts .btn + .btn{margin-left:${U(49)}}
-#side .settings-screen .hero-acts .btn + .btn::before{content:"";position:absolute;left:-${U(25)};top:50%;width:1.5px;
-  height:${U(36)};transform:translateY(-50%);background:var(--ss-line)}
+#side .settings-screen .hero-acts .btn::before{content:none}
 #side .settings-screen .hero-acts .btn svg{width:max(18px,${U(38)});height:max(18px,${U(38)});margin:0}
 
 /* categories */

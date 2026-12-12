@@ -454,12 +454,23 @@ async function securitySection() {
     },
   }, s.two_step_pin ? 'On' : 'Off');
   const finger = !!localLock()?.cred;
-  const canFinger = s.two_step_pin && localLock()?.hash && await fingerprintAvailable();
   const fingerBtn = h('button', {
-    class: 'btn small', disabled: !canFinger,
+    class: 'btn small',
     onclick: async () => {
       try {
-        if (finger) disableFingerprint(); else await enableFingerprint(S.me.email);
+        if (finger) { disableFingerprint(); return openSettings(); }
+        if (!await fingerprintAvailable()) return toast('This browser has no fingerprint or screen lock available.', true);
+        if (!localLock()?.hash) { // fingerprint needs a backup PIN first
+          const on = !!s.two_step_pin;
+          const pin = await promptBox(on ? 'Enter your PIN' : 'Create a backup PIN', { type: 'password', label: 'PIN' });
+          if (!pin) return;
+          if (!on) await rpc('set_two_step_pin', { p_pin: pin });
+          else if (!await rpc('verify_two_step_pin', { p_pin: pin })) return toast('Wrong PIN.', true);
+          S.settings.two_step_pin = 'set';
+          await saveLocalPin(pin);
+        }
+        await enableFingerprint(S.me.email);
+        toast('Fingerprint on');
         openSettings();
       } catch (e) { oops(e); }
     },

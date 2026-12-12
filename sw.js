@@ -20,7 +20,7 @@
 // precached so the full UI is available offline from the first load.
 // v16: grouped settings, last-message previews, no tap boxes.
 // v15: Pure theme pack (neutral white / true black) and grouped appearance settings.
-const CACHE_VERSION = 'wisp-shell-v18';
+const CACHE_VERSION = 'wisp-shell-v19';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/auth.css', '/manifest.webmanifest',

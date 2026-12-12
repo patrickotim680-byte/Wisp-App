@@ -1030,3 +1030,6 @@ mark { background: var(--accent-quiet); color: inherit; border-radius: 3px }
 .lock-box button:disabled { opacity: .35; }
 .lock-alt { border: 0; background: none; color: inherit; font-size: 15px; padding: 10px; }
 .lock-text { width: 100%; text-align: center; }
+
+.arch-row { display: flex; align-items: center; gap: 18px; width: 100%; padding: 14px 22px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.arch-row b { flex: 1; }
