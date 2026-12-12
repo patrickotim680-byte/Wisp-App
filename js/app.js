@@ -115,13 +115,17 @@ async function main() {
   start();
 }
 
+let starting = false;
 async function start() {
+  // Supabase can emit SIGNED_IN while the first start() is still waiting.
+  if (starting) return;
+  starting = true;
   try {
     $('#auth').hidden = true;
     await loadMe();
     paintRailAvatar(S.me);
+    hideBoot(); // before the gate, so the boot watchdog can't fire while typing
     if (!await twoStepGate()) return;
-    hideBoot();
     $('#app').hidden = false;
 
     mountThread(); mountComposer(); mountCalls(); wireChrome();

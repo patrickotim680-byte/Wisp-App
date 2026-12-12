@@ -70,9 +70,9 @@ const sw = (val, fn) => {
    Tapping a portrait anywhere in the app lands here. It used to land nowhere
    at all: avatars were decoration, and the only large copy of anyone's photo
    was the 84px one in the details panel. */
-export function openPhotoViewer(url, name = '') {
+export function openPhotoViewer(url, name = '', { bare = false } = {}) {
   if (!url) return toast('No photo has been set.');
-  const layer = h('div', { class: 'photo-view' });
+  const layer = h('div', { class: 'photo-view' + (bare ? ' is-bare' : '') });
   const close = () => {
     layer.classList.remove('is-open');
     removeEventListener('keydown', onKey, true);
@@ -82,8 +82,8 @@ export function openPhotoViewer(url, name = '') {
   layer.append(
     h('div', { class: 'photo-bar' },
       h('button', { class: 'icon-btn', title: 'Close', onclick: close }, iconEl('x', 20)),
-      h('b', {}, name || ''),
-      h('a', { class: 'icon-btn', href: url, download: '', target: '_blank', rel: 'noopener', title: 'Open full size' }, iconEl('download', 20))),
+      !bare && h('b', {}, name || ''),
+      !bare && h('a', { class: 'icon-btn', href: url, download: '', target: '_blank', rel: 'noopener', title: 'Open full size' }, iconEl('download', 20))),
     h('figure', { class: 'photo-frame' },
       h('img', { src: url, alt: name || 'Photo', onerror: e => { e.target.replaceWith(h('p', { class: 'hint' }, 'That photo could not be loaded.')); } })));
   layer.addEventListener('click', e => { if (e.target === layer || e.target.closest('.photo-frame')) close(); });

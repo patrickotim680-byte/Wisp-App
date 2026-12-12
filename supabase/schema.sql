@@ -1082,20 +1082,20 @@ begin
 end $$;
 
 create or replace function set_two_step_pin(p_pin text)
-returns void language sql security definer set search_path = public as $$
+returns void language sql security definer set search_path = public, extensions as $$
   update user_settings set two_step_pin = case when p_pin is null or p_pin = '' then null
                                                else crypt(p_pin, gen_salt('bf')) end
    where user_id = auth.uid();
 $$;
 
 create or replace function verify_two_step_pin(p_pin text)
-returns boolean language sql security definer stable set search_path = public as $$
+returns boolean language sql security definer stable set search_path = public, extensions as $$
   select coalesce(two_step_pin = crypt(p_pin, two_step_pin), true)
     from user_settings where user_id = auth.uid();
 $$;
 
 create or replace function set_chat_lock(p_chat uuid, p_pin text)
-returns void language sql security definer set search_path = public as $$
+returns void language sql security definer set search_path = public, extensions as $$
   update chat_members
      set locked = (p_pin is not null and p_pin <> ''),
          lock_pin = case when p_pin is null or p_pin = '' then null else crypt(p_pin, gen_salt('bf')) end
@@ -1103,7 +1103,7 @@ returns void language sql security definer set search_path = public as $$
 $$;
 
 create or replace function verify_chat_lock(p_chat uuid, p_pin text)
-returns boolean language sql security definer stable set search_path = public as $$
+returns boolean language sql security definer stable set search_path = public, extensions as $$
   select coalesce(lock_pin = crypt(p_pin, lock_pin), false)
     from chat_members where chat_id = p_chat and user_id = auth.uid();
 $$;
