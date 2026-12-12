@@ -254,6 +254,7 @@ Two browser profiles, two accounts (A and B). One line per feature.
 52. **Badge** Leave the tab, receive 3 messages: title shows `(3)` and the rail badge shows 3.
 53. **Wallpaper (global)** Upload one in Settings: it appears behind every thread, with opacity and blur applied.
 54. **Wallpaper (per chat)** Set a different one in chat details: it overrides only there.
+54b. **Live wallpapers** Presets with a `video` (see `WALLPAPERS` in `js/theme.js`, files in `assets/wallpapers/`) play as a muted loop behind the thread. Picker tiles show the still; reduced-motion users get the still.
 55. **Accent preset** Pick Moss: bubbles, buttons and rail selection all recolor immediately.
 56. **Custom color** Drag the OKLCH picker, reload the page: the exact color persists (it is in the DB, not localStorage).
 57. **Cross-device persistence** Sign in as A in a *third* browser: theme, font, density, text size all match without touching anything.

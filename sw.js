@@ -27,7 +27,8 @@
 // v29: chat photos/videos open in the fluid media viewer; calls list has no dividers.
 // v31: fluid.css (sign-in shake and busy state), solid more-vert icon; gooey menu removed.
 // (v30 briefly shipped js/goo.js)
-const CACHE_VERSION = 'wisp-shell-v31';
+// v32: live wallpapers (sunset-bird poster precached; video bypasses the worker).
+const CACHE_VERSION = 'wisp-shell-v32';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/manifest.webmanifest',
@@ -36,7 +37,7 @@ const PRECACHE = [
   '/js/outbox.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
   '/js/thread.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/wisp-logo.png',
-  '/assets/auth-hero.jpg',
+  '/assets/auth-hero.jpg', '/assets/wallpapers/sunset-bird.jpg',
 ];
 
 self.addEventListener('install', e => {
@@ -63,12 +64,16 @@ self.addEventListener('activate', e => {
 // module CDN, any POST — is left completely alone (no respondWith at all),
 // so this never risks serving stale data for a message, a signed media URL,
 // or a websocket upgrade.
+// Video is deliberately not shell: players ask for it in byte ranges (206),
+// which Cache.put rejects and which a cached full 200 would break on Safari.
+// The browser's own HTTP cache handles it correctly, so the worker stays out.
 const isShellRequest = url => url.origin === self.location.origin &&
+  !/\.(mp4|webm)$/.test(url.pathname) &&
   (PRECACHE.includes(url.pathname) || url.pathname.startsWith('/js/') ||
    url.pathname.startsWith('/assets/') || /\.(css|webmanifest)$/.test(url.pathname));
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  if (event.request.method !== 'GET' || event.request.headers.has('range')) return;
   const url = new URL(event.request.url);
   // Version-pinned library code; the app can't start offline without it.
   if (url.origin === 'https://esm.sh') {

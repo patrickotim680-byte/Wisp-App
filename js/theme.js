@@ -105,8 +105,16 @@ export const onAccentFor = a => a.l >= ON_ACCENT_FLIP
    Every preset is pure CSS: nothing to download, nothing to go stale, and a
    cold cache costs the same as a warm one. `bg` paints the base colour, `img`
    layers over it. `dark` only tells the picker to label the tile in light
-   ink — bubbles carry their own colours either way. */
+   ink — bubbles carry their own colours either way.
+
+   The exception is a live wallpaper: `video` is a short silent loop shipped in
+   /assets/wallpapers, and `poster` is the still of it. The poster is what the
+   picker tiles show (so a grid of them never decodes a dozen videos), what the
+   thread shows until the first frame is ready, and what everyone sees when
+   they have asked their device for reduced motion. */
 export const WALLPAPERS = [
+  { id: 'sunset', label: 'Sunset',   bg: 'oklch(0.72 0.14 55)',
+    video: '/assets/wallpapers/sunset-bird.mp4', poster: '/assets/wallpapers/sunset-bird.jpg' },
   { id: 'sand',   label: 'Sand',     bg: 'oklch(0.955 0.018 78)' },
   { id: 'linen',  label: 'Linen',    bg: 'oklch(0.968 0.010 96)' },
   { id: 'mist',   label: 'Mist',     bg: 'oklch(0.950 0.014 232)' },
@@ -160,15 +168,52 @@ export function resolveWall(value) {
   if (named) {
     const p = BY_ID.get(named[1]);
     if (!p) return null;
-    return { bg: p.bg, img: p.img || null, size: p.size || 'cover', repeat: p.repeat || 'no-repeat', dark: !!p.dark };
+    return {
+      bg: p.bg, img: p.img || (p.poster ? 'url("' + p.poster + '")' : null),
+      size: p.size || 'cover', repeat: p.repeat || 'no-repeat', dark: !!p.dark,
+      video: p.video || null,
+    };
   }
   const url = /^(https?:|blob:|data:)/.test(str) ? str : publicUrl('wallpapers', str);
   return url ? { bg: null, img: 'url("' + url + '")', size: 'cover', repeat: 'no-repeat' } : null;
 }
 
+/* Live wallpapers. One <video> per .wall that needs one, created on demand and
+   removed again when the wallpaper changes to something still. It is muted,
+   inline and looping — the only combination every browser will autoplay — and
+   if it can't load (offline on a cold cache, blocked) it removes itself and
+   the poster underneath simply stays. */
+const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+function syncWallVideo(el, src) {
+  let v = el.querySelector(':scope > video.wall-video');
+  if (!src) { v?.remove(); return; }
+  if (!v) {
+    v = document.createElement('video');
+    v.className = 'wall-video';
+    v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true;
+    v.playsInline = true; v.disablePictureInPicture = true; v.preload = 'auto';
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+    v.tabIndex = -1;
+    v.addEventListener('error', () => v.remove(), { once: true });
+    el.append(v);
+  }
+  if (v.getAttribute('src') !== src) v.src = src;
+  if (v.paused && !document.hidden) v.play().catch(() => { /* autoplay refused: the poster stays */ });
+}
+
+// A video painting behind a thread nobody is looking at is just battery. Most
+// browsers throttle it already; this makes it certain, and resumes on return.
+document.addEventListener('visibilitychange', () => {
+  for (const v of document.querySelectorAll('video.wall-video')) {
+    if (document.hidden) v.pause(); else v.play().catch(() => {});
+  }
+});
+
 /* Paints a wallpaper onto anything carrying .wall — the real layer behind the
-   thread, every tile in the picker, and the live preview above them. */
-export function paintWall(el, value, { dim = 0, blur = 0 } = {}) {
+   thread, every tile in the picker, and the live preview above them.
+   `live: false` is for tiles: they show the poster, never a playing video. */
+export function paintWall(el, value, { dim = 0, blur = 0, live = true } = {}) {
   if (!el) return;
   const w = resolveWall(value);
   el.style.setProperty('--wall-bg', w?.bg || 'transparent');
@@ -177,6 +222,7 @@ export function paintWall(el, value, { dim = 0, blur = 0 } = {}) {
   el.style.setProperty('--wall-repeat', w?.repeat || 'no-repeat');
   el.style.setProperty('--wall-dim', String(dim || 0));
   el.style.setProperty('--wall-blur', (blur || 0) + 'px');
+  syncWallVideo(el, live && !reducedMotion() ? w?.video : null);
 }
 
 /* ── per-chat cache ───────────────────────────────────────────────────────

@@ -224,7 +224,7 @@ function appearanceSection() {
       class: 'wall-tile' + ((s.wallpaper_url ?? null) === value ? ' is-on' : ''), title: label, type: 'button',
       onclick: async () => { await saveSettings({ wallpaper_url: value }); openSettings(); },
     }, h('span', { class: 'wall' }), h('small', {}, label));
-    paintWall(t.querySelector('.wall'), value, { dim: 0 });
+    paintWall(t.querySelector('.wall'), value, { dim: 0, live: false });
     return t;
   };
   const walls = h('div', { class: 'wall-grid' },

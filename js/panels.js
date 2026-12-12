@@ -171,7 +171,7 @@ export function openChatStyle() {
         paint();
       },
     }, node || h('span', { class: 'wall' }), h('small', {}, label));
-    if (!node) paintWall(t.querySelector('.wall'), value ?? globalWall(), { dim: 0 });
+    if (!node) paintWall(t.querySelector('.wall'), value ?? globalWall(), { dim: 0, live: false });
     return t;
   }
 
