@@ -95,19 +95,32 @@ function mergeRows(map, rows, sameKey) {
   });
 }
 
+// Scrolling fires many times a second: only one page may load at once, and a
+// chat whose history is used up is not asked again.
+let olderBusy = false;
+const historyDone = new Set();
 export async function loadOlder() {
-  if (!S.msgs.length) return;
+  if (olderBusy || !S.msgs.length || historyDone.has(S.chat.chat_id)) return;
   const chatId = S.chat.chat_id;
   const oldest = S.msgs[0].created_at;
-  const { data } = await sb.from('messages').select(MSG_COLS).eq('chat_id', chatId)
-    .lt('created_at', oldest).order('created_at', { ascending: false }).limit(pageSize());
-  if (S.chat?.chat_id !== chatId || !data?.length) return;
-  const keepH = $('#thread').scrollHeight;
-  S.msgs = [...data.reverse(), ...S.msgs];
-  await hydrate(data);
-  if (S.chat?.chat_id !== chatId) return;
-  renderThread(false);
-  $('#thread').scrollTop = $('#thread').scrollHeight - keepH;
+  olderBusy = true;
+  try {
+    const { data, error } = await sb.from('messages').select(MSG_COLS).eq('chat_id', chatId)
+      .lt('created_at', oldest).order('created_at', { ascending: false }).limit(pageSize());
+    if (S.chat?.chat_id !== chatId || error || !data) return;
+    if (!data.length) { historyDone.add(chatId); return; }
+    await hydrate(data);
+    // the chat may have been switched or reloaded while we were waiting
+    if (S.chat?.chat_id !== chatId || S.msgs[0]?.created_at !== oldest) return;
+    S.msgs = [...data.reverse(), ...S.msgs];
+    // keep whatever is on screen exactly where it is
+    const thread = $('#thread');
+    const height = thread.scrollHeight, top = thread.scrollTop;
+    renderThread(false);
+    thread.scrollTop = top + thread.scrollHeight - height;
+  } finally {
+    olderBusy = false;
+  }
 }
 
 async function hydrate(msgs) {
@@ -990,10 +1003,12 @@ export function mountThread() {
   thread.addEventListener('scroll', () => {
     atBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
     if (atBottom && unseenBelow) { unseenBelow = 0; paintJumpPill(); }
-    if (thread.scrollTop < 60) loadOlder();
-  });
+    // fetch early, so older messages are there before the finger reaches the top
+    if (thread.scrollTop < 600) loadOlder().catch(oops);
+  }, { passive: true });
   $('#jump-new').onclick = () => {
-    thread.scrollTop = thread.scrollHeight;
+    const still = document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    thread.scrollTo({ top: thread.scrollHeight, behavior: still ? 'auto' : 'smooth' });
     unseenBelow = 0; paintJumpPill();
   };
   $('#sel-forward').onclick = () => forwardPicker([...S.selection]);

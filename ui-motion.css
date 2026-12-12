@@ -400,3 +400,9 @@ html[data-motion="reduce"] .pop-scrim :is(.pop-menu,.pop-item){transform:none!im
 .pop-scrim.is-open .pop-menu{transition:transform .36s cubic-bezier(.22,1.18,.36,1),translate .45s cubic-bezier(.22,1.3,.36,1)}
 .pop-menu.can-pull,.pop-scrim .pop-menu.can-pull .pop-item{touch-action:none}
 .pop-scrim.is-open .pop-menu.is-pulling{transition:none}
+
+/* ── chat list and message scrolling ──────────────────────────────
+   The browser scrolls; these keep its momentum and edge bounce inside the
+   pane, and stop bubbles shrinking under a finger that is only scrolling. */
+.list-body,.thread{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+@media (hover:none){.msg:active .bub{transform:none}}
