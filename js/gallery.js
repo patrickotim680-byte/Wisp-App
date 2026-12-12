@@ -9,6 +9,8 @@ import { floatVideo } from './player.js';
 // only imports util.js. panels.js wires it to the real app; the browser test
 // in tests/ui/gallery.test.mjs wires it to stubs.
 import { h, clear, iconEl, dur, bytes, clock } from './util.js';
+import { spring, SPRINGS } from './spring.js';
+import { reduced } from './motion.js';
 
 const fmtMonth = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const fmtMonthYear = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
@@ -61,7 +63,21 @@ function thumbNode(r, url) {
   return h('img', { src: url, alt: '', decoding: 'async', draggable: 'false' });
 }
 
+/* Which on-screen element shows a given row. The viewer grows out of it (and
+   shrinks back into it), so it has to find it without the grids passing it in:
+   both grids already call fillThumb(), so that is where it is recorded. */
+const hostsByRow = new WeakMap();
+function originFor(r) {
+  for (const host of hostsByRow.get(r) || []) {
+    if (host.isConnected && !host.closest('.mgv')) return host;
+  }
+  return null;
+}
+
 export function fillThumb(host, r, getThumb) {
+  let hosts = hostsByRow.get(r);
+  if (!hosts) hostsByRow.set(r, hosts = new Set());
+  hosts.add(host);
   whenNear(host, async () => {
     let url = null;
     try { url = await getThumb(r); } catch { /* falls through to the empty state */ }
@@ -194,27 +210,149 @@ export function buildGallery({ rows, nameOf, getThumb, getFull, onBack, onShowIn
   return root;
 }
 
-/* ── full-screen viewer ───────────────────────────────────────────────── */
+
+/* ── full-screen viewer ───────────────────────────────────────────────────
+   Photos are treated as physical cards floating in front of a dark room, not
+   as flat slides on a strip:
+
+   · the strip is driven by the finger directly and released into a spring, so
+     a flick carries its speed (several pages if it is fast) and a grab
+     mid-glide stops it dead, like catching something;
+   · the card in focus is lifted (full size, deep shadow); the ones either side
+     sit back (smaller, dimmer, turned slightly) and rise as they arrive;
+   · tapping a thumbnail grows that same picture out of its cell; closing, or
+     dragging it down, shrinks it back into the cell it came from;
+   · a picture blurs into focus once its full-size file has arrived.
+
+   Everything moves with transform and opacity, driven from one place, and the
+   whole thing steps aside for "reduce motion". */
+const RADIUS = 12;           // corner radius of a card at rest, px
+const SIDE_SCALE = 0.12;     // how much smaller a card one page away sits
+const SIDE_TURN = 9;         // and how far it is turned, degrees
+const ZOOM = 2.5;
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const calm = () => reduced() || document.documentElement.dataset.motion === 'reduce';
+const inView = r => r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && r.width > 4 && r.height > 4;
+
+/* iOS-style edge resistance: the further past the end, the harder it pulls back. */
+const rubber = over => (1 - 1 / (over * 0.55 + 1)) * 0.6;
+
+/* Finger speed from the last ~100ms of movement (px/s). */
+function fingerVelocity(samples) {
+  const last = samples[samples.length - 1];
+  let first = last;
+  for (const s of samples) { if (last.t - s.t <= 100) { first = s; break; } }
+  const dt = (last.t - first.t) / 1000;
+  return dt > 0.008 ? { x: (last.x - first.x) / dt, y: (last.y - first.y) / dt } : { x: 0, y: 0 };
+}
+
+const decoded = img => (img.decode ? img.decode().then(() => true, () => img.complete && img.naturalWidth > 0)
+  : new Promise(res => {
+    if (img.complete) return res(img.naturalWidth > 0);
+    img.addEventListener('load', () => res(true), { once: true });
+    img.addEventListener('error', () => res(false), { once: true });
+  }));
+
 export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, onShowInChat }) {
   if (!items.length) return null;
+  const n = items.length;
   const prevFocus = document.activeElement;
-  const layer = h('div', { class: 'mgv', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Media viewer' });
+  const layer = h('div', { class: 'mgv is-flying', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Media viewer' });
   const nameEl = h('b', { class: 'mgv-name' });
   const whenEl = h('small', { class: 'mgv-when' });
   const track = h('div', { class: 'mgv-track', tabindex: '-1' });
   const strip = h('div', { class: 'mgv-strip', role: 'listbox', 'aria-label': 'All media' });
   const capEl = h('p', { class: 'mgv-cap', hidden: true });
   const dl = h('a', { class: 'mgv-btn', title: 'Open full size', 'aria-label': 'Open full size', target: '_blank', rel: 'noopener', 'aria-disabled': 'true' }, iconEl('download', 20));
-  let cur = -1, raf = 0, closed = false, settleUntil = 0, settleT = 0;
-  const pages = [], thumbs = [], urls = [];
+
+  let cur = -1, closed = false, pos = clamp(index, 0, n - 1), W = 0, H = 0;
+  let posAnim = null, flight = null, g = null, tapT = 0, lastTap = null, swallowClick = false;
+  const hidden = new Set();
+  const pages = [], cards = [], medias = [], thumbs = [], urls = [], st = [], arWait = [];
+
+  /* ── per-card pose ─────────────────────────────────────────────────── */
+  // x,y,s: the person's own movement (drag-to-dismiss, zoom/pan); lift scales
+  // the shadow; fade is for the fly-away; cx/cy/r are the crop used while a card
+  // is shrunk into a (square, cropped) grid cell.
+  const poseOf = i => ({ x: st[i].x, y: st[i].y, s: st[i].s, cx: 0, cy: 0, r: RADIUS });
+
+  const paint = j => {
+    const s = st[j], card = cards[j];
+    if (!card) return;
+    const d = j - pos, a = Math.min(1, Math.abs(d));
+    const fs = 1 - SIDE_SCALE * a;
+    const turn = clamp(d, -1, 1) * -SIDE_TURN;
+    card.style.transform = `translate3d(${s.x}px,${s.y}px,0) rotateY(${turn}deg) scale(${s.s * fs})`;
+    card.style.opacity = String((1 - 0.5 * a) * s.fade);
+    card.style.setProperty('--lift', String(((1 - a) * s.lift).toFixed(3)));
+  };
+
+  const paintAround = () => {
+    const lo = Math.max(0, Math.floor(pos) - 2), hi = Math.min(n - 1, Math.ceil(pos) + 2);
+    for (let j = lo; j <= hi; j++) paint(j);
+  };
+
+  const setPos = p => {
+    pos = p;
+    track.style.transform = `translate3d(${-pos * W}px,0,0)`;
+    paintAround();
+  };
+
+  const setVars = (bg, ui) => {
+    layer.style.setProperty('--bg', bg.toFixed(3));
+    layer.style.setProperty('--ui', ui.toFixed(3));
+  };
+
+  /* ── sizing: each card takes the picture's own proportions ─────────── */
+  const fit = i => {
+    const s = st[i];
+    if (!s.ar || s.dead) return;
+    const page = pages[i], cs = getComputedStyle(page);
+    const aw = W - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const ah = H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    s.cw = Math.min(aw, ah * s.ar);
+    s.ch = s.cw / s.ar;
+    cards[i].style.width = `${s.cw}px`;
+    cards[i].style.height = `${s.ch}px`;
+  };
+  const setAR = (i, w, hh) => {
+    const s = st[i];
+    if (s.known || !w || !hh) return;
+    s.known = true;
+    s.ar = w / hh;
+    fit(i);
+    pages[i].classList.add('is-sized');
+    arWait[i].resolve();
+  };
+  const measure = () => { W = layer.clientWidth; H = layer.clientHeight; };
+
+  /* ── loading: soft preview at once, sharp picture resolves over it ─── */
+  const reveal = (img, animate) => {
+    if (!animate) img.classList.add('is-instant');
+    // a frame between inserting and classing, or the transition never runs
+    requestAnimationFrame(() => img.classList.add('is-sharp'));
+  };
 
   const stopVideos = except => pages.forEach((p, i) => { if (i !== except) p.querySelectorAll('video').forEach(v => v.pause()); });
+
+  const failPage = (i) => {
+    const page = pages[i];
+    st[i].dead = true;
+    st[i].ar = st[i].ar || 1;
+    page.dataset.state = 'error';
+    page.replaceChildren(h('p', { class: 'mgv-err' }, 'This could not be loaded.'));
+    page.classList.add('is-ready', 'is-sized');
+    arWait[i].resolve();
+  };
 
   const loadPage = async i => {
     const page = pages[i];
     if (!page || page.dataset.state) return;
     page.dataset.state = 'loading';
-    const r = items[i], vid = r.kind === 'video';
+    const r = items[i], vid = r.kind === 'video', media = medias[i];
+    const t0 = performance.now();
     try {
       const [thumb, full] = await Promise.all([
         Promise.resolve().then(() => getThumb(r)).catch(() => null),
@@ -224,46 +362,62 @@ export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, o
       if (!full) throw new Error('no url');
       urls[i] = full;
       if (i === cur) { dl.href = full; dl.removeAttribute('aria-disabled'); }
-      let node;
+
       if (vid) {
-        node = h('video', { src: full, controls: true, playsinline: true, preload: 'metadata', poster: r.attachment?.thumb ? thumb : null });
+        const node = h('video', { src: full, controls: true, playsinline: true, preload: 'metadata', poster: r.attachment?.thumb ? thumb : null });
+        node.addEventListener('loadedmetadata', () => setAR(i, node.videoWidth, node.videoHeight), { once: true });
         node.addEventListener('loadeddata', () => page.classList.add('is-ready'), { once: true });
-        const video = node;
+        node.addEventListener('error', () => failPage(i), { once: true });
+        media.append(node);
         page.append(h('button', { type: 'button', class: 'pip-open', onclick: e => {
           e.stopPropagation();
-          const at = video.currentTime;
-          video.pause(); close(); floatVideo(full, at);
+          const at = node.currentTime;
+          node.pause(); close(); floatVideo(full, at);
         } }, 'Picture in picture'));
-      } else {
-        // The small image is already cached by the grid, so it paints at once;
-        // the full-size one replaces it when it has finished decoding.
-        node = h('img', { src: thumb || full, alt: '', draggable: 'false' });
-        page.classList.add('is-ready');
-        if (thumb && thumb !== full) {
-          const big = new Image();
-          big.onload = () => { if (!closed) node.src = full; };
-          big.src = full;
+        if (r.attachment?.thumb && thumb) {
+          const p = new Image();
+          p.onload = () => setAR(i, p.naturalWidth, p.naturalHeight);
+          p.src = thumb;
         }
+        page.dataset.state = 'ready';
+        return;
       }
-      node.addEventListener('error', () => { page.dataset.state = 'error'; page.replaceChildren(h('p', { class: 'mgv-err' }, 'This could not be loaded.')); page.classList.add('is-ready'); });
-      page.append(node);
+
+      // The grid has usually fetched this very file already, so a cache hit
+      // appears sharp at once. Only a picture that really had to be waited for
+      // is blurred in, so the shared-element flight starts from a clean cell.
+      const distinct = thumb && thumb !== full;
+      const first = h('img', { class: 'mgv-img', src: distinct ? thumb : full, alt: '', draggable: 'false' });
+      media.append(first);
+      if (!await decoded(first)) throw new Error('decode');
+      if (closed) return;
+      setAR(i, first.naturalWidth, first.naturalHeight);
+      page.classList.add('is-ready');
+      reveal(first, !distinct && performance.now() - t0 > 140);
+
+      if (distinct) {
+        const sharp = h('img', { class: 'mgv-img', src: full, alt: '', draggable: 'false' });
+        sharp.addEventListener('error', () => sharp.remove(), { once: true });
+        media.append(sharp);
+        if (await decoded(sharp) && !closed) reveal(sharp, true);
+      }
       page.dataset.state = 'ready';
     } catch {
-      page.dataset.state = 'error';
-      page.replaceChildren(h('p', { class: 'mgv-err' }, 'This could not be loaded.'));
-      page.classList.add('is-ready');
+      if (!closed) failPage(i);
     }
   };
 
+  /* ── navigation ─────────────────────────────────────────────────────── */
   const resetZoom = () => {
     layer.classList.remove('is-zoomed');
-    pages.forEach(p => p.classList.remove('zoomed'));
+    st.forEach((s, j) => { if (s.s !== 1 || s.x || s.y) { s.x = 0; s.y = 0; s.s = 1; paint(j); } });
   };
 
   const setIndex = i => {
-    if (i === cur || i < 0 || i >= items.length) return;
+    if (i === cur || i < 0 || i >= n) return;
     cur = i;
     resetZoom();
+    pages.forEach((p, j) => p.classList.toggle('is-cur', j === i));
     const r = items[i];
     const d = new Date(r.created_at);
     nameEl.textContent = nameOf(r.sender_id) || '';
@@ -273,92 +427,382 @@ export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, o
     if (urls[i]) { dl.href = urls[i]; dl.removeAttribute('aria-disabled'); } else { dl.removeAttribute('href'); dl.setAttribute('aria-disabled', 'true'); }
     thumbs.forEach((t, j) => { t.classList.toggle('on', j === i); t.setAttribute('aria-selected', String(j === i)); });
     const t = thumbs[i];
-    if (t) strip.scrollTo({ left: t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' });
+    if (t) strip.scrollTo({ left: t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2, behavior: calm() ? 'instant' : 'smooth' });
     stopVideos(i);
     [i, i + 1, i - 1].forEach(loadPage);
   };
 
-  const syncFromScroll = () => {
-    const w = track.clientWidth;
-    if (w) setIndex(Math.round(track.scrollLeft / w));
+  const glideTo = (target, velocity = 0) => {
+    posAnim?.stop();
+    if (calm()) { setPos(target); return; }
+    posAnim = spring({ from: pos, to: target, velocity, ...SPRINGS.glide, restDelta: 0.0008 }, setPos);
   };
-  // A programmatic glide (filmstrip tap, arrow key) passes through every page on
-  // the way; those are not places the person stopped, so they are not loaded.
+
+  // The strip moves to the page immediately; the page is "current" as soon as
+  // that is where the glide is headed, so its name and picture are ready on arrival.
   const goto = (i, smooth = true) => {
-    const c = Math.max(0, Math.min(items.length - 1, i));
-    if (smooth) { settleUntil = Date.now() + 650; clearTimeout(settleT); settleT = setTimeout(syncFromScroll, 700); }
-    track.scrollTo({ left: c * track.clientWidth, behavior: smooth ? 'smooth' : 'instant' });
+    const c = clamp(i, 0, n - 1);
+    if (smooth) glideTo(c); else { posAnim?.stop(); setPos(c); }
     setIndex(c);
   };
 
+  /* ── shared-element flight ──────────────────────────────────────────── */
+  /* Where the card sits on screen when it is at rest. */
+  const layoutBox = i => {
+    const pr = pages[i].getBoundingClientRect(), cs = getComputedStyle(pages[i]);
+    const pl = parseFloat(cs.paddingLeft), pt = parseFloat(cs.paddingTop);
+    const w = pr.width - pl - parseFloat(cs.paddingRight), hh = pr.height - pt - parseFloat(cs.paddingBottom);
+    return { cx: pr.left + pl + w / 2, cy: pr.top + pt + hh / 2 };
+  };
+
+  /* The pose that makes card i look exactly like its grid cell: scaled so the
+     picture covers the cell, centred on it, and cropped to the cell's box. */
+  const originPose = i => {
+    const s = st[i], host = originFor(items[i]);
+    if (!host || !s.cw) return null;
+    const c = host.getBoundingClientRect();
+    if (!inView(c)) return null;
+    const L = layoutBox(i);
+    const s0 = Math.max(c.width / s.cw, c.height / s.ch);
+    return {
+      host,
+      x: c.left + c.width / 2 - L.cx, y: c.top + c.height / 2 - L.cy, s: s0,
+      cx: Math.max(0, (s.cw - c.width / s0) / 2), cy: Math.max(0, (s.ch - c.height / s0) / 2),
+      r: (parseFloat(getComputedStyle(host).borderTopLeftRadius) || 0) / s0,
+    };
+  };
+
+  const hideHost = host => { if (host) { host.style.visibility = 'hidden'; hidden.add(host); } };
+  const showHosts = () => { hidden.forEach(el => { el.style.visibility = ''; }); hidden.clear(); };
+
+  const endFlight = i => {
+    flight = null;
+    medias[i].style.clipPath = '';
+    medias[i].style.borderRadius = '';
+    layer.classList.remove('is-flying');
+  };
+
+  /* Spring a card from pose A to pose B (position, scale and crop together).
+     `vars(t)` returns [backdrop, chrome] opacity along the way. */
+  const fly = (i, A, B, { velocity = 0, cfg = SPRINGS.flight, vars, lift = [1, 1], fade = [1, 1] }) => {
+    posAnim?.stop();
+    flight?.stop();
+    layer.classList.add('is-flying');
+    const s = st[i], media = medias[i];
+    media.style.borderRadius = '0';
+    const frame = t => {
+      s.x = lerp(A.x, B.x, t); s.y = lerp(A.y, B.y, t); s.s = lerp(A.s, B.s, t);
+      s.lift = clamp(lerp(lift[0], lift[1], t), 0, 1);
+      s.fade = clamp(lerp(fade[0], fade[1], t), 0, 1);
+      const cx = Math.max(0, lerp(A.cx, B.cx, t)), cy = Math.max(0, lerp(A.cy, B.cy, t)), r = Math.max(0, lerp(A.r, B.r, t));
+      media.style.clipPath = `inset(${cy.toFixed(2)}px ${cx.toFixed(2)}px round ${r.toFixed(2)}px)`;
+      paint(i);
+      const [bg, ui] = vars(clamp(t, 0, 1));
+      setVars(bg, ui);
+    };
+    frame(0);
+    const run = spring({ from: 0, to: 1, velocity, ...cfg, restDelta: 0.0015 }, frame);
+    flight = run;
+    return run.finished;
+  };
+
+  /* ── closing ────────────────────────────────────────────────────────── */
+  function finish() {
+    removeEventListener('keydown', onKey, true);
+    removeEventListener('resize', onResize);
+    showHosts();
+    layer.remove();
+    try { prevFocus?.focus?.({ preventScroll: true }); } catch { /* element is gone */ }
+  }
+
+  function close(velocity = 0) {
+    if (closed) return;
+    closed = true;
+    clearTimeout(tapT);
+    stopVideos(-1);
+    posAnim?.stop();
+    flight?.stop();
+    layer.classList.add('is-closing');
+    const i = cur;
+    const s = st[i];
+    medias[i] && (medias[i].style.clipPath = '');
+    if (calm() || !cards[i] || s.dead) { finish(); return; }
+
+    // Bring the cell back on screen if the person paged away from where they started.
+    const host = originFor(items[i]);
+    if (host) {
+      const c = host.getBoundingClientRect();
+      if (!inView(c)) host.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+    }
+    const A = poseOf(i);
+    const bg0 = parseFloat(layer.style.getPropertyValue('--bg') || '1'), ui0 = parseFloat(layer.style.getPropertyValue('--ui') || '1');
+    const O = originPose(i);
+    const lift0 = s.lift, fade0 = s.fade;
+    let B, opts;
+    if (O) {
+      hideHost(O.host);
+      B = { x: O.x, y: O.y, s: O.s, cx: O.cx, cy: O.cy, r: O.r };
+      const along = B.y - A.y;
+      opts = {
+        velocity: Math.abs(along) > 24 && Math.sign(along) === Math.sign(velocity) ? clamp(velocity / along, 0, 14) : 0,
+        vars: t => [lerp(bg0, 0, t), lerp(ui0, 0, clamp(t * 2.5, 0, 1))],
+        lift: [lift0, 0], fade: [fade0, 1],
+      };
+    } else {
+      // No cell to return to: drift away downward instead.
+      B = { x: A.x, y: A.y + H * 0.5, s: A.s * 0.8, cx: 0, cy: 0, r: RADIUS };
+      opts = {
+        velocity: clamp(velocity / (H * 0.5), 0, 14),
+        vars: t => [lerp(bg0, 0, t), lerp(ui0, 0, clamp(t * 2.5, 0, 1))],
+        lift: [lift0, 0], fade: [fade0, 0],
+      };
+    }
+    layer.classList.add('is-flying');
+    fly(i, A, B, opts).then(finish);
+  }
+
+  const onKey = e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (closed || layer.classList.contains('is-flying')) return;
+    else if (e.key === 'ArrowRight') { e.preventDefault(); goto(cur + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goto(cur - 1); }
+  };
+
+  const onResize = () => {
+    measure();
+    st.forEach((_, j) => fit(j));
+    setPos(pos);
+  };
+
+  /* ── zoom (double tap) ──────────────────────────────────────────────── */
+  const panLimit = (i, z) => ({
+    x: Math.max(0, (st[i].cw * z - W) / 2),
+    y: Math.max(0, (st[i].ch * z - H) / 2),
+  });
+
+  const zoomAt = (clientX, clientY) => {
+    const i = cur, s = st[i];
+    if (items[i].kind === 'video' || s.dead || !s.cw) return;
+    const A = poseOf(i);
+    let B;
+    if (s.s > 1.01) {
+      B = { x: 0, y: 0, s: 1, cx: 0, cy: 0, r: RADIUS };
+      layer.classList.remove('is-zoomed');
+    } else {
+      const L = layoutBox(i), lim = panLimit(i, ZOOM);
+      B = {
+        x: clamp(-(clientX - L.cx) * (ZOOM - 1), -lim.x, lim.x),
+        y: clamp(-(clientY - L.cy) * (ZOOM - 1), -lim.y, lim.y),
+        s: ZOOM, cx: 0, cy: 0, r: RADIUS,
+      };
+      layer.classList.add('is-zoomed');
+    }
+    const bgNow = parseFloat(layer.style.getPropertyValue('--bg') || '1');
+    fly(i, A, B, { cfg: SPRINGS.settle, vars: () => [bgNow, 1] }).then(ok => { if (ok) endFlight(i); });
+  };
+
+  /* ── touch / pointer gestures ───────────────────────────────────────── */
+  const onDown = e => {
+    if (closed || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (layer.classList.contains('is-flying')) return;
+    if (e.target.closest('.pip-open')) return;
+    const vEl = e.target.closest('video');
+    // Leave a video's own scrub bar and buttons alone.
+    if (vEl && e.clientY > vEl.getBoundingClientRect().bottom - 64) return;
+    const grabbed = !!posAnim && Math.abs(pos - Math.round(pos)) > 0.002;
+    posAnim?.stop(); posAnim = null;
+    swallowClick = grabbed; // catching a moving strip is not a tap
+    g = {
+      id: e.pointerId, x0: e.clientX, y0: e.clientY, mode: null, startPos: pos, startIdx: cur,
+      samples: [{ t: e.timeStamp, x: e.clientX, y: e.clientY }],
+      base: { x: st[cur].x, y: st[cur].y }, target: e.target,
+    };
+    addEventListener('pointermove', onMove);
+    addEventListener('pointerup', onUp);
+    addEventListener('pointercancel', onUp);
+  };
+
+  const onMove = e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    g.samples.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+    if (g.samples.length > 12) g.samples.shift();
+
+    if (!g.mode) {
+      if (Math.hypot(dx, dy) < 7) return;
+      const zoomed = st[cur].s > 1.01;
+      g.mode = zoomed ? 'pan' : Math.abs(dy) > Math.abs(dx) * 1.15 ? 'dismiss' : 'page';
+      if (g.mode === 'dismiss' && Math.abs(pos - Math.round(pos)) > 0.001) setPos(Math.round(pos));
+      swallowClick = true;
+      layer.classList.add('is-gesture');
+      clearTimeout(tapT); lastTap = null;
+      try { track.setPointerCapture(g.id); } catch { /* pointer already gone */ }
+    }
+
+    if (g.mode === 'page') {
+      const raw = g.startPos - dx / W;
+      const over = raw < 0 ? -raw : raw > n - 1 ? raw - (n - 1) : 0;
+      setPos(over ? (raw < 0 ? -rubber(over) : n - 1 + rubber(over)) : raw);
+      const idx = clamp(Math.round(pos), 0, n - 1);
+      if (idx !== cur) setIndex(idx);
+    } else if (g.mode === 'dismiss') {
+      const s = st[cur];
+      const up = dy < 0;
+      s.x = dx * 0.85;
+      s.y = up ? -rubber(-dy / H) * H * 0.5 : dy;
+      const p = clamp(dy / (H * 0.5), 0, 1);
+      s.s = 1 - 0.3 * p;
+      s.lift = 1 - 0.5 * p;
+      paint(cur);
+      setVars(1 - p * 0.92, 1 - clamp(p * 3, 0, 1));
+    } else {
+      const s = st[cur], lim = panLimit(cur, s.s);
+      s.x = clamp(g.base.x + dx, -lim.x, lim.x);
+      s.y = clamp(g.base.y + dy, -lim.y, lim.y);
+      paint(cur);
+    }
+  };
+
+  const onUp = e => {
+    if (!g || e.pointerId !== g.id) return;
+    removeEventListener('pointermove', onMove);
+    removeEventListener('pointerup', onUp);
+    removeEventListener('pointercancel', onUp);
+    const gest = g; g = null;
+    try { track.releasePointerCapture(gest.id); } catch { /* not captured */ }
+    layer.classList.remove('is-gesture');
+    // Speed comes from the moves before the lift; a finger that rested (>90ms)
+    // before letting go is not throwing anything.
+    const lastMove = gest.samples[gest.samples.length - 1];
+    const v = e.timeStamp - lastMove.t > 90 ? { x: 0, y: 0 } : fingerVelocity(gest.samples);
+
+    if (!gest.mode) { // a tap
+      // Catching the strip mid-glide and letting go: it carries on to the nearest page.
+      if (Math.abs(pos - Math.round(pos)) > 0.002) {
+        const to = clamp(Math.round(pos), 0, n - 1);
+        setIndex(to); glideTo(to);
+        return;
+      }
+      if (e.type === 'pointercancel') return;
+      const now = e.timeStamp;
+      if (lastTap && now - lastTap.t < 260 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 32 && gest.target.closest?.('.mgv-card')) {
+        clearTimeout(tapT); lastTap = null;
+        swallowClick = true; // the click that follows this tap must not toggle the chrome
+        zoomAt(e.clientX, e.clientY);
+      } else {
+        lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
+      return;
+    }
+
+    if (gest.mode === 'page') {
+      // Aim where the flick would coast to, so a quick flick lands further
+      // than a slow drag of the same length, and a long drag still can't
+      // skip more than a few pages.
+      const vp = clamp(-v.x / W, -4, 4);   // pages per second
+      let target = Math.round(pos + vp * 0.3);
+      if (Math.abs(vp) > 0.55 && target === gest.startIdx) target += Math.sign(vp);
+      target = clamp(target, Math.max(0, gest.startIdx - 4), Math.min(n - 1, gest.startIdx + 4));
+      setIndex(target);
+      glideTo(target, vp);
+    } else if (gest.mode === 'dismiss') {
+      const s = st[cur], dy = e.clientY - gest.y0;
+      if (e.type !== 'pointercancel' && (dy > 130 || (v.y > 700 && dy > 24))) { close(v.y); return; }
+      // Not far enough: let go and it springs home with the speed it had.
+      const A = poseOf(cur), i = cur;
+      const bg0 = parseFloat(layer.style.getPropertyValue('--bg') || '1'), ui0 = parseFloat(layer.style.getPropertyValue('--ui') || '1');
+      const lift0 = s.lift;
+      layer.classList.add('is-flying');
+      fly(i, A, { x: 0, y: 0, s: 1, cx: 0, cy: 0, r: RADIUS }, {
+        cfg: SPRINGS.settle,
+        velocity: Math.abs(A.y) > 8 ? clamp(-v.y / A.y, -14, 14) : 0,
+        vars: t => [lerp(bg0, 1, t), lerp(ui0, 1, t)],
+        lift: [lift0, 1],
+      }).then(ok => { if (ok) endFlight(i); });
+    } else {
+      st[cur].x = clamp(st[cur].x, -panLimit(cur, st[cur].s).x, panLimit(cur, st[cur].s).x);
+    }
+  };
+
+  /* A drag ends in a click on whatever is under the finger; that is not a tap. */
+  track.addEventListener('click', e => {
+    if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); return; }
+    if (e.target.closest('video, .mgv-err, .pip-open')) return;
+    // Wait out a possible second tap before hiding the chrome.
+    clearTimeout(tapT);
+    tapT = setTimeout(() => layer.classList.toggle('chrome-off'), items[cur]?.kind === 'video' ? 0 : 270);
+  }, true);
+  track.addEventListener('pointerdown', onDown);
+
+  /* ── build ──────────────────────────────────────────────────────────── */
   items.forEach((r, i) => {
-    const page = h('div', { class: 'mgv-page' });
-    page.addEventListener('click', e => {
-      if (e.target.closest('video, .mgv-err')) return;
-      layer.classList.toggle('chrome-off');
-    });
-    page.addEventListener('dblclick', e => {
-      const img = e.target.closest('img');
-      if (!img) return;
-      const on = !page.classList.contains('zoomed');
-      if (!on) { page.classList.remove('zoomed'); layer.classList.remove('is-zoomed'); return; }
-      const rect = img.getBoundingClientRect();
-      const fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height;
-      page.classList.add('zoomed'); layer.classList.add('is-zoomed');
-      page.scrollLeft = fx * img.offsetWidth - page.clientWidth / 2;
-      page.scrollTop = fy * img.offsetHeight - page.clientHeight / 2;
-    });
-    pages.push(page);
+    const vid = r.kind === 'video';
+    const media = h('div', { class: 'mgv-media' });
+    const card = h('div', { class: 'mgv-card' }, media);
+    const page = h('div', { class: 'mgv-page' + (vid ? ' is-video' : '') }, card);
+    let resolve; const wait = new Promise(res => { resolve = res; });
+    arWait.push({ resolve, wait });
+    st.push({ x: 0, y: 0, s: 1, lift: 1, fade: 1, ar: 0, known: false, cw: 0, ch: 0, dead: false });
+    pages.push(page); cards.push(card); medias.push(media);
     track.append(page);
 
     const t = h('button', {
-      class: 'mgv-thumb' + (r.kind === 'video' ? ' is-video' : ''), type: 'button', role: 'option',
-      'aria-label': `${r.kind === 'video' ? 'Video' : 'Photo'} ${i + 1} of ${items.length}`, onclick: () => goto(i),
+      class: 'mgv-thumb' + (vid ? ' is-video' : ''), type: 'button', role: 'option',
+      'aria-label': `${vid ? 'Video' : 'Photo'} ${i + 1} of ${n}`, onclick: () => goto(i),
     });
     fillThumb(t, r, getThumb);
     thumbs.push(t);
     strip.append(t);
   });
 
-  track.addEventListener('scroll', () => {
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => { if (Date.now() >= settleUntil) syncFromScroll(); });
-  }, { passive: true });
-
-  const close = () => {
-    if (closed) return;
-    closed = true;
-    clearTimeout(settleT);
-    removeEventListener('keydown', onKey, true);
-    stopVideos(-1);
-    layer.classList.remove('is-open');
-    setTimeout(() => layer.remove(), 220);
-    try { prevFocus?.focus?.({ preventScroll: true }); } catch { /* element is gone */ }
-  };
-  const onKey = e => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); goto(cur + 1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); goto(cur - 1); }
-  };
-
   layer.append(
-    h('div', { class: 'mgv-bar' },
-      h('button', { class: 'mgv-btn', type: 'button', title: 'Close', 'aria-label': 'Close', onclick: close }, iconEl('back', 22)),
-      h('div', { class: 'mgv-who' }, nameEl, whenEl),
-      h('button', {
-        class: 'mgv-btn', type: 'button', title: 'Show in chat', 'aria-label': 'Show in chat',
-        onclick: () => { const r = items[cur]; close(); onShowInChat(r); },
-      }, iconEl('chat', 20)),
-      dl),
     track,
-    h('div', { class: 'mgv-foot' }, capEl, items.length > 1 ? strip : null));
+    h('div', { class: 'mgv-ui' },
+      h('div', { class: 'mgv-bar' },
+        h('button', { class: 'mgv-btn', type: 'button', title: 'Close', 'aria-label': 'Close', onclick: () => close() }, iconEl('back', 22)),
+        h('div', { class: 'mgv-who' }, nameEl, whenEl),
+        h('button', {
+          class: 'mgv-btn', type: 'button', title: 'Show in chat', 'aria-label': 'Show in chat',
+          onclick: () => { const r = items[cur]; close(); onShowInChat(r); },
+        }, iconEl('chat', 20)),
+        dl),
+      h('div', { class: 'mgv-foot' }, capEl, n > 1 ? strip : null)));
 
+  setVars(0, 0);
   document.body.append(layer);
   addEventListener('keydown', onKey, true);
-  requestAnimationFrame(() => {
-    layer.classList.add('is-open');
-    goto(index, false);
+  addEventListener('resize', onResize);
+  measure();
+  setPos(pos);
+  setIndex(Math.round(pos));
+
+  // Open: wait a beat for the picture's proportions (normally a frame, since
+  // the grid already has it), then grow it out of its cell.
+  (async () => {
+    const i = cur;
+    await Promise.race([arWait[i].wait, new Promise(res => setTimeout(res, 450))]);
+    if (closed) return;
+    if (!st[i].ar) { st[i].ar = items[i].kind === 'video' ? 16 / 9 : 1; fit(i); pages[i].classList.add('is-sized'); } // refined when the real size arrives
     track.focus({ preventScroll: true });
-  });
-  return { close, goto, layer };
+    const O = calm() ? null : originPose(i);
+    if (calm()) {
+      setVars(1, 1); endFlight(i);
+      return;
+    }
+    if (!O) {
+      // No cell to grow from (opened from somewhere else): rise out of the dark.
+      const B = { x: 0, y: 0, s: 1, cx: 0, cy: 0, r: RADIUS };
+      const run = fly(i, { x: 0, y: H * 0.06, s: 0.9, cx: 0, cy: 0, r: RADIUS }, B,
+        { vars: t => [t, clamp((t - 0.3) / 0.7, 0, 1)], lift: [0, 1], fade: [0, 1] });
+      run.then(ok => { if (ok) endFlight(i); });
+      return;
+    }
+    hideHost(O.host);
+    const B = { x: 0, y: 0, s: 1, cx: 0, cy: 0, r: RADIUS };
+    fly(i, { x: O.x, y: O.y, s: O.s, cx: O.cx, cy: O.cy, r: O.r }, B, {
+      vars: t => [t, clamp((t - 0.35) / 0.65, 0, 1)], lift: [0, 1],
+    }).then(ok => { if (ok) { endFlight(i); showHosts(); } });
+  })();
+
+  return { close: () => close(), goto, layer };
 }

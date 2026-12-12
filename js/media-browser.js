@@ -80,7 +80,7 @@ const CSS = `
 .md-chev svg{stroke-width:3}
 
 .md-row{display:flex;gap:${U(14)};overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;
-  margin:0 -${U(36)} -${U(18)};padding:0 ${U(36)} ${U(18)}}
+  margin:-${U(12)} -${U(36)} -${U(18)};padding:${U(12)} ${U(36)} ${U(18)}}
 .md-row::-webkit-scrollbar{display:none}
 .md-cell{position:relative;flex:none;width:${U(196)};aspect-ratio:196/177;border-radius:${U(28)};overflow:hidden;
   background:#e6e6e6;scroll-snap-align:start;cursor:pointer;box-shadow:0 ${U(8)} ${U(22)} -${U(10)} rgb(0 0 0/.35)}
@@ -162,12 +162,24 @@ const CSS = `
 .md-cancel:active,.md-all:active{opacity:.5}
 .md-search-btn:active,.md-more:active,.md-play:active{transform:scale(.92)}
 .md-tab:active{opacity:.6}
-.md-cell,.md-card{transition:transform var(--mo-fast) var(--mo-ease),background-color var(--mo-fast) var(--mo-ease)}
-.md-cell:active:not(:has(.md-pick:active)){transform:scale(.97)}
+.md-card{transition:transform var(--mo-fast) var(--mo-ease),background-color var(--mo-fast) var(--mo-ease)}
+/* touch lifts a thumbnail off the page; letting go drops it back on a small spring */
+.md-cell{transition:transform .55s var(--mo-spring),box-shadow .55s var(--mo-spring),background-color var(--mo-fast) var(--mo-ease)}
+.md-cell:active:not(:has(.md-pick:active)){transform:translate3d(0,-2px,0) scale(1.05);z-index:2;
+  box-shadow:0 ${U(22)} ${U(34)} -${U(12)} rgb(0 0 0/.5),0 ${U(6)} ${U(12)} -${U(4)} rgb(0 0 0/.3);
+  transition-duration:.26s;transition-timing-function:var(--mo-ease)}
 /* press-in waits a beat so starting a scroll on a thumbnail doesn't flash it */
 .md-cell:active,.md-card:active{transition-delay:90ms}
 .md-card:active:not(:has(button:active)){transform:scale(.985)}
-.md-cell > :is(img,video){animation:mo-fade var(--mo-base) var(--mo-ease) backwards}
+/* a picture blurs into focus as it arrives (the filter is dropped once it has) */
+.md-cell > :is(img,video){opacity:0;filter:blur(8px);transform:scale(1.05);
+  transition:opacity .35s var(--mo-ease),filter .5s var(--mo-ease),transform .6s var(--mo-ease)}
+.md-cell.is-ready > :is(img,video){opacity:1;filter:none;transform:none}
+@media (prefers-reduced-motion:reduce){.md-cell,.md-cell > :is(img,video){transition:none}
+  .md-cell > :is(img,video){filter:none;transform:none}.md-cell:active:not(:has(.md-pick:active)){transform:none}}
+html[data-motion="reduce"] .md-cell,html[data-motion="reduce"] .md-cell > :is(img,video){transition:none;filter:none}
+html[data-motion="reduce"] .md-cell > :is(img,video){transform:none}
+html[data-motion="reduce"] .md-cell:active:not(:has(.md-pick:active)){transform:none}
 .md-input{transition:border-color var(--mo-fast) var(--mo-ease)}
 `;
 function ensureStyle() {

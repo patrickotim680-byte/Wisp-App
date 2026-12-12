@@ -6,7 +6,8 @@
      The two exceptions, expand()/collapse(), animate height once, on a small
      element, and never while the user is scrolling.
    - Durations: press 180ms, menus / dialogs 240ms, screens 300ms.
-   - Easing is a decelerating iOS-style curve. No overshoot, no bounce.
+   - Easing is a decelerating iOS-style curve. No overshoot, no bounce, except
+     --mo-spring (a press let go of) and the media viewer's springs (js/spring.js).
    - prefers-reduced-motion: helpers resolve instantly, CSS durations drop to 1ms.
    - Nothing here delays an action: callbacks run immediately, or after at
      most one short exit animation that can be skipped by reduced motion. */
@@ -20,6 +21,7 @@ export const MOTION = {
   easeOut: 'cubic-bezier(.22,1,.36,1)',   // entering things
   easeIn: 'cubic-bezier(.4,0,1,1)',       // leaving things
   easeInOut: 'cubic-bezier(.65,0,.35,1)', // things that stay on screen and move
+  spring: 'cubic-bezier(.34,1.45,.64,1)', // a small overshoot, for things let go of (press release)
 };
 
 const mql = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -27,7 +29,7 @@ export const reduced = () => !!(mql && mql.matches);
 
 const CSS = `
 :root{--mo-fast:${MOTION.fast}ms;--mo-base:${MOTION.base}ms;--mo-menu:${MOTION.menu}ms;--mo-screen:${MOTION.screen}ms;
-  --mo-ease:${MOTION.ease};--mo-ease-out:${MOTION.easeOut};--mo-ease-in:${MOTION.easeIn};--mo-ease-in-out:${MOTION.easeInOut}}
+  --mo-ease:${MOTION.ease};--mo-ease-out:${MOTION.easeOut};--mo-ease-in:${MOTION.easeIn};--mo-ease-in-out:${MOTION.easeInOut};--mo-spring:${MOTION.spring}}
 @keyframes mo-fade{from{opacity:0}to{opacity:1}}
 @keyframes mo-fade-up{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 @keyframes mo-drop{from{opacity:0;transform:translate3d(0,-6px,0)}to{opacity:1;transform:none}}
