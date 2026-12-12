@@ -1,5 +1,5 @@
 import { rpc, sel, upd, del, ins, channel, drop } from './db.js';
-import { S, person } from './state.js';
+import { S, person, emit } from './state.js';
 import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, shortWhen, initials, lastSeenText, debounce, setActiveNav, avatarData, clearToasts, iconEl } from './util.js';
 import { applyChatStyle, applyWallpaper, applySettings, rememberChatStyle } from './theme.js';
 import { renderThread, appendMessage, patchStatus, patchReaction, loadMessages, applyCachedThread, resetJumpPill } from './thread.js';
@@ -218,6 +218,7 @@ export function closeChat() {
   S.pending = [];
   S.chat = null; S.msgs = []; S.selection.clear(); S.msgsReady = false;
   S.unreadSince = null; hideHighlightsBanner();
+  emit('chat:changed', null);
   drop('chat');
   $('#conv-inner').hidden = true;
   $('#conv-empty').hidden = false;
@@ -261,6 +262,7 @@ export async function openChat(chatId) {
 
   S.chat = c; S.msgs = []; S.members = []; S.selection.clear(); S.replyTo = null;
   S.unreadSince = null; hideHighlightsBanner();
+  emit('chat:changed', chatId);   // lets a voice note in progress park itself instead of following you
   S.msgsReady = false;
   resetJumpPill();
   // This chat's own accent and wallpaper, right now, synchronously, before

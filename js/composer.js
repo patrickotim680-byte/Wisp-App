@@ -1,5 +1,5 @@
 import { sb, rpc, ins, upd } from './db.js';
-import { S, person } from './state.js';
+import { S, person, on } from './state.js';
 import { $, h, clear, toast, oops, modal, closeModal, promptBox, popMenu, uuid, dur, debounce, icon, initials } from './util.js';
 import { stageFile, uploadStaged } from './media.js';
 import { sealBody } from './crypto.js';
@@ -60,12 +60,17 @@ export async function send() {
   } catch (e) { oops(e); }
 }
 
-export async function pushMessage(base) {
-  const chat = S.chat;
+export async function pushMessage(base, targetChat = S.chat) {
+  const chat = targetChat;
   const clientId = uuid();
+  // The chat on screen is not always the chat the message belongs to (a voice
+  // note finishing after you navigated away). Only touch the visible thread,
+  // member list and encryption context when they really are this chat's.
+  const inView = S.chat?.chat_id === chat.chat_id;
 
   // broadcast list: fan out to individual DMs so replies stay private
   if (chat.type === 'broadcast') {
+    if (!inView) throw new Error('Open the broadcast list to send to it.');
     const targets = S.members.filter(m => m.user_id !== S.me.id).map(m => m.user_id);
     for (const uid of targets) {
       const dm = await rpc('get_or_create_dm', { p_other: uid });
@@ -82,6 +87,7 @@ export async function pushMessage(base) {
   let row = { ...base, chat_id: chat.chat_id, sender_id: S.me.id, client_id: clientId };
 
   if (chat.e2ee && row.body) {
+    if (!inView) throw new Error('Open this encrypted chat to send to it.');
     if (!S.keys && !await unlockKeysInteractive()) return toast('Encryption key locked, message not sent.', true);
     const memberIds = S.members.map(m => m.user_id);
     const { cipher, iv } = await sealBody(chat.chat_id, memberIds, row.body);
@@ -90,14 +96,15 @@ export async function pushMessage(base) {
 
   // optimistic bubble
   const temp = { ...row, id: 'tmp-' + clientId, created_at: new Date().toISOString(), pendingSend: true, body: base.body };
-  S.msgs.push(temp);
-  renderThread(true);
+  if (inView) { S.msgs.push(temp); renderThread(true); }
 
   try {
     const [saved] = await ins('messages', row);
-    const i = S.msgs.findIndex(m => m.id === temp.id);
-    if (i >= 0) S.msgs[i] = { ...saved, body: base.body ?? saved.body };
-    renderThread(false);
+    if (inView && S.chat?.chat_id === chat.chat_id) {
+      const i = S.msgs.findIndex(m => m.id === temp.id);
+      if (i >= 0) S.msgs[i] = { ...saved, body: base.body ?? saved.body };
+      renderThread(false);
+    }
   } catch (e) {
     // 42501 here is most often a stale access token (tab was backgrounded
     // long enough that autoRefreshToken's timer missed its window — see
@@ -111,9 +118,11 @@ export async function pushMessage(base) {
         const { data } = await sb.auth.refreshSession();
         if (data?.session) {
           const [saved] = await ins('messages', row);
-          const i = S.msgs.findIndex(m => m.id === temp.id);
-          if (i >= 0) S.msgs[i] = { ...saved, body: base.body ?? saved.body };
-          renderThread(false);
+          if (inView && S.chat?.chat_id === chat.chat_id) {
+            const i = S.msgs.findIndex(m => m.id === temp.id);
+            if (i >= 0) S.msgs[i] = { ...saved, body: base.body ?? saved.body };
+            renderThread(false);
+          }
           return;
         }
       } catch { /* fall through to the original error below */ }
@@ -127,7 +136,7 @@ export async function pushMessage(base) {
     // still sees it as failed, just without an extra popup for something
     // that may well resolve itself in a few seconds.
     temp.pendingSend = false; temp.failed = true;
-    renderThread(false);
+    if (inView && S.chat?.chat_id === chat.chat_id) renderThread(false);
     enqueue(temp.id, base.body, row);
   }
 }
@@ -279,6 +288,9 @@ let starting = false;
 let pendingRelease = null;
 let held = false;
 let activeProfile = getVoiceProfile();
+// A take that has been left behind in another chat is paused and its strip is
+// hidden. The microphone stays open while it waits, so don't wait forever.
+const AWAY_LIMIT_MS = 5 * 60 * 1000;
 
 function recUI(state) {
   const strip = $('#rec-strip');
@@ -309,6 +321,10 @@ function openProfileMenu(anchor) {
 
 async function startRec() {
   if (rec || starting) return;
+  // A recording belongs to the chat it was started in, for its whole life.
+  const chatId = S.chat?.chat_id;
+  if (!chatId) return;
+  const chatName = S.chat.name || 'another chat';
   starting = true;
   try {
     const profileId = activeProfile;
@@ -321,6 +337,13 @@ async function startRec() {
     const graph = await buildVoiceGraph(stream, profileId);
     const { processedStream, cleanup: graphCleanup } = graph;
     const enhanced = processedStream !== stream;
+    if (profileId !== 'clean' && !graph.ok) {
+      // The enhanced pipeline could not start. The mic was opened with the
+      // browser's own suppression off (we expected to replace it), so turn it
+      // back on instead of silently recording a completely raw signal.
+      try { await stream.getAudioTracks()[0]?.applyConstraints({ noiseSuppression: true }); } catch { /* unsupported */ }
+      toast('Noise isolation is not available here. Using standard noise suppression.', true);
+    }
 
     const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
     const mr = new MediaRecorder(processedStream, { mimeType });
@@ -338,6 +361,7 @@ async function startRec() {
 
     const ownCtx = !graph.context;
     const ctx = graph.context || new AudioContext();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const an = ctx.createAnalyser(); an.fftSize = 512;
     ctx.createMediaStreamSource(processedStream).connect(an);
     const buf = new Uint8Array(an.frequencyBinCount);
@@ -346,6 +370,7 @@ async function startRec() {
     if (noiseDot) { noiseDot.className = 'noise-dot'; noiseDot.title = 'Background noise: checking…'; }
     rec = {
       mr, stream, processedStream, graphCleanup, origMr, origChunks, chunks, peaks, ctx, ownCtx,
+      chatId, chatName, awayTimer: null,
       t0: Date.now(), pausedAt: 0, pausedTotal: 0, paused: false,
       noiseFloor: 0, noiseLevel: null, noiseSince: 0, profileId,
     };
@@ -381,6 +406,7 @@ async function startRec() {
         }
         $('#rec-time').textContent = dur((Date.now() - rec.t0 - rec.pausedTotal) / 1000);
       }
+      if ($('#rec-strip').hidden) { requestAnimationFrame(tick); return; }   // parked in another chat
       const w = cv.width = cv.clientWidth, hh = cv.height = 28;
       const g = cv.getContext('2d');
       g.clearRect(0, 0, w, hh);
@@ -393,6 +419,9 @@ async function startRec() {
     mr.start(120);
     origMr?.start(120);
     requestAnimationFrame(tick);
+    // The permission prompt can take a while; if you moved on meanwhile, the
+    // take is already in the wrong place — park it rather than show it here.
+    if (S.chat?.chat_id !== chatId) parkRec();
   } catch (e) {
     pendingRelease = null;
     recUI('off');
@@ -415,19 +444,53 @@ function release(kind) {
   applyRelease(kind);
 }
 
-function toggleRecPause() {
-  if (!rec || rec.mr.state === 'inactive') return;
-  if (rec.paused) {
-    rec.mr.resume(); rec.origMr?.resume();
-    rec.pausedTotal += Date.now() - rec.pausedAt;
-    rec.paused = false;
-  } else {
-    rec.mr.pause(); rec.origMr?.pause();
-    rec.pausedAt = Date.now();
-    rec.paused = true;
-  }
-  setPauseUI(rec.paused);
+function pauseRec() {
+  if (!rec || rec.paused || rec.mr.state === 'inactive') return;
+  rec.mr.pause(); rec.origMr?.pause();
+  rec.pausedAt = Date.now();
+  rec.paused = true;
+  setPauseUI(true);
 }
+function resumeRec() {
+  if (!rec || !rec.paused || rec.mr.state === 'inactive') return;
+  rec.mr.resume(); rec.origMr?.resume();
+  rec.pausedTotal += Date.now() - rec.pausedAt;
+  rec.paused = false;
+  setPauseUI(false);
+}
+function toggleRecPause() {
+  if (!rec) return;
+  rec.paused ? resumeRec() : pauseRec();
+}
+
+/* The recorder strip is one shared piece of UI, but a recording is not shared:
+   it belongs to one chat. Leaving that chat pauses the take and hides the strip
+   (so it can't show up, or be sent, anywhere else); coming back shows it again,
+   still paused, exactly where you left it. */
+function parkRec() {
+  if (!rec) return;
+  held = false;
+  pauseRec();
+  recUI('off');
+  if (!rec.awayTimer) {
+    const r = rec;
+    r.awayTimer = setTimeout(() => {
+      if (rec === r && S.chat?.chat_id !== r.chatId) { stopRec(false); toast('Voice note discarded. It was left paused too long.'); }
+    }, AWAY_LIMIT_MS);
+    toast(`Voice note paused. It is waiting in ${rec.chatName}.`);
+  }
+}
+function onChatChanged(chatId) {
+  if (!rec) return;
+  if (rec.chatId === chatId) {
+    clearTimeout(rec.awayTimer); rec.awayTimer = null;
+    recUI('locked');
+    setPauseUI(rec.paused);
+    return;
+  }
+  parkRec();
+}
+
 function setPauseUI(isPaused) {
   const btn = $('#rec-pause');
   if (btn) { btn.innerHTML = icon(isPaused ? 'play' : 'pause', 16); btn.title = isPaused ? 'Resume' : 'Pause'; }
@@ -480,8 +543,9 @@ async function stopRec(sendIt, { instant = false } = {}) {
   if (!rec) return;
   const {
     mr, stream, processedStream, graphCleanup, origMr, origChunks, chunks, peaks,
-    t0, ctx, ownCtx, pausedTotal, paused, pausedAt, noiseLevel, profileId,
+    t0, ctx, ownCtx, pausedTotal, paused, pausedAt, noiseLevel, profileId, chatId, awayTimer,
   } = rec;
+  clearTimeout(awayTimer);
   rec = null;
   held = false;
   recUI('off');
@@ -508,9 +572,12 @@ async function stopRec(sendIt, { instant = false } = {}) {
     const action = await showVoicePreview({ enhancedBlob: blob, originalBlob, duration, profile });
     if (action !== 'send') { toast('Discarded.'); return; }
   }
+  // Always the chat it was recorded in, never whichever one happens to be open.
+  const targetChat = S.chats.find(c => c.chat_id === chatId) || (S.chat?.chat_id === chatId ? S.chat : null);
+  if (!targetChat) return toast('That chat is no longer available. Voice note discarded.', true);
   try {
-    const att = await uploadStaged(S.chat.chat_id, { kind: 'voice', blob, name: 'voice.webm', duration, waveform: wave, noiseLevel });
-    await pushMessage({ kind: 'voice', attachment: att });
+    const att = await uploadStaged(chatId, { kind: 'voice', blob, name: 'voice.webm', duration, waveform: wave, noiseLevel });
+    await pushMessage({ kind: 'voice', attachment: att }, targetChat);
   } catch (e) { oops(e); }
 }
 
@@ -518,6 +585,12 @@ function wireMic() {
   const mic = $('#btn-mic');
   let downAt = 0, sx = 0, cancelled = false;
   mic.addEventListener('pointerdown', e => {
+    if (!S.chat) return;
+    if (rec && rec.chatId !== S.chat.chat_id) {   // a take is parked in another chat
+      e.preventDefault();
+      toast(`A voice note is paused in ${rec.chatName}. Finish or discard it there first.`);
+      return;
+    }
     if (rec || starting) return;                 // already going, hands-free
     e.preventDefault();
     mic.setPointerCapture?.(e.pointerId);
@@ -601,6 +674,7 @@ export function mountComposer() {
   $('#rec-send').onclick = () => stopRec(true, { instant: false });
   $('#rec-cancel').onclick = () => stopRec(false);
   paintProfileBtn();
+  on('chat:changed', onChatChanged);
   $('#btn-voice-profile')?.addEventListener('click', e => openProfileMenu(e.currentTarget));
   syncComposer();
 

@@ -153,6 +153,7 @@ async function getLocal(kind) {
       window.__wispDenoiser = { status: denoiserDebug(rawLocal, local, denoiser) }; },
     onmetrics: m => { window.__wispDenoiser = { status: denoiserDebug(rawLocal, local, denoiser), metrics: m }; },
   });
+  if (!denoiser.active) toast('Advanced noise removal is unavailable. Using your device\'s built-in suppression.', true);
   if (!denoiseOn) denoiser.setEnabled?.(false);   // saved preference was off: start in bypass
   local = denoiser.outputStream || rawLocal;
 
