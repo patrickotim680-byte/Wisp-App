@@ -341,11 +341,31 @@ html[data-motion="reduce"] #app :is(.msg.arrive .bub,.msg.arrive .msg-av){animat
 
 /* iOS-style menus and sheets */
 .pop-menu,dialog#modal,dialog#modal :is(h3,label,input,button,p){font-family:-apple-system,"Figtree",system-ui,sans-serif;letter-spacing:-.01em}
-.pop-menu{width:250px;box-sizing:border-box;border-radius:14px;padding:0;overflow-x:hidden}
-.pop-menu .pop-title{padding:11px 16px;text-align:center;font-size:13px;opacity:.6;border-bottom:.5px solid rgb(128 128 128/.35)}
-.pop-menu .pop-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0 16px;border-radius:0;font-size:17px;font-weight:400;text-align:left;border-bottom:.5px solid rgb(128 128 128/.35)}
-.pop-menu .pop-item svg{order:2;width:19px;height:19px}
-.pop-menu .pop-gap,.pop-menu .pop-cancel,.pop-menu .pop-sep{display:none}
+/* Pop menus (attach, chat ⋮, long-press): the original Wisp card. Small caps
+   title, icon-left rows, hairline group separators, centred Cancel. */
+.pop-scrim.is-open{background:#0000004d;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pop-menu{width:252px;box-sizing:border-box;padding:8px 0 4px;overflow:hidden;border-radius:24px;
+  background:#1f2223eb;box-shadow:0 0 0 1px #ffffff14,0 24px 60px -14px #000c;
+  font-size:14.5px;font-weight:400}
+.pop-menu .pop-title{padding:10px 18px 6px;text-align:left;border:0;opacity:1;color:#ffffff9e;
+  font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop-menu .pop-item{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;box-sizing:border-box;
+  min-height:46px;padding:0 19px;margin:0;border:0;border-radius:0;background:none;
+  color:#fff;font:inherit;text-align:left;transform:none}
+.pop-menu .pop-item svg{order:-1;flex:none;width:17px;height:17px;color:#ffffffa6;stroke-width:1.7}
+.pop-menu .pop-item:active{background:#ffffff14;transform:none}
+.pop-menu .pop-item:is([class*="danger"],[data-danger]){color:var(--danger)}
+.pop-menu .pop-item:is([class*="danger"],[data-danger]) svg{color:var(--danger)}
+.pop-menu :is(.pop-sep,.pop-gap){display:block;height:1px;margin:5px 14px;padding:0;border:0;background:#ffffff1a}
+.pop-menu .pop-cancel{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;
+  min-height:50px;margin:0;padding:0 22px;border:0;border-radius:0;background-color:transparent;
+  background-image:linear-gradient(#ffffff1a,#ffffff1a);background-size:calc(100% - 28px) 1px;background-position:14px 0;background-repeat:no-repeat;
+  color:#fff;font:inherit;font-weight:650;text-align:center;transform:none}
+.pop-menu .pop-cancel:active{background-color:#ffffff14}
+.pop-menu :is(.pop-sep,.pop-gap)+.pop-cancel{background-image:none}
+.pop-menu .pop-sep+.pop-gap{display:none}
+@media (hover:hover){.pop-menu .pop-item:hover,.pop-menu .pop-cancel:hover{background-color:#ffffff12}}
 dialog#modal h3{text-align:center;font-size:17px;font-weight:600;margin:0}
 dialog#modal p{text-align:center;font-size:13px}
 dialog#modal label{font-size:13px}

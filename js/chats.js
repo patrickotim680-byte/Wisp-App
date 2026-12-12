@@ -7,6 +7,7 @@ import { renderAttachRow } from './composer.js';
 import { notify } from './notify.js';
 import { getMemThread, warmCache } from './cache.js';
 import { mergeIntoThread } from './outbox.js';
+import './popmenu-skin.js';
 
 export async function loadPeople(ids) {
   const need = [...new Set(ids.filter(Boolean))].filter(id => !S.people.has(id));
