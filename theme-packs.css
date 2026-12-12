@@ -14,13 +14,46 @@
    variant still wins for every pack. [data-contrast="high"] is re-asserted at
    the bottom at higher specificity so accessibility keeps the last word.
 
-   Every pair below was checked against WCAG 2.1 before it shipped:
+   Pure is the default; the other packs are opt-in from Settings → Chats →
+   Theme. Every pair below was checked against WCAG 2.1 before it shipped:
    --ink on --bg and --ink-2 on --surface clear AA for body text, and --ink-3
-   (hint text) was moved off the old 3.7:1 to clear 4.5:1 in every pack. No
-   pack uses pure #fff or pure #000 — the light ramps top out near 0.98 L and
-   the dark ramps bottom out near 0.17 L, which is what keeps a bright room
-   and a dark room both comfortable instead of glaring.
+   (hint text) was moved off the old 3.7:1 to clear 4.5:1 in every pack. Only
+   Pure uses a true white surface and a true black window (the point of it);
+   the tinted packs stay off the extremes.
    ========================================================================== */
+
+/* Pure — the default. Zero chroma on every surface: a true neutral white in
+   light, a true black (#000 window) in dark, so OLED screens switch pixels off
+   and nothing carries a purple, blue or cream cast. Hue is carried by the
+   accent alone, never by the neutrals, which is also what keeps it readable
+   for colour-blind users: every distinction on these surfaces is lightness.
+   Light: ink 17.3:1, ink-2 8.1:1, hint 4.9:1 or better. Dark: ink 19:1, ink-2 9.5:1, hint 6.1:1 or better. */
+html[data-pack="pure"] {
+  --bg: oklch(0.985 0 0);
+  --surface: oklch(1 0 0);
+  --sunken: oklch(0.962 0 0);
+  --line: oklch(0.905 0 0);
+  --line-soft: oklch(0.940 0 0);
+  --ink: oklch(0.200 0 0);
+  --ink-2: oklch(0.430 0 0);
+  --ink-3: oklch(0.520 0 0);
+  --hue-n: 265;
+  --shadow: 0 1px 2px oklch(0 0 0 / 0.05), 0 8px 24px -12px oklch(0 0 0 / 0.16);
+  --lift:   0 14px 44px -14px oklch(0 0 0 / 0.28), 0 2px 6px oklch(0 0 0 / 0.06);
+}
+html[data-theme="dark"][data-pack="pure"] {
+  --bg: oklch(0 0 0);
+  --surface: oklch(0.175 0 0);
+  --sunken: oklch(0.125 0 0);
+  --line: oklch(0.300 0 0);
+  --line-soft: oklch(0.220 0 0);
+  --ink: oklch(0.965 0 0);
+  --ink-2: oklch(0.780 0 0);
+  --ink-3: oklch(0.660 0 0);
+  --hue-n: 265;
+  --shadow: 0 1px 2px oklch(0 0 0 / 0.5), 0 10px 30px -14px oklch(0 0 0 / 0.8);
+  --lift:   0 18px 50px -16px oklch(0 0 0 / 0.9), 0 2px 6px oklch(0 0 0 / 0.5);
+}
 
 /* Cream — light. 14.7:1 body, 4.6:1 hint. */
 html[data-pack="cream"] {
@@ -399,3 +432,35 @@ html[data-tint-in="on"] .in .bub .quote {
 .geo-confirm .geo-map { height: 190px; }
 .out .bub .geo-card { border-color: color-mix(in oklab, var(--on-accent) 28%, transparent) }
 .out .bub .geo-foot { background: color-mix(in oklab, var(--surface) 92%, transparent); color: var(--ink) }
+
+/* ── Settings → Chats → Theme: grouped panel ──────────────────────────────
+   Appearance used to be one flat list of fifteen controls. It is now five
+   groups (Theme, Colour, Text, Messages, Wallpaper), each a <details> card, so
+   toggling Dark reveals the dark options in place instead of pushing a wall of
+   unrelated rows down the screen. State is remembered across re-renders by
+   settings.js; this is only the look. */
+.set-group { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; margin-top: 10px }
+.set-group > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 8px 14px; color: var(--ink);
+}
+.set-group > summary::-webkit-details-marker { display: none }
+.set-group > summary b { font-size: 0.95em; font-weight: 650 }
+.set-group > summary small { margin-left: auto; color: var(--ink-2); font-size: 0.8em; text-align: right }
+.set-group > summary::after {
+  content: ''; flex: none; width: 8px; height: 8px; margin-left: 4px;
+  border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform calc(0.2s / var(--speed)) var(--ease);
+}
+.set-group[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px) }
+.set-group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+.set-body { display: grid; gap: 14px; padding: 4px 14px 16px; border-top: 1px solid var(--line-soft) }
+.set-label { font-size: 0.78em; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2) }
+.set-sub { display: grid; gap: 8px }
+.set-note { color: var(--ink-2); font-size: 0.84em; line-height: 1.4 }
+/* the selected palette is marked by a tick as well as the outline, so the
+   state never depends on telling two colours apart */
+.pack-tile.is-on small::before { content: '\2713\00a0'; font-weight: 700 }
+.pack-chip { border-color: var(--line) }
+.pack-tile[aria-checked="true"] { border-color: var(--ink) }

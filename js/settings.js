@@ -2,7 +2,7 @@ import { sb, rpc, sel, upd, del, upload, publicUrl } from './db.js';
 import { applySettingsSkin } from './settings-skin.js';
 import { S } from './state.js';
 import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, initials, bytes, shortWhen, debounce, iconEl, avatarData, paintRailAvatar } from './util.js';
-import { ACCENTS, WALLPAPERS, saveSettings, toCustom, parseCustom, applyWallpaper, paintWall } from './theme.js';
+import { ACCENTS, WALLPAPERS, THEME_PACKS, PACK_IDS, DEFAULT_PACK, saveSettings, toCustom, parseCustom, applyWallpaper, paintWall } from './theme.js';
 import { signOut, signOutEverywhere } from './auth.js';
 import { compressImage } from './media.js';
 import { openSide, openPhotoViewer } from './panels.js';
@@ -160,17 +160,63 @@ function changePhoto() {
   });
 }
 
+/* Settings → Chats. Fifteen controls used to sit in one flat list, so choosing
+   Dark just left you scrolling through unrelated rows. They are now five
+   groups, each a collapsible card, and the Theme group is the one that opens
+   first and reacts to the mode: pick Dark and the palette tiles redraw in
+   their dark colours, with the black option called out. Which groups are open
+   survives re-renders (every pick calls openSettings() again), the same way
+   openCat does for the categories above. */
+const openGroups = new Set(['theme']);
+const currentTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+
+function group(key, title, summary, ...kids) {
+  const d = h('details', { class: 'set-group', open: openGroups.has(key) },
+    h('summary', {}, h('b', {}, title), summary && h('small', {}, summary)),
+    h('div', { class: 'set-body' }, kids));
+  d.addEventListener('toggle', () => { d.open ? openGroups.add(key) : openGroups.delete(key); });
+  return d;
+}
+
+// Palette tiles. The chip is drawn in the colours of the mode that is on, so
+// what you tap is what you get. The selected tile carries a tick as well as an
+// outline (theme-packs.css), so it never relies on colour alone.
+function packPicker(s, dark) {
+  const active = PACK_IDS.includes(s.theme_pack) ? s.theme_pack : DEFAULT_PACK;
+  const grid = h('div', { class: 'pack-grid', role: 'radiogroup', 'aria-label': 'Colour palette' });
+  THEME_PACKS.forEach(p => {
+    const c = dark ? p.dark : p.chip, on = p.id === active;
+    const tile = h('button', {
+      type: 'button', class: 'pack-tile' + (on ? ' is-on' : ''), role: 'radio',
+      'aria-checked': String(on), title: p.note,
+      onclick: async () => {
+        try { await saveSettings({ theme_pack: p.id }); } catch (e) { oops(e); }
+        openSettings();
+      },
+    }, h('span', { class: 'pack-chip' }), h('small', {}, p.label));
+    tile.style.setProperty('--pack-bg', c.bg);
+    tile.style.setProperty('--pack-surface', c.surface);
+    tile.style.setProperty('--pack-ink', c.ink);
+    grid.append(tile);
+  });
+  return grid;
+}
+
 function appearanceSection() {
   const s = S.settings;
+  const dark = currentTheme() === 'dark';
+  const activePack = THEME_PACKS.find(p => p.id === (PACK_IDS.includes(s.theme_pack) ? s.theme_pack : DEFAULT_PACK));
+  const modeLabel = { light: 'Light', dark: 'Dark', system: 'System' }[s.theme_mode] || 'System';
+
   const swatches = h('div', { class: 'swatches' },
     Object.entries(ACCENTS).map(([key, a]) => h('button', {
       class: 'swatch' + (!s.custom_accent && s.accent === key ? ' is-on' : ''),
-      title: a.label, style: { background: `oklch(${a.l} ${a.c} ${a.h})` },
+      title: a.label, 'aria-label': a.label, style: { background: `oklch(${a.l} ${a.c} ${a.h})` },
       onclick: async () => { await saveSettings({ accent: key, custom_accent: null }); openSettings(); },
     })));
-  const preview = h('div', {
-    class: 'bub', style: { background: 'var(--accent)', color: 'var(--on-accent)', maxWidth: '70%', marginTop: '6px' },
-  }, 'Live preview of your text size and bubble shape.');
+  const preview = h('div', { class: 'stack' },
+    h('div', { class: 'bub', style: { background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line)', maxWidth: '70%' } }, 'Received message'),
+    h('div', { class: 'bub', style: { background: 'var(--accent)', color: 'var(--on-accent)', maxWidth: '70%', justifySelf: 'end' } }, 'Sent message — live preview of your text size and bubble shape.'));
 
   const wallTile = (label, value) => {
     const t = h('button', {
@@ -191,18 +237,35 @@ function appearanceSection() {
 
   return h('section', {},
     h('h3', {}, 'Appearance'),
-    row('Theme', segment([['light', 'Light'], ['dark', 'Dark'], ['system', 'System']], s.theme_mode, v => saveSettings({ theme_mode: v }))),
-    h('div', { class: 'stack' }, h('span', { class: 'hint' }, 'Accent'), swatches, colorPicker()),
-    row('Typeface', selectBox([['sans', 'Instrument Sans'], ['neo', 'Inter'], ['serif', 'Newsreader'], ['mono', 'JetBrains Mono']], s.font_family, v => saveSettings({ font_family: v }))),
-    row('Density', segment([['compact', 'Compact'], ['comfortable', 'Comfy'], ['spacious', 'Roomy']], s.density, v => saveSettings({ density: v }))),
-    row('Text size', slider(0.85, 1.4, 0.05, s.text_scale, v => saveSettings({ text_scale: v }), v => Math.round(v * 100) + '%')),
-    row('Bubble corners', slider(2, 26, 1, s.bubble_radius, v => saveSettings({ bubble_radius: v }), v => v + 'px')),
-    preview,
-    h('h3', { style: { marginTop: '10px' } }, 'Default wallpaper'),
-    h('p', { class: 'hint' }, 'Used by every chat that has no wallpaper of its own. Set one per chat from its ⋮ menu → Theme & wallpaper.'),
-    walls,
-    row('Wallpaper opacity', slider(0.15, 1, 0.05, s.wallpaper_opacity, v => saveSettings({ wallpaper_opacity: v }), v => Math.round(v * 100) + '%')),
-    row('Wallpaper blur', slider(0, 14, 1, s.wallpaper_blur, v => saveSettings({ wallpaper_blur: v }), v => v + 'px')));
+
+    group('theme', 'Theme', `${modeLabel} · ${activePack.label}`,
+      row('Mode', segment([['light', 'Light'], ['dark', 'Dark'], ['system', 'System']], s.theme_mode,
+        async v => { await saveSettings({ theme_mode: v }); openSettings(); })),
+      h('div', { class: 'set-sub' },
+        h('span', { class: 'set-label' }, dark ? 'Dark palette' : 'Light palette'),
+        packPicker(s, dark),
+        h('p', { class: 'set-note' }, dark && activePack.id === 'pure'
+          ? 'Pure Black: a true #000 background with no colour cast. Saves battery on OLED screens.'
+          : activePack.note + (dark ? ' Choose Pure for a true black background.' : ''))),
+      h('p', { class: 'set-note' }, 'The palette recolours every screen. It is separate from your accent colour and from each chat\u2019s own theme.')),
+
+    group('colour', 'Accent colour', null,
+      h('div', { class: 'stack' }, swatches, colorPicker())),
+
+    group('text', 'Text & layout', `${Math.round((s.text_scale || 1) * 100)}%`,
+      row('Typeface', selectBox([['sans', 'Instrument Sans'], ['neo', 'Inter'], ['serif', 'Newsreader'], ['mono', 'JetBrains Mono']], s.font_family, v => saveSettings({ font_family: v }))),
+      row('Text size', slider(0.85, 1.4, 0.05, s.text_scale, v => saveSettings({ text_scale: v }), v => Math.round(v * 100) + '%')),
+      row('Density', segment([['compact', 'Compact'], ['comfortable', 'Comfy'], ['spacious', 'Roomy']], s.density, v => saveSettings({ density: v })))),
+
+    group('bubbles', 'Message bubbles', null,
+      row('Bubble corners', slider(2, 26, 1, s.bubble_radius, v => saveSettings({ bubble_radius: v }), v => v + 'px')),
+      preview),
+
+    group('wallpaper', 'Default wallpaper', null,
+      h('p', { class: 'set-note' }, 'Used by every chat that has no wallpaper of its own. Set one per chat from its \u22ee menu \u2192 Theme & wallpaper.'),
+      walls,
+      row('Wallpaper opacity', slider(0.15, 1, 0.05, s.wallpaper_opacity, v => saveSettings({ wallpaper_opacity: v }), v => Math.round(v * 100) + '%')),
+      row('Wallpaper blur', slider(0, 14, 1, s.wallpaper_blur, v => saveSettings({ wallpaper_blur: v }), v => v + 'px'))));
 }
 
 function accessibilitySection() {
@@ -435,7 +498,7 @@ const CATEGORIES = [
   { key: 'account', icon: 'person', tint: 'oklch(0.6 0.03 70)', title: 'Account', sub: 'Export data, sign out, delete account', build: () => accountSection() },
   { key: 'security', icon: 'shield-lock', tint: 'oklch(0.55 0.13 38)', title: 'Security', sub: 'Two-step PIN, encryption, devices', build: () => securitySection() },
   { key: 'privacy', icon: 'eye-off', tint: 'oklch(0.52 0.11 148)', title: 'Privacy', sub: 'Last seen, read receipts, blocked contacts', build: () => privacySection() },
-  { key: 'chats', icon: 'chat-dots', tint: 'oklch(0.5 0.14 274)', title: 'Chats', sub: 'Theme, accent, wallpaper, text size', build: () => appearanceSection() },
+  { key: 'chats', icon: 'chat-dots', tint: 'oklch(0.5 0.14 274)', title: 'Chats', sub: 'Theme, black mode, accent, wallpaper, text', build: () => appearanceSection() },
   { key: 'notifications', icon: 'bell', tint: 'oklch(0.63 0.13 78)', title: 'Notifications', sub: 'Sound, previews, focus mode, quiet hours', build: () => h('div', { class: 'stack' }, notificationsSection(), focusSection()) },
   { key: 'accessibility', icon: 'access', tint: 'oklch(0.47 0.05 250)', title: 'Accessibility', sub: 'Motion, contrast, animation speed', build: () => accessibilitySection() },
 ];

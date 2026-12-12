@@ -1,11 +1,18 @@
 /* Chat list + bottom bar, matching the two reference pictures.
    Loaded last. This is the only "reference" sheet: do not stack overrides on it.
    It never sets grid areas; styles.css owns the page layout. */
-:root{--r-page:#eeeefc;--r-sheet:#fff;--r-ink:#08080a;--r-blue:#0a12d6;--r-pill:#0a6cff;--r-green:#06c167;
-  --r-line:#e6e6ee;--r-navy:#1b2250;--r-bar:#eceef8;--r-raised:#fbfbff;--r-av:56px;--r-pad:18px;
-  --r-font:"Figtree",system-ui,sans-serif}
-[data-theme="dark"]{--r-page:#0d0e16;--r-sheet:#14151f;--r-ink:#f5f5fa;--r-blue:#9fa8ff;--r-line:#282a3a;
-  --r-navy:#bcc2ee;--r-bar:#1d1f2e;--r-raised:#2b2e43}
+/* Every colour below follows the active theme pack (--bg, --surface, --ink …
+   from theme-packs.css), so the list, tab bar and settings are neutral in the
+   default Pure pack and take on a pack's tint only if the user picks one.
+   They used to be hard-coded indigo (#0a12d6 text, #eeeefc page, #1b2250 navy),
+   which is where the purple cast came from. Previews and times now use --ink-2
+   (lightness, not hue), so nothing here depends on telling colours apart. */
+:root{--r-page:var(--bg);--r-sheet:var(--surface);--r-ink:var(--ink);--r-blue:var(--ink-2);--r-pill:var(--accent);--r-green:#06c167;
+  --r-line:var(--line);--r-navy:var(--ink-2);--r-bar:var(--sunken);--r-raised:var(--surface);--r-sub:var(--ink-2);--r-soft:var(--sunken);
+  --r-av:56px;--r-pad:18px;--r-font:"Figtree",system-ui,sans-serif}
+/* dark: the window is the true background (black in Pure), the tab bar and its
+   selected pill step up from it */
+[data-theme="dark"]{--r-sheet:var(--bg);--r-bar:var(--surface);--r-raised:var(--line)}
 
 #app .list{position:relative;border:0;background:var(--r-sheet);font-family:var(--r-font)}
 #app:has([data-nav="chats"].is-on) :is(.search-wrap,.folders){display:none}
@@ -24,7 +31,7 @@
 #app .list-body .row::before{content:none}
 #app .list-body .row::after{content:"";display:block;position:absolute;inset:auto 12px 0;width:auto;height:1px;
   background:var(--r-line);border:0;border-radius:0;transform:none;opacity:1}
-#app .list-body .row.is-on{background:rgb(10 108 255/.07)}
+#app .list-body .row.is-on{background:color-mix(in oklab,var(--accent) 9%,transparent)}
 #app .list-body .row > .av{width:var(--r-av);height:var(--r-av);border-radius:50%;object-fit:cover;box-shadow:none}
 #app .list-body .row-top{display:flex;align-items:baseline;gap:6px;min-width:0}
 #app .list-body .row-name{min-width:0;font:700 18px/1.3 var(--r-font);color:var(--r-ink);-webkit-text-fill-color:currentColor}
@@ -32,7 +39,7 @@
 #app .list-body .row-side{display:flex;flex-direction:column;align-items:flex-end;align-self:start;gap:8px;
   padding-top:4px;font:500 14px/1.2 var(--r-font);color:var(--r-blue)}
 #app .list-body .row-side .pill{display:grid;place-items:center;min-width:26px;height:26px;padding:0 7px;
-  border-radius:13px;background:var(--r-pill);color:#fff;font:700 13px/1 var(--r-font);box-shadow:none;animation:none}
+  border-radius:13px;background:var(--r-pill);color:var(--on-accent);font:700 13px/1 var(--r-font);box-shadow:none;animation:none}
 
 /* online dot: positioned from the avatar's own size, so it always sits on its
    lower-right edge (the avatar is vertically centred in the row) */
@@ -50,9 +57,9 @@
 /* bottom bar */
 #app .rail{margin:0;padding:6px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--r-sheet);border:0}
 #app .rail-nav{width:100%;max-width:480px;margin:0 auto;padding:6px;gap:0;border-radius:999px;background:var(--r-bar);
-  border:1px solid var(--r-raised);box-shadow:0 10px 26px -12px rgb(40 44 110/.35),inset 0 1px 0 var(--r-raised)}
+  border:1px solid var(--r-raised);box-shadow:0 10px 26px -12px rgb(0 0 0/.22),inset 0 1px 0 var(--r-raised)}
 #app .rail-glow{display:block;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border:0;border-radius:999px;
-  background:var(--r-raised);box-shadow:0 3px 12px -3px rgb(40 44 110/.28)}
+  background:var(--r-raised);box-shadow:0 3px 12px -3px rgb(0 0 0/.22)}
 #app .rail-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:1 1 0;
   min-width:0;height:60px;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;color:var(--r-navy)}
 #app .rail-btn .ico,#app .rail-btn svg{width:26px;height:26px;transform:none}
@@ -61,7 +68,7 @@
 #app .rail-btn.is-on .rail-label{font-weight:700}
 #app .rail-avatar{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;overflow:hidden}
 #app .rail-avatar img{width:100%;height:100%;object-fit:cover}
-#app .rail .badge{top:4px;right:16%;background:var(--r-pill);color:#fff}
+#app .rail .badge{top:4px;right:16%;background:var(--r-pill);color:var(--on-accent)}
 
 @media (max-width:899px){
   html,body{background:var(--r-page)}
@@ -70,7 +77,7 @@
   #app:has([data-nav="chats"].is-on) #btn-new-chat{display:none}
   #app:has([data-nav="chats"].is-on):not(.on-conv) #btn-new-chat{display:block;position:fixed;z-index:12;right:18px;
     bottom:calc(96px + env(safe-area-inset-bottom,0px));width:60px;height:60px;padding:0;border-radius:50%;
-    border:1px solid var(--r-raised);background:var(--r-raised);color:var(--r-ink);box-shadow:0 8px 24px -6px rgb(40 44 110/.35)}
+    border:1px solid var(--r-raised);background:var(--r-raised);color:var(--r-ink);box-shadow:0 8px 24px -6px rgb(0 0 0/.25)}
   #app:has([data-nav="chats"].is-on) #btn-new-chat > *{display:none}
   #app:has([data-nav="chats"].is-on) #btn-new-chat::after{content:none}
   #app:has([data-nav="chats"].is-on) #btn-new-chat::before{content:"";position:absolute;inset:13px;background:currentColor;
@@ -88,10 +95,10 @@
 #app:has([data-nav="calls"].is-on) .list-body .row::after{left:calc(var(--r-pad) + var(--r-av) + 14px)}
 #app:has([data-nav="calls"].is-on) .list-body .row:last-child::after{content:none}
 #app:has([data-nav="calls"].is-on) .chip{border-radius:99px;padding:9px 17px;border:1px solid var(--r-line);background:none;color:var(--r-ink)}
-#app:has([data-nav="calls"].is-on) .chip.is-on{background:#0b0d22;color:#fff}
-#app .list-body .call-line{display:flex;align-items:center;gap:8px;color:#4a4f96}
+#app:has([data-nav="calls"].is-on) .chip.is-on{background:var(--r-ink);color:var(--r-sheet)}
+#app .list-body .call-line{display:flex;align-items:center;gap:8px;color:var(--r-sub)}
 #app .call-ico{display:flex}.call-ico.out{color:#0a6cff}.call-ico.in{color:#2fa84f}.call-ico.bad{color:#e5251f}
-#app .list-body .call-side{flex-direction:row;align-items:center;align-self:center;color:#4a4f96}
+#app .list-body .call-side{flex-direction:row;align-items:center;align-self:center;color:var(--r-sub)}
 
 /* Settings: full-screen glass */
 .side:has(> .settings-screen){position:fixed;inset:0;z-index:30;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 30px;border:0;color:#fff;
@@ -245,21 +252,21 @@
   --ink:#fff;--ink-2:#ffffffc7;--ink-3:#ffffff94;--line:#ffffff26;--line-soft:#ffffff17;
   --accent:#0a6cff;--accent-strong:#7cb4ff;--accent-quiet:#0a6cff40;--on-accent:#fff;--danger:#ff7b72}
 
-dialog#modal,.pop-menu{background:#222633b8;color:#fff;border:0;border-radius:30px;box-shadow:var(--g-edge),0 30px 70px -20px #0009;
+dialog#modal,.pop-menu{background:#1c1c1eb8;color:#fff;border:0;border-radius:30px;box-shadow:var(--g-edge),0 30px 70px -20px #0009;
   backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur)}
 .pop-menu{border-radius:24px;padding:6px;transition:opacity .2s,transform .4s var(--g-spring)}
 .pop-scrim:not(.is-open) .pop-menu{transform:scale(.86)}
-.pop-scrim.is-open{background:#080c1840;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pop-scrim.is-open{background:#00000040;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .pop-item{min-height:46px;border-radius:17px;color:#fff}
-dialog#modal::backdrop{background:#080c1859;backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%)}
+dialog#modal::backdrop{background:#00000059;backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%)}
 dialog#modal[open]{animation:g-pop .42s var(--g-spring)}
 :is(dialog,.settings-screen) :is(.btn,input,select,textarea){border:0;border-radius:16px;background:#ffffff1c;color:#fff;box-shadow:var(--g-edge)}
 :is(dialog,.settings-screen) .btn{min-height:44px}
 :is(dialog,.settings-screen) .btn.primary{background:#0a6cff}
 :is(dialog,.settings-screen) .btn.danger{background:#ff453a2e;color:#ff9d96}
 dialog#modal .modal-close{background:#ffffff1f;color:#fff}
-dialog#modal option,.settings-screen option{background:#222633}
-.toast{background:#222633d9;color:#fff;box-shadow:var(--g-edge),0 12px 30px -10px #0008;backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur)}
+dialog#modal option,.settings-screen option{background:#1c1c1e}
+.toast{background:#1c1c1ed9;color:#fff;box-shadow:var(--g-edge),0 12px 30px -10px #0008;backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur)}
 
 /* settings: proportions from the reference, soft edges */
 .settings-screen{max-width:520px;margin:0 auto}
@@ -276,10 +283,9 @@ dialog#modal option,.settings-screen option{background:#222633}
 .settings-screen .cat-body-inner > section > h3:first-child{display:none}
 
 /* Calls: cool neutrals instead of cream */
-#app .search-wrap input{background:#eef0f8;border:0;border-radius:16px}
+#app .search-wrap input{background:var(--r-soft);border:0;border-radius:16px}
 #app .search-wrap{background:none}
-#app .list-body .row > div.av{background:linear-gradient(160deg,#eef0ff,#d9ddf5);color:#2b3270}
-[data-theme="dark"] #app .search-wrap input{background:#1d1f2e}
+#app .list-body .row > div.av{background:color-mix(in oklab,var(--ink) 11%,var(--r-sheet));color:var(--ink-2)}
 
 /* motion and touch */
 #app :is(.rail-btn,.icon-btn,.chip,.row,.cat-row),:is(dialog,.settings-screen) .btn,.pop-item{
@@ -288,7 +294,7 @@ dialog#modal option,.settings-screen option{background:#222633}
 #app .cat-row:active,.pop-item:active{transform:scale(.97);background-color:#ffffff14}
 #app .rail-glow{transition:transform .5s var(--g-spring)}
 @media (hover:hover){
-  #app .list-body .row:hover{background-color:rgb(10 108 255/.05)}
+  #app .list-body .row:hover{background-color:color-mix(in oklab,var(--accent) 6%,transparent)}
   .settings-screen .cat-row:hover,.pop-item:hover{background-color:#ffffff17}
   :is(dialog,.settings-screen) .btn:hover,#app :is(.chip,.composer-main #btn-send):hover{filter:brightness(1.12)}
 }
@@ -299,13 +305,13 @@ dialog#modal option,.settings-screen option{background:#222633}
 @keyframes g-reveal{from{opacity:0;transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
 html[data-motion="reduce"] :is(.side,.conv,dialog#modal,.cat-body-inner,.pop-menu){animation:none;transition:none}
-@media (prefers-reduced-transparency:reduce){dialog#modal,.pop-menu,.toast{background:#222633;backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce){dialog#modal,.pop-menu,.toast{background:#1c1c1e;backdrop-filter:none}}
 
 /* sliding tab bar */
 #app .rail-nav{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #app .rail-glow{transition:transform .5s var(--g-spring),scale .3s var(--g-spring),box-shadow .3s}
 #app .rail-nav.is-sliding .rail-glow{transition:transform .08s linear,scale .3s var(--g-spring);scale:1.12 1.1;
-  box-shadow:0 8px 22px -4px rgb(40 44 110/.4),inset 0 1px 0 #fff}
+  box-shadow:0 8px 22px -4px rgb(0 0 0/.28),inset 0 1px 0 var(--r-raised)}
 #app .rail-nav.is-sliding .rail-btn.is-on{color:var(--r-navy)}
 #app .rail-nav.is-sliding .rail-btn.is-hover{color:var(--r-ink);transform:translateY(-3px) scale(1.08)}
 

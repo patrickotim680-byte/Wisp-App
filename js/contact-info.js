@@ -41,14 +41,14 @@ const ico = (name, cls = 'cx-ico') => h('span', {
 const U = n => `calc(var(--u)*${n})`;
 const CSS = `
 .side:has(> .cx){padding:0;background:#fff}
-[data-theme="dark"] .side:has(> .cx){background:#0d0e16}
+[data-theme="dark"] .side:has(> .cx){background:#000}
 @media (max-width:899px){.side:has(> .cx){position:fixed;inset:0;z-index:30;overflow-y:auto;border:0}}
-.cx{--cx-bg:#fff;--cx-ink:#0b0b10;--cx-sub:#62667f;--cx-label:#50556f;--cx-line:#e4e4ea;--cx-fill:#f2f2f5;--cx-soft:#f7f7f9;
-  --cx-track:#e4e4e9;--cx-on:#06c167;--cx-online:#0f8a1f;
+.cx{--cx-bg:#fff;--cx-ink:#0b0b0b;--cx-sub:#666;--cx-label:#555;--cx-line:#e5e5e5;--cx-fill:#f2f2f2;--cx-soft:#f7f7f7;
+  --cx-track:#e4e4e4;--cx-on:#06c167;--cx-online:#0f8a1f;
   container-type:inline-size;min-height:100%;background:var(--cx-bg);color:var(--cx-ink);
   font-family:var(--r-font,"Figtree",system-ui,sans-serif);-webkit-tap-highlight-color:transparent}
-[data-theme="dark"] .cx{--cx-bg:#0d0e16;--cx-ink:#f5f5fa;--cx-sub:#9a9fb8;--cx-label:#aab0cc;--cx-line:#2a2c3c;--cx-fill:#1f2130;
-  --cx-soft:#171926;--cx-track:#33364a;--cx-online:#3ddc84}
+[data-theme="dark"] .cx{--cx-bg:#000;--cx-ink:#f5f5f5;--cx-sub:#a3a3a3;--cx-label:#b3b3b3;--cx-line:#2a2a2a;--cx-fill:#1a1a1a;
+  --cx-soft:#0f0f0f;--cx-track:#333;--cx-online:#3ddc84}
 .cx-page{--u:calc(min(100cqw,480px)/942);box-sizing:border-box;width:100%;max-width:480px;margin:0 auto;
   padding:calc(env(safe-area-inset-top,0px) + ${U(24)}) ${U(38)} calc(env(safe-area-inset-bottom,0px) + ${U(70)})}
 :where(.cx) button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
@@ -66,7 +66,7 @@ const CSS = `
   border-radius:50%;border:1.5px solid var(--cx-line)!important;background:var(--cx-bg)!important}
 .cx-face-in{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;
   background:#e7e7ec;color:#14141a;font-size:${U(112)};font-weight:500;line-height:1}
-[data-theme="dark"] .cx-face-in{background:#26283a;color:#f5f5fa}
+[data-theme="dark"] .cx-face-in{background:#222;color:#f5f5f5}
 .cx-face-in img{width:100%;height:100%;object-fit:cover;display:block}
 .cx-face i{position:absolute;right:${U(13)};bottom:${U(20)};width:${U(38)};height:${U(38)};box-sizing:border-box;
   border:${U(5)} solid var(--cx-bg);border-radius:50%;background:var(--cx-online)}

@@ -10,19 +10,18 @@
 import { MOTION, ensureMotion, enter, stagger, whenAttached } from './motion.js';
 
 const U = n => `calc(var(--u)*${n})`;
-const SOFT_SHADOW = 'rgb(30 35 90/.3)';
+const SOFT_SHADOW = 'rgb(0 0 0/.16)';
 
 const CSS = `
 #side:has(> .settings-screen){padding:0;color:var(--r-ink,#08080a);background:var(--r-sheet,#fff);overflow-y:auto}
 
 #side .settings-screen{
-  --ss-bg:var(--r-sheet,#fff);--ss-ink:var(--r-ink,#08080a);--ss-sub:#4b5170;--ss-line:var(--r-line,#e6e6ee);--ss-soft:#f6f6fb;
+  --ss-bg:var(--r-sheet,#fff);--ss-ink:var(--r-ink,#08080a);--ss-sub:var(--r-sub,#555);--ss-line:var(--r-line,#e5e5e5);--ss-soft:var(--r-soft,#f4f4f4);
   color-scheme:normal;
   --surface:inherit;--bg:inherit;--sunken:inherit;--ink:inherit;--ink-2:inherit;--ink-3:inherit;--line:inherit;--line-soft:inherit;
   --accent:inherit;--accent-strong:inherit;--accent-quiet:inherit;--on-accent:inherit;--danger:inherit;
   container-type:inline-size;--u:calc(100cqw/942);max-width:520px;margin:0 auto;padding:0;min-height:100%;
   color:var(--ss-ink);font-family:var(--r-font,"Figtree",system-ui,sans-serif)}
-[data-theme="dark"] #side .settings-screen{--ss-sub:#aab0cc;--ss-soft:#1d1f2e}
 
 /* controls inside an opened category */
 #side .settings-screen :is(.btn,input,select,textarea){border:1.5px solid var(--ss-line);border-radius:16px;

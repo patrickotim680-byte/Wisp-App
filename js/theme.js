@@ -38,30 +38,42 @@ export const FONT_LABELS = {
    The values live in theme-packs.css (one rule per pack per mode). What is
    here is only what JavaScript needs: the id it writes to user_settings and
    three colours to draw the tile with, so the picker shows the actual pack
-   instead of a name. Chips are the light ramp; dark mode is in the CSS.
+   instead of a name. `chip` is the light ramp and `dark` the dark one, so the picker draws the
+   palette for the mode that is actually on.
 
    Every pack clears WCAG AA in both modes (body text 14.2:1 or better, hint
    text 4.5:1 or better) — checked numerically, not by eye. */
 export const THEME_PACKS = [
+  { id: 'pure', label: 'Pure', note: 'Neutral white, and true black in dark. No colour cast.',
+    chip: { bg: 'oklch(0.985 0 0)', surface: 'oklch(1 0 0)', ink: 'oklch(0.2 0 0)' },
+    dark: { bg: 'oklch(0 0 0)', surface: 'oklch(0.175 0 0)', ink: 'oklch(0.965 0 0)' } },
   { id: 'cream', label: 'Cream', note: 'Warm paper. The original Wisp look.',
-    chip: { bg: 'oklch(0.968 0.017 78)', surface: 'oklch(0.988 0.011 78)', ink: 'oklch(0.248 0.018 78)' } },
+    chip: { bg: 'oklch(0.968 0.017 78)', surface: 'oklch(0.988 0.011 78)', ink: 'oklch(0.248 0.018 78)' },
+    dark: { bg: 'oklch(0.196 0.014 78)', surface: 'oklch(0.240 0.016 78)', ink: 'oklch(0.947 0.008 78)' } },
   { id: 'porcelain', label: 'Porcelain', note: 'Cool near-white, crisp and quiet.',
-    chip: { bg: 'oklch(0.980 0.004 250)', surface: 'oklch(0.997 0.002 250)', ink: 'oklch(0.238 0.012 250)' } },
+    chip: { bg: 'oklch(0.980 0.004 250)', surface: 'oklch(0.997 0.002 250)', ink: 'oklch(0.238 0.012 250)' },
+    dark: { bg: 'oklch(0.188 0.010 250)', surface: 'oklch(0.232 0.012 250)', ink: 'oklch(0.948 0.005 250)' } },
   { id: 'linen', label: 'Linen', note: 'Greige, softer than white in daylight.',
-    chip: { bg: 'oklch(0.960 0.014 96)', surface: 'oklch(0.982 0.009 96)', ink: 'oklch(0.252 0.017 96)' } },
+    chip: { bg: 'oklch(0.960 0.014 96)', surface: 'oklch(0.982 0.009 96)', ink: 'oklch(0.252 0.017 96)' },
+    dark: { bg: 'oklch(0.192 0.012 96)', surface: 'oklch(0.236 0.014 96)', ink: 'oklch(0.945 0.007 96)' } },
   { id: 'mist', label: 'Mist', note: 'Cool blue-grey, calm and low-glare.',
-    chip: { bg: 'oklch(0.966 0.011 232)', surface: 'oklch(0.987 0.007 232)', ink: 'oklch(0.244 0.016 232)' } },
+    chip: { bg: 'oklch(0.966 0.011 232)', surface: 'oklch(0.987 0.007 232)', ink: 'oklch(0.244 0.016 232)' },
+    dark: { bg: 'oklch(0.190 0.014 232)', surface: 'oklch(0.234 0.016 232)', ink: 'oklch(0.946 0.007 232)' } },
   { id: 'sage', label: 'Sage', note: 'Muted green, easiest on tired eyes.',
-    chip: { bg: 'oklch(0.964 0.014 150)', surface: 'oklch(0.986 0.009 150)', ink: 'oklch(0.246 0.017 150)' } },
+    chip: { bg: 'oklch(0.964 0.014 150)', surface: 'oklch(0.986 0.009 150)', ink: 'oklch(0.246 0.017 150)' },
+    dark: { bg: 'oklch(0.191 0.014 150)', surface: 'oklch(0.235 0.017 150)', ink: 'oklch(0.946 0.007 150)' } },
   { id: 'lavender', label: 'Lavender', note: 'Faint violet, warm without going pink.',
-    chip: { bg: 'oklch(0.965 0.012 300)', surface: 'oklch(0.987 0.008 300)', ink: 'oklch(0.245 0.017 300)' } },
+    chip: { bg: 'oklch(0.965 0.012 300)', surface: 'oklch(0.987 0.008 300)', ink: 'oklch(0.245 0.017 300)' },
+    dark: { bg: 'oklch(0.192 0.016 300)', surface: 'oklch(0.236 0.019 300)', ink: 'oklch(0.946 0.008 300)' } },
   { id: 'graphite', label: 'Graphite', note: 'Neutral, no colour cast at all.',
-    chip: { bg: 'oklch(0.972 0.003 265)', surface: 'oklch(0.992 0.002 265)', ink: 'oklch(0.235 0.008 265)' } },
+    chip: { bg: 'oklch(0.972 0.003 265)', surface: 'oklch(0.992 0.002 265)', ink: 'oklch(0.235 0.008 265)' },
+    dark: { bg: 'oklch(0.178 0.006 265)', surface: 'oklch(0.222 0.008 265)', ink: 'oklch(0.944 0.004 265)' } },
   { id: 'midnight', label: 'Midnight', note: 'Deep navy. Best of the dark set.',
-    chip: { bg: 'oklch(0.958 0.010 262)', surface: 'oklch(0.980 0.007 262)', ink: 'oklch(0.240 0.018 262)' } },
+    chip: { bg: 'oklch(0.958 0.010 262)', surface: 'oklch(0.980 0.007 262)', ink: 'oklch(0.240 0.018 262)' },
+    dark: { bg: 'oklch(0.168 0.020 262)', surface: 'oklch(0.214 0.024 262)', ink: 'oklch(0.944 0.010 262)' } },
 ];
 export const PACK_IDS = THEME_PACKS.map(p => p.id);
-export const DEFAULT_PACK = 'cream';
+export const DEFAULT_PACK = 'pure';
 
 /* Text that sits *on* the accent — the sent bubble, primary buttons, the send
    key. It used to be a fixed near-white, which is fine for a mid-dark accent

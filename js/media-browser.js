@@ -34,13 +34,13 @@ const ico = (name, cls = 'md-ico') => h('span', {
 const U = n => `calc(var(--u)*${n})`;
 const CSS = `
 .side:has(> .md){padding:0;background:#fff}
-[data-theme="dark"] .side:has(> .md){background:#0d0e16}
+[data-theme="dark"] .side:has(> .md){background:#000}
 @media (max-width:899px){.side:has(> .md){position:fixed;inset:0;z-index:30;overflow-y:auto;border:0}}
-.md{--md-bg:#fff;--md-top:#eceef9;--md-ink:#12142b;--md-sub:#6b6f8d;--md-line:#ebebf4;--md-fill:#e9eaf3;--md-blue:#1565f5;--md-tab:#5a5f80;
+.md{--md-bg:#fff;--md-top:#f0f0f0;--md-ink:#111;--md-sub:#6b6b6b;--md-line:#ebebeb;--md-fill:#ececec;--md-blue:#1565f5;--md-tab:#5c5c5c;
   container-type:inline-size;min-height:100%;color:var(--md-ink);
   background:linear-gradient(180deg,var(--md-top),var(--md-bg) 320px);
   font-family:var(--r-font,"Figtree",system-ui,sans-serif);-webkit-tap-highlight-color:transparent}
-[data-theme="dark"] .md{--md-bg:#0d0e16;--md-top:#1a1c2c;--md-ink:#f5f5fa;--md-sub:#9a9fb8;--md-line:#2a2c3c;--md-fill:#24273a;--md-blue:#7c9cff;--md-tab:#aab0cc}
+[data-theme="dark"] .md{--md-bg:#000;--md-top:#121212;--md-ink:#f5f5f5;--md-sub:#a3a3a3;--md-line:#2a2a2a;--md-fill:#1c1c1c;--md-blue:#7c9cff;--md-tab:#b3b3b3}
 :where(.md) button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
 .md-page{--u:calc(min(100cqw,520px)/852);box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;
   padding:calc(env(safe-area-inset-top,0px) + ${U(40)}) ${U(36)} calc(env(safe-area-inset-bottom,0px) + ${U(90)})}
@@ -49,7 +49,7 @@ const CSS = `
 .md-cancel{justify-self:start;color:var(--md-blue);font-size:max(16px,${U(33)});font-weight:500}
 .md-title{margin:0;font-size:max(18px,${U(36)});font-weight:700;text-align:center}
 .md-search-btn{justify-self:end;display:grid;place-items:center;width:max(38px,${U(68)});height:max(38px,${U(68)});
-  border-radius:50%;background:var(--md-fill);box-shadow:0 ${U(4)} ${U(14)} -${U(6)} rgb(30 35 90/.25)}
+  border-radius:50%;background:var(--md-fill);box-shadow:0 ${U(4)} ${U(14)} -${U(6)} rgb(0 0 0/.25)}
 .md-search-btn .md-ico{width:max(18px,${U(34)});height:max(18px,${U(34)})}
 .md-search-btn.is-on{background:var(--md-blue);color:#fff}
 .md-searchrow{overflow:hidden}
@@ -59,13 +59,13 @@ const CSS = `
 .md-input:focus{border-color:var(--md-blue)}
 
 .md-seg{position:relative;display:flex;margin-top:${U(22)};height:max(40px,${U(72)});border-radius:99px;background:var(--md-fill);
-  overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 0 0 1px rgb(30 35 90/.04)}
+  overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 0 0 1px rgb(0 0 0/.04)}
 .md-seg::-webkit-scrollbar{display:none}
 .md-tab{position:relative;z-index:1;flex:1 1 auto;white-space:nowrap;padding:0 ${U(18)};border-radius:99px;font-size:max(12.5px,${U(28)});font-weight:500;color:var(--md-tab);
   transition:color var(--mo-fast) var(--mo-ease)}
 .md-tab.is-on{color:var(--md-ink);font-weight:600}
 .md-ind{position:absolute;top:0;bottom:0;left:0;width:0;border-radius:99px;background:var(--md-bg);pointer-events:none;
-  box-shadow:0 ${U(3)} ${U(12)} rgb(30 35 90/.16);will-change:transform;
+  box-shadow:0 ${U(3)} ${U(12)} rgb(0 0 0/.16);will-change:transform;
   transition:transform var(--mo-screen) var(--mo-ease),width var(--mo-screen) var(--mo-ease)}
 
 .md-body{margin-top:${U(72)}}
@@ -82,8 +82,8 @@ const CSS = `
   margin:0 -${U(36)} -${U(18)};padding:0 ${U(36)} ${U(18)}}
 .md-row::-webkit-scrollbar{display:none}
 .md-cell{position:relative;flex:none;width:${U(196)};aspect-ratio:196/177;border-radius:${U(28)};overflow:hidden;
-  background:#e4e6f2;scroll-snap-align:start;cursor:pointer;box-shadow:0 ${U(8)} ${U(22)} -${U(10)} rgb(30 35 90/.35)}
-[data-theme="dark"] .md-cell{background:#24273a}
+  background:#e6e6e6;scroll-snap-align:start;cursor:pointer;box-shadow:0 ${U(8)} ${U(22)} -${U(10)} rgb(0 0 0/.35)}
+[data-theme="dark"] .md-cell{background:#1c1c1c}
 .md-cell > :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .md-badge{position:absolute;left:${U(14)};bottom:${U(14)};display:flex;align-items:center;gap:${U(8)};
   padding:${U(7)} ${U(16)} ${U(7)} ${U(14)};border-radius:99px;background:rgb(0 0 0/.55);color:#fff;
@@ -105,13 +105,13 @@ const CSS = `
 .md-pick.is-on{background:var(--md-blue)!important;border-color:#fff!important}
 .md-pick.is-on svg{opacity:1;transform:none}
 .md-pick.is-list{position:relative;top:auto;right:auto;flex:none;width:max(26px,${U(56)});height:max(26px,${U(56)});
-  border-color:var(--md-line)!important;background:var(--md-fill)!important;box-shadow:0 ${U(3)} ${U(10)} rgb(30 35 90/.12)}
+  border-color:var(--md-line)!important;background:var(--md-fill)!important;box-shadow:0 ${U(3)} ${U(10)} rgb(0 0 0/.12)}
 .md-pick.is-list.is-on{border-color:var(--md-blue)!important}
 
 .md-cards{display:grid;gap:${U(22)}}
 .md-card{display:flex;align-items:center;gap:${U(40)};box-sizing:border-box;min-height:max(60px,${U(117)});
   padding:${U(14)} ${U(26)} ${U(14)} ${U(36)};border:1.5px solid var(--md-line);border-radius:max(18px,${U(40)});
-  background:var(--md-bg);box-shadow:0 ${U(10)} ${U(30)} -${U(18)} rgb(30 35 90/.35);cursor:pointer}
+  background:var(--md-bg);box-shadow:0 ${U(10)} ${U(30)} -${U(18)} rgb(0 0 0/.35);cursor:pointer}
 .md-tile{flex:none;display:grid;place-items:center;width:max(40px,${U(88)});height:max(40px,${U(88)})}
 .md-tile.is-audio{border-radius:${U(22)};background:linear-gradient(145deg,#a070ff,#6a46e5);color:#fff}
 .md-tile.is-audio .md-ico{width:58%;height:58%}
@@ -130,7 +130,7 @@ const CSS = `
 .md-text b{display:block;font-size:max(15px,${U(30)});font-weight:500;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .md-text small{display:block;margin-top:${U(4)};font-size:max(12px,${U(23)});color:var(--md-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .md-play{flex:none;display:grid;place-items:center;width:max(34px,${U(62)});height:max(34px,${U(62)});border-radius:50%;
-  background:var(--md-bg)!important;color:var(--md-ink);box-shadow:0 ${U(4)} ${U(14)} rgb(30 35 90/.22),inset 0 0 0 1px var(--md-line)}
+  background:var(--md-bg)!important;color:var(--md-ink);box-shadow:0 ${U(4)} ${U(14)} rgb(0 0 0/.22),inset 0 0 0 1px var(--md-line)}
 .md-play{position:relative}
 .md-play .md-ico{position:absolute;inset:0;margin:auto;display:grid;width:46%;height:46%;
   transition:opacity var(--mo-fast) var(--mo-ease),transform var(--mo-base) var(--mo-ease)}
