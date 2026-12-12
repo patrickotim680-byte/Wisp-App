@@ -262,15 +262,15 @@ function wireChrome() {
   });
 
   $('#btn-new-group').onclick = e => popMenu([
-    { label: 'New group', icon: 'group-add', onclick: () => newGroupFlow('group') },
-    { label: 'New broadcast list', icon: 'broadcast', onclick: () => newGroupFlow('broadcast') },
-    { sep: true },
-    { label: 'Join with an invite link', icon: 'globe', onclick: async () => {
+    { label: 'New group', icon: 'm-group-add', onclick: () => newGroupFlow('group') },
+    { label: 'New broadcast list', icon: 'm-broadcast', onclick: () => newGroupFlow('broadcast') },
+    { label: 'Join with an invite link', icon: 'm-link', onclick: async () => {
       const code = await promptBox('Join with invite', { label: 'Invite code or link' });
       if (!code) return;
       const id = await rpc('join_via_invite', { p_code: inviteCode(code) });
       await loadChats(); openChat(id);
     } },
+    { sep: true },
   ], { anchor: e.currentTarget, title: 'Start something' });
 
   $('#btn-new-chat').onclick = async () => {

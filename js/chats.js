@@ -180,27 +180,27 @@ function chatMenu(c, at = {}) {
   const me = { chat_id: c.chat_id, user_id: S.me.id };
   const items = [
     c.type === 'dm'
-      ? { label: 'View profile', icon: 'person', onclick: async () => (await import('./panels.js')).openProfileCard(c.other_id) }
-      : { label: 'Group info', icon: 'info', onclick: async () => { await openChat(c.chat_id); (await import('./panels.js')).openChatInfo(); } },
-    { label: c.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', on: c.pinned,
+      ? { label: 'View profile', icon: 'm-person', onclick: async () => (await import('./panels.js')).openProfileCard(c.other_id) }
+      : { label: 'Group info', icon: 'm-info', onclick: async () => { await openChat(c.chat_id); (await import('./panels.js')).openChatInfo(); } },
+    { label: c.pinned ? 'Unpin' : 'Pin to top', icon: 'm-pushpin', on: c.pinned,
       onclick: async () => { await upd('chat_members', { pinned: !c.pinned }, me); loadChats(); } },
-    { label: c.muted ? 'Unmute' : 'Mute', icon: c.muted ? 'bell' : 'bell-off', on: c.muted,
+    { label: c.muted ? 'Unmute' : 'Mute', icon: c.muted ? 'm-bell' : 'm-bell-off', on: c.muted,
       onclick: async () => {
         if (c.muted) { await upd('chat_members', { muted_until: null, mute_forever: false }, me); return loadChats(); }
         popMenu([
-          { label: 'For 8 hours', icon: 'clock', onclick: async () => { await upd('chat_members', { muted_until: new Date(Date.now() + 8 * 3600e3).toISOString() }, me); loadChats(); } },
-          { label: 'For a week', icon: 'clock', onclick: async () => { await upd('chat_members', { muted_until: new Date(Date.now() + 168 * 3600e3).toISOString() }, me); loadChats(); } },
-          { label: 'Always', icon: 'bell-off', onclick: async () => { await upd('chat_members', { mute_forever: true }, me); loadChats(); } },
+          { label: 'For 8 hours', icon: 'm-schedule', onclick: async () => { await upd('chat_members', { muted_until: new Date(Date.now() + 8 * 3600e3).toISOString() }, me); loadChats(); } },
+          { label: 'For a week', icon: 'm-schedule', onclick: async () => { await upd('chat_members', { muted_until: new Date(Date.now() + 168 * 3600e3).toISOString() }, me); loadChats(); } },
+          { label: 'Always', icon: 'm-bell-off', onclick: async () => { await upd('chat_members', { mute_forever: true }, me); loadChats(); } },
         ], { ...at, title: 'Mute ' + (c.name || 'chat') });
       } },
-    c.unread > 0 && { label: 'Mark as read', icon: 'check',
+    c.unread > 0 && { label: 'Mark as read', icon: 'm-check',
       onclick: async () => { await rpc('mark_read', { p_chat: c.chat_id }); loadChats(); } },
-    { label: c.archived ? 'Unarchive' : 'Archive', icon: 'archive', on: c.archived,
+    { label: c.archived ? 'Unarchive' : 'Archive', icon: 'm-archive', on: c.archived,
       onclick: async () => { await upd('chat_members', { archived: !c.archived }, me); loadChats(); } },
-    { label: 'Theme & wallpaper', icon: 'palette',
+    { label: 'Theme & wallpaper', icon: 'm-palette',
       onclick: async () => { await openChat(c.chat_id); (await import('./panels.js')).openChatStyle(); } },
     { sep: true },
-    { label: c.type === 'dm' ? 'Delete chat' : 'Leave group', icon: 'trash', danger: true,
+    { label: c.type === 'dm' ? 'Delete chat' : 'Leave group', icon: 'm-trash', danger: true,
       onclick: async () => {
         if (!await confirmBox(c.type === 'dm' ? 'Delete this chat?' : 'Leave this group?', 'You can always start over later.', 'Confirm')) return;
         await rpc('leave_chat', { p_chat: c.chat_id });
