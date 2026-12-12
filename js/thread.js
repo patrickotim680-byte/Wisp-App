@@ -964,7 +964,7 @@ export function forwardPicker(messageIds) {
     h('div', { class: 'fw-head' },
       h('h3', { class: 'display' }, 'Forward'),
       h('p', {}, `${n} message${n > 1 ? 's' : ''}`)),
-    chats.length > 6 && h('label', { class: 'fw-search' }, iconEl('search', 17), input),
+    chats.length > 1 && h('label', { class: 'fw-search' }, iconEl('search', 17), input),
     list,
     h('p', { class: 'fw-note' }, 'Encrypted messages are skipped: their key is not shared with the target chat.'),
     h('div', { class: 'fw-foot' },

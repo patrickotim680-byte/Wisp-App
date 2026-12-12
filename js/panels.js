@@ -632,24 +632,44 @@ function personMenu(p, at) {
   ], { ...at, title: p.nickname || p.display_name });
 }
 
-let callGlow = null;
+const CALL_TABS = [['all', 'All'], ['missed', 'Missed'], ['outgoing', 'Outgoing'], ['incoming', 'Incoming']];
+
+/* Slides the single white highlight under the active filter chip. It copies the
+   chip's own box (left, top, width, height) so it can never poke out of it. */
+function placeCallGlow(bar, animate) {
+  const on = bar.querySelector('.chip.is-on');
+  const glow = bar.querySelector(':scope > .chip-glow');
+  if (!on || !glow) return;
+  if (!animate) glow.style.transition = 'none';
+  glow.style.width = `${on.offsetWidth}px`;
+  glow.style.height = `${on.offsetHeight}px`;
+  glow.style.top = `${on.offsetTop}px`;
+  glow.style.transform = `translateX(${on.offsetLeft}px)`;
+  if (!animate) { glow.getBoundingClientRect(); glow.style.transition = ''; }
+}
+
+// keep the highlight under its chip if the width changes (rotation, split view)
+addEventListener('resize', () => { const bar = $('#folders'); if (bar?.querySelector(':scope > .chip-glow')) placeCallGlow(bar, false); });
+
 export async function viewCalls(tab = 'all') {
   $('#list-title').textContent = 'Calls';
-  const chips = clear($('#folders'));
-  [['all', 'All'], ['missed', 'Missed'], ['outgoing', 'Outgoing'], ['incoming', 'Incoming']].forEach(([k, l]) =>
-    chips.append(h('button', { class: 'chip' + (tab === k ? ' is-on' : ''), onclick: () => viewCalls(k) }, l)));
-  // one highlight that glides from the old chip to the new one
-  requestAnimationFrame(() => {
-    const on = chips.querySelector('.chip.is-on'); if (!on) return;
-    const to = { x: on.offsetLeft, w: on.offsetWidth };
-    const from = callGlow || to;
-    const glow = h('span', { class: 'chip-glow', 'aria-hidden': 'true' });
-    glow.style.cssText = `width:${from.w}px;transform:translateX(${from.x}px)`;
-    chips.prepend(glow);
-    glow.getBoundingClientRect();
-    glow.style.cssText = `width:${to.w}px;transform:translateX(${to.x}px)`;
-    callGlow = to;
+  const bar = $('#folders');
+  // Build the filter row once. Switching filters then only moves the highlight
+  // instead of tearing the chips down and re-creating them on every tap.
+  const fresh = !bar.querySelector(':scope > .chip-glow');
+  if (fresh) {
+    clear(bar);
+    bar.append(h('span', { class: 'chip-glow', 'aria-hidden': 'true' }));
+    CALL_TABS.forEach(([k, l]) => bar.append(
+      h('button', { class: 'chip', type: 'button', dataset: { tab: k }, onclick: () => viewCalls(k) }, l)));
+  }
+  bar.querySelectorAll('.chip').forEach(c => {
+    const on = c.dataset.tab === tab;
+    c.classList.toggle('is-on', on);
+    c.setAttribute('aria-pressed', String(on));
   });
+  // wait one frame so the chips have a real layout before measuring them
+  requestAnimationFrame(() => placeCallGlow(bar, !fresh));
   return showCached('calls', 'Calls', allRows => {
     const body = clear($('#list-body'));
     drawCalls(body, allRows, tab);

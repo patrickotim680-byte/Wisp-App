@@ -43,11 +43,12 @@ dialog#modal .fw-search {
   border-radius: 12px; background: rgb(118 118 128 / .28); color: rgb(255 255 255 / .6);
 }
 dialog#modal .fw-search svg { width: 17px; height: 17px; flex: none }
-dialog#modal .fw-search input {
+dialog#modal .fw .fw-search input {
+  -webkit-appearance: none; appearance: none;
   flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0;
   background: none; box-shadow: none; outline: 0; color: #fff; font-size: 17px;
 }
-dialog#modal .fw-search input::placeholder { color: rgb(255 255 255 / .5) }
+dialog#modal .fw .fw-search input::placeholder { color: rgb(255 255 255 / .5) }
 
 dialog#modal .fw-list {
   max-height: min(46dvh, 380px); overflow-y: auto; overscroll-behavior: contain;
@@ -131,3 +132,23 @@ dialog#modal .cd-go svg { width: 16px; height: 16px }
   dialog#modal :is(.sh-btn, .fw-row, .fw-check, .cd-row) { transition: none }
 }
 html[data-motion="reduce"] dialog#modal :is(.sh-btn, .fw-row, .fw-check, .cd-row) { transition: none }
+
+/* ── 4 · Calls filter chips ───────────────────────────────────────────────
+   A single highlight (.chip-glow) slides under the active chip. Three rules
+   elsewhere fought it, which is why switching tabs looked broken:
+   - reference-ui.css paints the active chip solid white with a rule that
+     outranks the "make it transparent" one in ui-motion.css, so a second
+     white shape sat on top of the sliding one;
+   - skin.css adds a gradient and drop shadow to the active chip;
+   - the glow stretched to the row's full height, past the chips' bottom edge.
+   Here the active chip is see-through (the glow is its background) and the
+   glow takes the chip's exact box from JS (placeCallGlow in panels.js). */
+#app:has([data-nav="calls"].is-on) #folders:has(> .chip-glow) .chip.is-on {
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+#folders > .chip-glow {
+  bottom: auto; left: 0; box-shadow: none; will-change: transform, width;
+  background: var(--r-ink, var(--ink));
+}
+@media (prefers-reduced-motion: reduce) { #folders > .chip-glow { transition: none } }
+html[data-motion="reduce"] #folders > .chip-glow { transition: none }
