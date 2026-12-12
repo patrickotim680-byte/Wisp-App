@@ -28,7 +28,7 @@
 // v31: fluid.css (sign-in shake and busy state), solid more-vert icon; gooey menu removed.
 // (v30 briefly shipped js/goo.js)
 // v32: live wallpapers (sunset-bird poster precached; video bypasses the worker).
-const CACHE_VERSION = 'wisp-shell-v32';
+const CACHE_VERSION = 'wisp-shell-v33';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/manifest.webmanifest',

@@ -740,7 +740,7 @@ export const viewScheduled = () => viewSaved('scheduled');
 export const runSearch = debounce(async q => {
   const { renderChatList } = await import('./chats.js');
   const body = $('#list-body');
-  if (!q.trim()) { $('#list-title').textContent = 'Chats'; S.view = 'chats'; return renderChatList(); }
+  if (!q.trim()) { $('#list-title').textContent = 'Wisp Chat'; S.view = 'chats'; return renderChatList(); }
   clear(body);
   $('#list-title').textContent = `“${q}”`;
   try {

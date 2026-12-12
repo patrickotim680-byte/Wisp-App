@@ -214,7 +214,7 @@ async function goto(nav) {
   $('#q').value = '';
   $('#btn-search-cancel').classList.remove('is-shown');
   openSide(null);
-  if (nav === 'chats') { $('#list-title').textContent = 'Chats'; await loadFolders(); renderChatList(); }
+  if (nav === 'chats') { $('#list-title').textContent = 'Wisp Chat'; await loadFolders(); renderChatList(); }
   if (nav === 'people') await viewPeople();
   if (nav === 'calls') await viewCalls();
   if (nav === 'saved') await viewSaved();

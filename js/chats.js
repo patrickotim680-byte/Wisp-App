@@ -464,7 +464,7 @@ export async function startDm(userId) {
   const id = await rpc('get_or_create_dm', { p_other: userId });
   await loadChats();
   setActiveNav('chats');
-  S.view = 'chats'; $('#list-title').textContent = 'Chats';
+  S.view = 'chats'; $('#list-title').textContent = 'Wisp Chat';
   renderFolders(); renderChatList();
   return openChat(id);
 }
