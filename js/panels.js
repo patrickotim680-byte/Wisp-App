@@ -7,6 +7,7 @@ import { thumbUrl, attUrl, compressImage } from './media.js';
 import { buildMediaBrowser as buildGallery } from './media-browser.js';
 import { jumpTo, renderThread } from './thread.js';
 import { openHighlights } from './highlights.js';
+import { peek, load, drop } from './tabdata.js';
 
 export function openSide(node) {
   const side = $('#side'), app = $('#app');
@@ -567,23 +568,44 @@ export async function openDigest(hours = 12) {
 }
 
 /* ── list-pane views ──────────────────────────────────────────────── */
+
+/* Show what we already have right now, then quietly check for newer. With
+   nothing cached yet (prefetch still running, or it failed) it waits, as these
+   tabs always did. A late answer is dropped if the list has since moved on to
+   another tab, another filter, or the chat list: `title` is what the pane says
+   it is, `my` is which call of this function it was. */
+let listToken = 0;
+async function showCached(key, title, render) {
+  const my = ++listToken;
+  const live = () => my === listToken && $('#list-title').textContent === title;
+  const cached = peek(key);
+  if (cached !== undefined) {
+    render(cached);
+    load(key).then(({ data, changed }) => { if (changed && live()) render(data); }).catch(() => { /* what is on screen is still right */ });
+    return;
+  }
+  clear($('#list-body'));
+  try {
+    const { data } = await load(key);
+    if (live()) render(data);
+  } catch (e) { if (live()) oops(e); }
+}
+
 export async function viewPeople() {
-  const body = clear($('#list-body'));
   $('#list-title').textContent = 'People';
   clear($('#folders'));
-  const contacts = await sel('contacts', { eq: { user_id: S.me.id } });
-  const ids = contacts.map(c => c.contact_id);
-  const people = ids.length ? await rpc('people_info', { p_ids: ids }) : [];
-  const favs = people.filter(p => p.favorite);
-  const draw = (title, rows) => {
-    if (!rows.length) return;
-    body.append(h('div', { class: 'list-sep' }, title));
-    rows.forEach(p => body.append(personRow(p)));
-  };
-  draw('Favourites', favs);
-  draw('Contacts', people.filter(p => !p.favorite));
-  if (!people.length) body.append(h('div', { class: 'empty' }, h('p', {}, 'No contacts yet'),
-    h('p', { class: 'hint' }, 'Search above by name or email to find someone.')));
+  return showCached('people', 'People', people => {
+    const body = clear($('#list-body'));
+    const draw = (title, rows) => {
+      if (!rows.length) return;
+      body.append(h('div', { class: 'list-sep' }, title));
+      rows.forEach(p => body.append(personRow(p)));
+    };
+    draw('Favourites', people.filter(p => p.favorite));
+    draw('Contacts', people.filter(p => !p.favorite));
+    if (!people.length) body.append(h('div', { class: 'empty' }, h('p', {}, 'No contacts yet'),
+      h('p', { class: 'hint' }, 'Search above by name or email to find someone.')));
+  });
 }
 
 export function personRow(p) {
@@ -612,7 +634,6 @@ function personMenu(p, at) {
 
 let callGlow = null;
 export async function viewCalls(tab = 'all') {
-  const body = clear($('#list-body'));
   $('#list-title').textContent = 'Calls';
   const chips = clear($('#folders'));
   [['all', 'All'], ['missed', 'Missed'], ['outgoing', 'Outgoing'], ['incoming', 'Incoming']].forEach(([k, l]) =>
@@ -629,7 +650,13 @@ export async function viewCalls(tab = 'all') {
     glow.style.cssText = `width:${to.w}px;transform:translateX(${to.x}px)`;
     callGlow = to;
   });
-  const allRows = await (await import('./calls.js')).callHistory();
+  return showCached('calls', 'Calls', allRows => {
+    const body = clear($('#list-body'));
+    drawCalls(body, allRows, tab);
+  });
+}
+
+function drawCalls(body, allRows, tab) {
   const rows = allRows.filter(r => {
     if (tab === 'all') return true;
     if (tab === 'missed') return r.state === 'missed';
@@ -675,14 +702,15 @@ export async function viewSaved(tab = 'starred') {
   const chips = clear($('#folders'));
   [['starred', 'Starred'], ['later', 'Read later'], ['scheduled', 'Scheduled']].forEach(([k, l]) =>
     chips.append(h('button', { class: 'chip' + (tab === k ? ' is-on' : ''), onclick: () => viewSaved(k) }, l)));
-  const body = clear($('#list-body'));
-  if (tab === 'scheduled') return renderScheduled(body);
+  const key = tab === 'scheduled' ? 'scheduled' : tab === 'starred' ? 'starred' : 'later';
+  return showCached(key, 'Saved', data => {
+    const body = clear($('#list-body'));
+    if (tab === 'scheduled') return renderScheduled(body, data);
+    drawSaved(body, data, tab);
+  });
+}
 
-  const q = tab === 'starred'
-    ? sb.from('stars').select('message_id, messages(*, chats(name, type))').eq('user_id', S.me.id)
-    : sb.from('bookmarks').select('message_id, note, created_at, messages(*, chats(name, type))').eq('user_id', S.me.id);
-  const { data, error } = await q;
-  if (error) return oops(error);
+function drawSaved(body, data, tab) {
   if (!data?.length) return void body.append(h('div', { class: 'empty' },
     h('p', {}, tab === 'starred' ? 'Nothing starred' : 'Nothing saved for later'),
     h('p', { class: 'hint' }, 'Hover a message and use the star or the bookmark.')));
@@ -700,9 +728,11 @@ export async function viewSaved(tab = 'starred') {
   });
 }
 
-async function renderScheduled(body) {
-  const rows = await sb.from('scheduled_messages').select('*, chats(name)').eq('sender_id', S.me.id).order('send_at');
-  const pend = (rows.data || []).filter(r => r.status === 'pending');
+function renderScheduled(body, data) {
+  // An edit changes the stored copy, so forget it before redrawing: the next
+  // open then waits for the truth rather than flashing the old rows first.
+  const refresh = () => { drop('scheduled'); viewSaved('scheduled'); };
+  const pend = data.filter(r => r.status === 'pending');
   if (!pend.length) body.append(h('div', { class: 'empty' }, h('p', {}, 'Nothing queued'),
     h('p', { class: 'hint' }, 'Attach menu → Schedule this message.')));
   pend.forEach(r => body.append(h('div', { class: 'result' },
@@ -713,19 +743,19 @@ async function renderScheduled(body) {
       h('button', {
         class: 'btn small', onclick: async () => {
           const v = await promptBox('Edit scheduled message', { value: r.body || '' });
-          if (v !== null) { await upd('scheduled_messages', { body: v }, { id: r.id }); viewSaved('scheduled'); }
+          if (v !== null) { await upd('scheduled_messages', { body: v }, { id: r.id }); refresh(); }
         },
       }, 'Edit'),
       h('button', {
         class: 'btn small', onclick: async () => {
           const when = await promptBox('Send at', { value: new Date(r.send_at).toISOString().slice(0, 16), type: 'datetime-local' });
-          if (when) { await upd('scheduled_messages', { send_at: new Date(when).toISOString() }, { id: r.id }); viewSaved('scheduled'); }
+          if (when) { await upd('scheduled_messages', { send_at: new Date(when).toISOString() }, { id: r.id }); refresh(); }
         },
       }, 'Reschedule'),
       h('button', {
-        class: 'btn small danger', onclick: async () => { await upd('scheduled_messages', { status: 'cancelled' }, { id: r.id }); viewSaved('scheduled'); },
+        class: 'btn small danger', onclick: async () => { await upd('scheduled_messages', { status: 'cancelled' }, { id: r.id }); refresh(); },
       }, 'Cancel')))));
-  const seen = (rows.data || []).filter(r => r.status !== 'pending');
+  const seen = data.filter(r => r.status !== 'pending');
   if (seen.length) {
     body.append(h('div', { class: 'list-sep' }, 'History'));
     seen.slice(0, 20).forEach(r => body.append(h('div', { class: 'result' },

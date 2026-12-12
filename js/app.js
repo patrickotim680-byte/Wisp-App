@@ -4,6 +4,7 @@ import { S } from './state.js';
 import { $, $$, h, clear, toast, oops, paintIcons, modal, closeModal, promptBox, popMenu, setActiveNav, clearToasts, paintRailAvatar } from './util.js';
 import { mountAuthUI, loadMe, twoStepGate, gateNeedsPrompt, initIdentity, startPresence } from './auth.js';
 import { preloadWallpapers, warmMemberWallpapers, paintBrowserChrome } from './theme.js';
+import { prefetchTabs } from './tabdata.js';
 import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal, newGroupFlow, startDm, chatPhoto } from './chats.js';
 import { localLock, showLock, clearLock } from './lock.js';
 import { warmAllCached } from './cache.js';
@@ -186,9 +187,12 @@ async function start() {
     mountThread(); mountHighlights(); mountComposer(); mountCalls(); wireChrome();
     await loadFolders();
     const chatsP = loadChats();
+    // Calls, People and Saved are fetched now, alongside the chat list, so that
+    // opening any of them later draws instantly instead of loading.
+    const tabsP = prefetchTabs();
     // On a slow line, don't hold the splash forever: after 5s the list shows
     // its skeleton, exactly as it always did.
-    await Promise.race([chatsP.catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
+    await Promise.race([Promise.all([chatsP.catch(() => {}), tabsP]), new Promise(r => setTimeout(r, 5000))]);
     if (!boot.hidden) { await settleSplash(); hideBoot(); }
     warmMemberWallpapers();
     await chatsP;

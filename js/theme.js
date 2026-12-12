@@ -420,7 +420,9 @@ export function paintBrowserChrome() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
   // The splash is black, so the bar around it stays black until it lifts.
-  if (document.getElementById('boot')?.hidden === false) { meta.setAttribute('content', '#000000'); return; }
+  if (document.getElementById('boot')?.hidden === false && !document.documentElement.classList.contains('no-splash')) {
+    meta.setAttribute('content', '#000000'); return;
+  }
   // body's resolved backgroundColor rather than the raw --bg token: the token
   // is an oklch() string, and theme-color is parsed by the OS shell rather than
   // the page, so handing it rgb() is the portable answer.

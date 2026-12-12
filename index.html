@@ -7,6 +7,22 @@
 <title>Wisp</title>
 <link rel="manifest" href="/manifest.webmanifest" />
 <meta name="theme-color" content="#000000" />
+<!-- The splash is for opening the app, like any messenger: only when this browser
+     already holds a saved session. Signing in or up never sees it. Runs before
+     first paint, so there is no flash either way. -->
+<script>
+(function () {
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k === 'wisp.snap' || /^sb-.+-auth-token$/.test(k)) return;
+    }
+  } catch (e) { return; }
+  document.documentElement.classList.add('no-splash');
+  var m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', '#fafafa');
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=Inter:wght@400..700&family=Instrument+Sans:wght@400..700&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -38,6 +54,7 @@
 <!-- splash screen: always black, whatever the theme; inline so it never waits on a request -->
 <style>
 #boot.boot { background: #000; color: #fff }
+html.no-splash #boot { display: none !important }
 #boot .splash-logo { width: min(26vw, 104px); height: auto; margin-top: -6vh; animation: splash-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both }
 #boot .splash-from {
   position: absolute; left: 0; right: 0; bottom: calc(30px + env(safe-area-inset-bottom));
