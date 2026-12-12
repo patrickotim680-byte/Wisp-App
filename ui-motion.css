@@ -395,3 +395,8 @@ html[data-motion="reduce"].theme-fade, html[data-motion="reduce"].theme-fade * {
 .pop-scrim:not(.is-open) .pop-item{pointer-events:none}
 @media (prefers-reduced-motion:reduce){.pop-scrim .pop-menu,.pop-scrim .pop-menu .pop-item{transform:none!important;transition:none}}
 html[data-motion="reduce"] .pop-scrim :is(.pop-menu,.pop-item){transform:none!important;transition:none}
+
+/* drag resistance: a menu that fits can be pulled, then springs home */
+.pop-scrim.is-open .pop-menu{transition:transform .36s cubic-bezier(.22,1.18,.36,1),translate .45s cubic-bezier(.22,1.3,.36,1)}
+.pop-menu.can-pull,.pop-scrim .pop-menu.can-pull .pop-item{touch-action:none}
+.pop-scrim.is-open .pop-menu.is-pulling{transition:none}

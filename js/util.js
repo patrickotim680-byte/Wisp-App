@@ -414,10 +414,46 @@ export function popMenu(items, opts = {}) {
   scrim.append(menu);
   document.body.append(scrim);
   placePop(menu, opts);
+  pullPop(menu);
   openPop = scrim;
   requestAnimationFrame(() => scrim.classList.add('is-open'));
   scrim.addEventListener('pointerdown', e => { if (e.target === scrim) closePop(); });
   return scrim;
+}
+
+/* Rubber-band pull for menus with nothing to scroll. Taller menus keep the
+   browser's own scrolling, momentum and edge bounce. */
+function pullPop(menu) {
+  if (menu.scrollHeight > menu.clientHeight + 1) return;
+  if (document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  menu.classList.add('can-pull');
+  let id = null, start = 0, pulled = false;
+  menu.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || id !== null) return;
+    id = e.pointerId; start = e.clientY; pulled = false;
+  });
+  menu.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const d = e.clientY - start;
+    if (!pulled && Math.abs(d) < 8) return;
+    pulled = true;
+    menu.classList.add('is-pulling');
+    // follows the finger at first, then resists harder, never past 60px
+    menu.style.translate = `0 ${Math.sign(d) * 60 * (1 - 1 / (Math.abs(d) * 0.55 / 60 + 1))}px`;
+  });
+  const release = e => {
+    if (e.pointerId !== id) return;
+    id = null;
+    menu.classList.remove('is-pulling');
+    menu.style.translate = '';
+    // only the click born from this drag is ignored, not a later tap
+    if (pulled) setTimeout(() => { pulled = false; }, 0);
+  };
+  menu.addEventListener('pointerup', release);
+  menu.addEventListener('pointercancel', release);
+  menu.addEventListener('click', e => {
+    if (pulled) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 }
 
 function placePop(menu, { x, y, anchor }) {

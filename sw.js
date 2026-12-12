@@ -36,7 +36,8 @@
 // v38: Wisp sheet design for forward + call details (monochrome, selected-chats tray, call back).
 // v39: attach and chat menus restyled (new icons, glass card, pill Cancel).
 // v40: pop menu entrance, press and dismiss motion.
-const CACHE_VERSION = 'wisp-shell-v40';
+// v41: pop menus can be pulled and spring back.
+const CACHE_VERSION = 'wisp-shell-v41';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
