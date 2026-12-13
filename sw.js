@@ -46,7 +46,8 @@
 // v48: settings icons traced from the reference.
 // v49: sign-in backdrop is now the mountain photo (assets/auth-mountain.jpg).
 // v50: mountain photo fills the whole screen (no side bars).
-const CACHE_VERSION = 'wisp-shell-v50';
+// v51: clean sign-in field focus; Spotify-style voice notes.
+const CACHE_VERSION = 'wisp-shell-v51';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
