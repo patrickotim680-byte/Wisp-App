@@ -183,8 +183,12 @@ body.has-np #app .list-head { padding-top: 20px }
 .np .np-fill::after { content: ""; position: absolute; right: -5px; bottom: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent, #fff) }
 
 /* Menu clarity: bold words and heavier icons, matching the Settings rows. */
-.pop-menu { width: min(286px, calc(100vw - 24px)) }
-.pop-scrim .pop-menu .pop-item { font-size: 16px; font-weight: 700; min-height: 48px; gap: 18px }
-.pop-scrim .pop-menu .pop-item svg { width: 24px; height: 24px; stroke-width: 2.1; color: currentColor }
+.pop-menu { width: min(264px, calc(100vw - 24px)) }
+.pop-scrim .pop-menu .pop-item { font-size: 15px; font-weight: 700; min-height: 45px; gap: 17px }
+.pop-scrim .pop-menu .pop-item svg { width: 22px; height: 22px; stroke-width: 2.1; color: currentColor }
 .pop-menu .pop-title { font-size: 12.5px; font-weight: 700; color: #fff }
 :root[data-theme="light"] .pop-menu :is(.pop-title, .pop-cancel) { color: #111216 }
+
+/* Dialog fields: no resize grip; readable select in light theme. */
+dialog#modal textarea { resize: none }
+:root[data-theme="light"] dialog#modal :is(select, textarea) { color: #111216 }
