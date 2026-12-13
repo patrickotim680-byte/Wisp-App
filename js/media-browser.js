@@ -9,6 +9,7 @@
    Sizes are in "u", one pixel of an 852px-wide artboard, so proportions hold at
    any panel width. */
 import { h, clear, bytes, dur, popMenu, toast, longPress, confirmBox } from './util.js';
+import { pushLayer, popLayer } from './nav.js';
 import { fillThumb, openMediaViewer, groupByMonth, isVisual } from './gallery.js';
 import { audio, playTrack, isCurrent, watch } from './player.js';
 import { MOTION, ensureMotion, animate, enter, stagger, swapText, expand, collapse, reduced, whenAttached } from './motion.js';
@@ -496,6 +497,8 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
   const setView = v => {
     if (v === view) { root.closest?.('.side')?.scrollTo?.({ top: 0 }); return; }
     view = v; paintSeg(); draw(true);
+    // Photos / Videos / Files… is one level down from the overview: Back returns to it.
+    v === 'all' ? popLayer('side-sub') : pushLayer('side-sub', () => setView('all'));
     root.closest?.('.side')?.scrollTo?.({ top: 0 });
   };
 

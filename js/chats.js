@@ -1,3 +1,4 @@
+import { pushLayer, popLayer } from './nav.js';
 import { rpc, sel, upd, del, ins, channel, drop } from './db.js';
 import { S, person, emit } from './state.js';
 import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, shortWhen, initials, lastSeenText, debounce, setActiveNav, avatarData, clearToasts, iconEl } from './util.js';
@@ -212,6 +213,7 @@ function chatMenu(c, at = {}) {
 }
 
 export function closeChat() {
+  popLayer('select', 'chat');   // keep the Back-button history in step with what is on screen
   clearToasts();
   S.chatToken++; // cancel any openChat() still resolving in the background
   if (S.chat) S.pendingByChat.set(S.chat.chat_id, S.pending);
@@ -279,6 +281,8 @@ export async function openChat(chatId) {
   $('#conv-empty').hidden = true;
   $('#conv-inner').hidden = false;
   $('#app').classList.add('on-conv');
+  popLayer('select');
+  pushLayer('chat', closeChat);   // Back (or the back gesture) now returns to the chat list
   $('#select-bar').hidden = true;
   $('#reply-chip').hidden = true;
   renderConvHeader();

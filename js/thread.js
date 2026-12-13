@@ -1,4 +1,5 @@
 import { audio, playTrack, isCurrent, watch } from './player.js';
+import { pushLayer, popLayer } from './nav.js';
 import { sb, rpc, ins, del } from './db.js';
 import { person, S, nameOf } from './state.js';
 import { avatarData, $, h, clear, linkify, firstUrl, clock, dayLabel, dur, bytes, initials, toast, oops, modal, closeModal, confirmBox, promptBox, iconEl, debounce } from './util.js';
@@ -525,43 +526,101 @@ function openChatMedia(m) {
 }
 
 /* ── voice notes ───────────────────────────────────────────────────────── */
+// Spotify-style: round play button, a rounded-bar waveform you can scrub, the
+// elapsed time underneath and a tap-to-cycle speed chip.
+const VN_RATES = [1, 1.5, 2];
+let vnRate = 1;
+const VN_PLAY = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.2v11.6L18.2 12z"/></svg>';
+const VN_PAUSE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/></svg>';
+const fmtRate = r => `${r}×`;
+
 function voicePlayer(m, bub) {
   const a = m.attachment || {};
-  const cv = h('canvas', { height: 28 });
-  const btn = h('button', { class: 'icon-btn' });
-  btn.innerHTML = '';
-  btn.append(iconEl('play', 18));
-  const time = h('small', {}, dur(a.duration || 0));
-  const row = h('div', { class: 'voice' }, btn, cv, time);
+  const id = String(m.id);
+  const BAR = 3, H = 32;
+  const cv = h('canvas', { class: 'vn-wave', height: H, role: 'slider', 'aria-label': 'Voice message position' });
+  const btn = h('button', { class: 'vn-play', type: 'button', 'aria-label': 'Play voice message' });
+  btn.innerHTML = VN_PLAY;
+  const time = h('span', { class: 'vn-time' }, dur(a.duration || 0));
+  const spd = h('button', { class: 'vn-speed', type: 'button', 'aria-label': 'Playback speed' }, fmtRate(vnRate));
+  const row = h('div', { class: 'voice' }, btn, cv, h('div', { class: 'vn-meta' }, time, spd));
   bub.append(row);
+
   const peaks = a.waveform || [];
-  const draw = (p = 0) => {
-    const w = cv.width = cv.clientWidth * devicePixelRatio || 200;
-    const hh = cv.height = 28 * devicePixelRatio;
+  let progress = 0;
+  const draw = (p = progress) => {
+    progress = p;
+    const dpr = devicePixelRatio || 1;
+    const cssW = cv.clientWidth || 180;
+    cv.width = Math.round(cssW * dpr); cv.height = Math.round(H * dpr);
     const ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, w, hh);
-    const n = Math.max(1, Math.floor(w / (4 * devicePixelRatio)));
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.scale(dpr, dpr);
+    const color = getComputedStyle(cv).color;
+    const n = Math.max(12, Math.floor((cssW + 2) / (BAR + 2)));
+    const step = cssW / n;
     for (let i = 0; i < n; i++) {
-      const v = peaks.length ? peaks[Math.floor(i / n * peaks.length)] : 0.35;
-      const bh = Math.max(2 * devicePixelRatio, v * hh);
-      ctx.fillStyle = i / n <= p ? getComputedStyle(bub).color : getComputedStyle(bub).color;
-      ctx.globalAlpha = i / n <= p ? 1 : 0.35;
-      ctx.fillRect(i * 4 * devicePixelRatio, (hh - bh) / 2, 2.4 * devicePixelRatio, bh);
+      let v;
+      if (peaks.length) {
+        const lo = Math.floor(i / n * peaks.length), hi = Math.max(lo + 1, Math.floor((i + 1) / n * peaks.length));
+        v = 0; for (let k = lo; k < hi; k++) v = Math.max(v, peaks[k] || 0);
+      } else v = 0.3 + 0.2 * Math.sin(i * 0.8);
+      const bh = Math.max(4, (0.16 + 0.84 * Math.min(1, v)) * H);
+      const x = i * step + (step - BAR) / 2, y = (H - bh) / 2;
+      ctx.globalAlpha = (i + 0.5) / n <= p ? 1 : 0.34;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, BAR, bh, BAR / 2); else ctx.rect(x, y, BAR, bh);
+      ctx.fill();
     }
   };
-  requestAnimationFrame(() => draw(0));
-  const id = String(m.id);
+  requestAnimationFrame(() => draw());
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => draw()).observe(cv);
+
   let mine = false;
   watch(row, () => {
     const on = isCurrent(id);
-    btn.innerHTML = ''; btn.append(iconEl(on && !audio.paused ? 'pause' : 'play', 18));
-    if (on) { mine = true; draw(audio.currentTime / (audio.duration || 1)); time.textContent = dur(audio.currentTime); }
-    else if (mine) { mine = false; draw(0); time.textContent = dur(a.duration || 0); }
+    const playing = on && !audio.paused;
+    btn.innerHTML = playing ? VN_PAUSE : VN_PLAY;
+    btn.setAttribute('aria-label', playing ? 'Pause voice message' : 'Play voice message');
+    row.classList.toggle('is-playing', playing);
+    spd.textContent = fmtRate(vnRate);
+    if (on) {
+      mine = true;
+      if (audio.playbackRate !== vnRate) audio.playbackRate = vnRate;
+      draw((audio.currentTime || 0) / (audio.duration || a.duration || 1));
+      time.textContent = dur(audio.currentTime || 0);
+    } else if (mine) { mine = false; draw(0); time.textContent = dur(a.duration || 0); }
   });
-  btn.onclick = e => {
+
+  const play = () => playTrack(id, `Voice message · ${S.chat?.name || ''}`, () => attUrl(a))
+    .then(() => { audio.defaultPlaybackRate = vnRate; audio.playbackRate = vnRate; }).catch(oops);
+  btn.onclick = e => { e.stopPropagation(); play(); };
+  spd.onclick = e => {
     e.stopPropagation();
-    playTrack(id, `Voice message \u00b7 ${S.chat?.name || ''}`, () => attUrl(a)).catch(oops);
+    vnRate = VN_RATES[(VN_RATES.indexOf(vnRate) + 1) % VN_RATES.length];
+    audio.defaultPlaybackRate = vnRate; if (isCurrent(id)) audio.playbackRate = vnRate;
+    audio.dispatchEvent(new Event('ratechange')); // nudges every voice bubble to refresh its chip
   };
+  audio.addEventListener('ratechange', () => { spd.textContent = fmtRate(vnRate); });
+
+  // Tap or drag the waveform to scrub; tapping an idle one starts it.
+  let dragging = false;
+  const seek = e => {
+    if (!isCurrent(id) || !Number.isFinite(audio.duration)) return;
+    const r = cv.getBoundingClientRect();
+    audio.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * audio.duration;
+    draw(audio.currentTime / audio.duration);
+  };
+  cv.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    if (!isCurrent(id)) { play(); return; }
+    dragging = true; cv.setPointerCapture(e.pointerId); seek(e);
+  });
+  cv.addEventListener('pointermove', e => { if (dragging) seek(e); });
+  const end = () => { dragging = false; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
   if (m.meta?.transcript) bub.append(h('div', { class: 'hint', style: { marginTop: '4px' } }, '“' + m.meta.transcript + '”'));
 }
 
@@ -917,10 +976,11 @@ export function toggleSelect(id) {
   S.selection.has(id) ? S.selection.delete(id) : S.selection.add(id);
   const bar = $('#select-bar');
   bar.hidden = S.selection.size === 0;
+  S.selection.size ? pushLayer('select', clearSelection) : popLayer('select');
   $('#select-count').textContent = `${S.selection.size} selected`;
   renderThread(false);
 }
-export function clearSelection() { S.selection.clear(); $('#select-bar').hidden = true; renderThread(false); }
+export function clearSelection() { popLayer('select'); S.selection.clear(); $('#select-bar').hidden = true; renderThread(false); }
 
 export function forwardPicker(messageIds) {
   const picked = new Map();            // chat_id -> { name, photo, box }, in the order they were chosen

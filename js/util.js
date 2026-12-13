@@ -1,4 +1,5 @@
 // DOM + formatting helpers, icons, toasts, modals, context menus.
+import { pushLayer, popLayer } from './nav.js';
 
 export const $  = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -361,6 +362,7 @@ export function modal(...nodes) {
     h('span', { class: 'ico' }, 'x'));
   body.append(closeBtn, ...nodes);
   dlg.showModal();
+  pushLayer('modal', closeModal);
   paintIcons(body);
   return dlg;
 }
@@ -370,6 +372,9 @@ export const closeModal = () => $('#modal').close();
 // outside to dismiss" behaviour the context-menu scrim already had. Bound
 // once at module load rather than per-open, since #modal never remounts.
 $('#modal')?.addEventListener('click', e => { if (e.target === $('#modal')) closeModal(); });
+// Closed by any route (buttons, Escape, a tap outside): release its Back-button entry.
+// If another dialog was opened in the same tick, the dialog is open again — keep the entry.
+$('#modal')?.addEventListener('close', () => { if (!$('#modal').open) popLayer('modal'); });
 export function confirmBox(title, note, okLabel = 'Confirm') {
   return new Promise(res => {
     modal(
@@ -409,6 +414,7 @@ export function closePop() {
   const s = openPop;
   openPop = null;
   if (!s) return;
+  popLayer('pop');
   s.classList.remove('is-open');
   setTimeout(() => s.remove(), 170);
 }
@@ -444,6 +450,7 @@ export function popMenu(items, opts = {}) {
   placePop(menu, opts);
   pullPop(menu);
   openPop = scrim;
+  pushLayer('pop', closePop);
   requestAnimationFrame(() => scrim.classList.add('is-open'));
   scrim.addEventListener('pointerdown', e => { if (e.target === scrim) closePop(); });
   return scrim;

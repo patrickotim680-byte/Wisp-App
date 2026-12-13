@@ -7,6 +7,7 @@ import { signOut, signOutEverywhere } from './auth.js';
 import { compressImage } from './media.js';
 import { localLock, saveLocalPin, clearLock, fingerprintAvailable, enableFingerprint, disableFingerprint } from './lock.js';
 import { openSide, openPhotoViewer } from './panels.js';
+import { pushLayer, popLayer } from './nav.js';
 
 const row = (label, control, note) => h('div', { class: 'kv' },
   h('div', {}, h('span', { style: { color: 'var(--ink)' } }, label), note && h('div', { class: 'hint' }, note)), control);
@@ -565,6 +566,9 @@ export async function openSettings() {
     profileHero(),
     h('div', { class: 'cat-list' }, items));
   openSide(wrap);
+  // An expanded category is a level of its own: Back collapses it before closing Settings.
+  if (openCat) pushLayer('side-sub', () => { openCat = null; openSettings(); });
+  else popLayer('side-sub');
   const activeCfg = CATEGORIES.find(c => c.key === openCat);
   if (activeCfg) {
     const inner = wrap.querySelector(`.cat-item[data-cat="${openCat}"] .cat-body-inner`);

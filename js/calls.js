@@ -21,6 +21,7 @@
 //     The call ends for you when nobody is left.
 //   * A callee that accepts re-reads call_signals from the database, so an
 //     offer sent before their subscription finished is not lost for good.
+import { pushLayer, popLayer } from './nav.js';
 import { ins, upd, sel, channel, drop } from './db.js';
 import { S, person, nameOf } from './state.js';
 import { $, h, toast, oops, dur, iconEl, initials, swapIcon, modal, closeModal, clock, dayLabel, avatarData } from './util.js';
@@ -101,6 +102,8 @@ function resetControls() {
 }
 
 function show(on) {
+  // Back must not hang up or leave a live call: swallow it while one is in progress.
+  on ? pushLayer('call', () => (call ? false : undefined)) : popLayer('call');
   ui.root().hidden = !on;
   ui.root().classList.toggle('video', call?.kind === 'video');
   ui.root().classList.toggle('audio', call?.kind === 'audio');

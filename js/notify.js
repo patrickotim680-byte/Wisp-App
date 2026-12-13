@@ -20,7 +20,7 @@ export function notify(chat, m) {
     ? (m.body || `[${m.kind}]`).slice(0, 140)
     : mode === 'sender_only' ? 'New message' : 'New message';
   const n = new Notification(title, { body, tag: chat.chat_id, silent: false });
-  n.onclick = () => { window.focus(); location.hash = '#chat/' + chat.chat_id; n.close(); };
+  n.onclick = () => { window.focus(); import('./chats.js').then(m => m.openChat(chat.chat_id)); n.close(); };
   playSound();
 }
 

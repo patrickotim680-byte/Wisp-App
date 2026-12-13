@@ -1,3 +1,4 @@
+import { pushLayer, popLayer } from './nav.js';
 import { sb, rpc, sel, ins, upd, del, upload } from './db.js';
 import { S, person, nameOf } from './state.js';
 import { chatPhoto } from './chats.js';
@@ -9,9 +10,15 @@ import { jumpTo, renderThread } from './thread.js';
 import { openHighlights } from './highlights.js';
 import { peek, load, drop } from './tabdata.js';
 
+// Sub-pages (media gallery, theme & wallpaper…) reached from another panel register
+// that panel's opener with sidePage(), so Back steps up one level instead of
+// closing everything.
+export const sidePage = back => pushLayer('side-page', back);
+
 export function openSide(node) {
   const side = $('#side'), app = $('#app');
   if (!node) {
+    popLayer('side-sub', 'side-page', 'side');
     side.hidden = true; app.classList.remove('has-side');
     // Settings (and anything else opened from the nav rail) moves the rail's
     // sliding indicator to its own tab via setActiveNav() in goto(). Closing
@@ -29,6 +36,8 @@ export function openSide(node) {
   side.classList.toggle('entering', entering);
   clear(side).append(node);
   side.hidden = false; app.classList.add('has-side');
+  pushLayer('side', () => openSide(null));
+  popLayer('side-page');   // a plain openSide() is a fresh top-level page; sidePage() re-adds it
   if (entering || !node.classList?.contains('settings-screen')) side.scrollTop = 0;
 }
 
@@ -76,6 +85,7 @@ export function openPhotoViewer(url, name = '') {
   if (!url) return toast('No photo has been set.');
   const layer = h('div', { class: 'photo-view is-bare' });
   const close = () => {
+    popLayer('photo');
     layer.classList.remove('is-open');
     removeEventListener('keydown', onKey, true);
     setTimeout(() => layer.remove(), 200);
@@ -85,6 +95,7 @@ export function openPhotoViewer(url, name = '') {
     h('img', { src: url, alt: name || 'Photo', onerror: e => { e.target.replaceWith(h('p', { class: 'hint' }, 'That photo could not be loaded.')); } })));
   layer.addEventListener('click', close); // tap anywhere
   document.body.append(layer);
+  pushLayer('photo', close);
   addEventListener('keydown', onKey, true);
   requestAnimationFrame(() => layer.classList.add('is-open'));
 }
@@ -255,6 +266,7 @@ export function openChatStyle() {
       h('button', { class: 'btn ghost', onclick: () => { setStyleDraft({ accent: null, wallpaper: null, dim: null }); paint(); } }, 'Reset'),
       h('button', { class: 'btn', onclick: cancel }, 'Cancel'),
       h('button', { class: 'btn primary', onclick: apply }, 'Apply'))));
+  sidePage(cancel);
 }
 
 /* ── the conversation overflow menu (the ⋮ in the header) ────────────── */
@@ -516,6 +528,7 @@ export async function sharedMedia() {
       } catch (e) { oops(e); }
     },
   }));
+  sidePage(openChatInfo);
 }
 
 export async function exportChat() {

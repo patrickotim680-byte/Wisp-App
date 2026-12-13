@@ -47,11 +47,12 @@
 // v49: sign-in backdrop is now the mountain photo (assets/auth-mountain.jpg).
 // v50: mountain photo fills the whole screen (no side bars).
 // v51: clean sign-in field focus; Spotify-style voice notes.
-const CACHE_VERSION = 'wisp-shell-v51';
+// v52: Back button / gesture steps out of chat, panels, menus and viewers (js/nav.js).
+const CACHE_VERSION = 'wisp-shell-v52';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
-  '/js/app.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/call-denoiser.js', '/js/chats.js', '/js/composer.js',
+  '/js/app.js', '/js/nav.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/call-denoiser.js', '/js/chats.js', '/js/composer.js',
   '/js/crypto.js', '/js/gallery.js', '/js/spring.js', '/js/media-browser.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/motion.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
   '/js/thread.js', '/js/tabdata.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',

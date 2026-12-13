@@ -1,3 +1,4 @@
+import { initNav, pushLayer, popLayer } from './nav.js';
 import { initDb, sb, rpc } from './db.js';
 import { saveEnvLocally, forgetEnvLocally, normalizeUrl, normalizeKey, envError } from './env.js';
 import { S } from './state.js';
@@ -108,6 +109,7 @@ const PENDING_KEY = 'wisp.pendingHash';
 })();
 
 async function main() {
+  initNav();      // Back / back-gesture steps out of chat → list instead of leaving the app
   paintIcons();
   // Fire-and-forget, and deliberately first: this only touches IndexedDB, not
   // the Supabase client, so there's no reason to wait for initDb()'s /api/config
@@ -231,6 +233,7 @@ async function start() {
 function cancelSearch() {
   const q = $('#q');
   q.value = '';
+  popLayer('search');
   runSearch('');
   $('#btn-search-cancel').classList.remove('is-shown');
   q.blur();
@@ -245,6 +248,9 @@ async function goto(nav) {
   setActiveNav(nav);
   if (nav === 'settings') return openSettings();
   S.view = nav;
+  // People / Calls / Saved sit one step above Chats: Back returns to Chats.
+  nav === 'chats' ? popLayer('tab') : pushLayer('tab', () => { goto('chats').catch(oops); });
+  popLayer('search');
   $('#q').value = '';
   $('#btn-search-cancel').classList.remove('is-shown');
   openSide(null);
@@ -290,6 +296,7 @@ function wireChrome() {
   };
 
   $('#q').oninput = e => {
+    e.target.value ? pushLayer('search', cancelSearch) : popLayer('search');
     runSearch(e.target.value);
     $('#btn-search-cancel').classList.toggle('is-shown', e.target.value.length > 0);
   };
@@ -360,12 +367,12 @@ async function routeHash() {
   if (hash.startsWith('join/')) {
     try {
       const id = await rpc('join_via_invite', { p_code: inviteCode(hash) });
-      history.replaceState(null, '', '/');
+      history.replaceState(history.state, '', '/');
       await loadChats(); openChat(id);
       toast('Joined the group');
     } catch (e) { oops(e); }
   }
-  if (hash.startsWith('chat/')) { history.replaceState(null, '', '/'); openChat(hash.slice(5)); }
+  if (hash.startsWith('chat/')) { history.replaceState(history.state, '', '/'); openChat(hash.slice(5)); }
 }
 
 function setupScreen() {

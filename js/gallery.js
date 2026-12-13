@@ -1,4 +1,5 @@
 import { floatVideo } from './player.js';
+import { pushLayer, popLayer } from './nav.js';
 // Shared media browser, modelled on the Photos app rather than a plain thumbnail
 // dump: an edge-to-edge grid grouped by month with sticky month headers, a
 // filter control, a files list underneath, and a full-screen viewer that pages
@@ -529,6 +530,7 @@ export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, o
   function close(velocity = 0) {
     if (closed) return;
     closed = true;
+    popLayer('viewer');
     clearTimeout(tapT);
     stopVideos(-1);
     posAnim?.stop();
@@ -784,6 +786,7 @@ export function openMediaViewer({ items, index = 0, nameOf, getFull, getThumb, o
 
   setVars(0, 0);
   document.body.append(layer);
+  pushLayer('viewer', () => close());
   addEventListener('keydown', onKey, true);
   addEventListener('resize', onResize);
   measure();
