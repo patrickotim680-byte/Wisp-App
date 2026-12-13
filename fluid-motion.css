@@ -80,3 +80,34 @@ dialog#modal:has(> #modal-body > .nc) #modal-body::before { display: none }
 dialog#modal:has(> #modal-body > .nc) .modal-close { top: calc(14px + env(safe-area-inset-top, 0px)) }
 dialog#modal .nc { grid-template-rows: auto auto minmax(0, 1fr); min-height: 0 }
 dialog#modal .nc .nc-list { max-height: none; min-height: 0 }
+
+/* One colour source: menus, dialogs and the send key use the accent picked in
+   Settings (they were hard-coded blue) and follow Light / Dark. */
+dialog#modal, .pop-menu { --accent: inherit; --accent-strong: inherit; --accent-quiet: inherit; --on-accent: inherit;
+  --m-bg: #1c1a1ee8; --m-ink: #fff; --m-line: #ffffff2b; --m-wash: #ffffff17 }
+:is(dialog, .settings-screen) .btn.primary, #app .composer-main #btn-send, #app .pin-strip .pin-chip { background: var(--accent); color: var(--on-accent) }
+#app .composer-main #btn-send { box-shadow: 0 8px 20px -8px var(--accent) }
+.np i { background: var(--accent) }
+
+/* Dialogs share the pop menu's edge, curve and glass. */
+dialog#modal:has(> #modal-body > .modal-actions), .pop-menu { border: 1px solid var(--m-line); border-radius: 26px; background: var(--m-bg); color: var(--m-ink) }
+dialog#modal:has(> #modal-body > .modal-actions) { box-sizing: border-box; width: min(340px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-shadow: 0 24px 60px -14px #000c; overflow-x: hidden }
+dialog#modal:has(> #modal-body > .modal-actions) #modal-body { min-width: 0; grid-template-columns: minmax(0, 1fr) }
+dialog#modal:has(> #modal-body > .modal-actions) input:not([type=checkbox]) { border: 1px solid var(--m-line); border-radius: 16px; background: var(--m-wash); color: var(--m-ink) }
+dialog#modal:has(> #modal-body > .modal-actions) input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; border-color: var(--accent) }
+dialog#modal .btn.ghost { background: var(--m-wash); color: var(--m-ink); border: 1px solid var(--m-line) }
+
+/* Light theme */
+:root[data-theme="light"] :is(dialog#modal, .pop-menu) { color-scheme: light; --m-bg: #fffffff0; --m-ink: #111216; --m-line: #00000017; --m-wash: #0000000d;
+  --ink: #111216; --ink-2: #111216c7; --ink-3: #11121694; --line: #00000021; --line-soft: #00000014; --surface: #0000000a; --bg: #00000008; --sunken: #00000012;
+  background: var(--m-bg); color: var(--m-ink); box-shadow: 0 24px 60px -18px #0005 }
+:root[data-theme="light"] .pop-menu :is(.pop-item, .pop-item svg) { color: #111216 }
+:root[data-theme="light"] .pop-menu .pop-item.danger, :root[data-theme="light"] .pop-menu .pop-item.danger svg { color: #d8261f }
+:root[data-theme="light"] .pop-menu :is(.pop-title, .pop-cancel) { color: #111216b3 }
+:root[data-theme="light"] .pop-menu .pop-cancel { background: var(--m-wash) }
+:root[data-theme="light"] .pop-menu .pop-sep { background: var(--m-line) }
+:root[data-theme="light"] .pop-glide { background: #0000000f }
+:root[data-theme="light"] .pop-menu.is-scrub .pop-item.is-hot:not(.pop-cancel) { background: transparent }
+:root[data-theme="light"] dialog#modal .modal-close { background: var(--m-wash); color: #111216 }
+:root[data-theme="light"] dialog#modal :is(.pl-row, .pl-face) { background: var(--m-wash) }
+:root[data-theme="light"] dialog#modal:has(> #modal-body > :is(.fw, .cd, .nc)) { --sh-bg: #fff; --sh-ink: #111216; --sh-mute: #11121694; --sh-line: #0000001a; --sh-wash: #0000000a; background: #fff; color: #111216 }
