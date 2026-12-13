@@ -530,7 +530,7 @@ function accountSection() {
    built, so Security's device/key fetch doesn't run on every render. */
 const CATEGORIES = [
   { key: 'account', icon: 'person', tint: 'oklch(0.6 0.03 70)', title: 'Account', sub: 'Your data, session, delete account', build: () => accountSection() },
-  { key: 'security', icon: 'shield-lock', tint: 'oklch(0.55 0.13 38)', title: 'Security', sub: 'Two-step PIN, encryption, devices', build: () => securitySection() },
+  { key: 'security', icon: 'm-shield-check', tint: 'oklch(0.55 0.13 38)', title: 'Security', sub: 'Two-step PIN, encryption, devices', build: () => securitySection() },
   { key: 'privacy', icon: 'eye-off', tint: 'oklch(0.52 0.11 148)', title: 'Privacy', sub: 'Who sees you, messages, blocked', build: () => privacySection() },
   { key: 'chats', icon: 'chat-dots', tint: 'oklch(0.5 0.14 274)', title: 'Chats', sub: 'Theme, black mode, accent, wallpaper, text', build: () => appearanceSection() },
   { key: 'notifications', icon: 'bell', tint: 'oklch(0.63 0.13 78)', title: 'Notifications', sub: 'Alerts, sounds, focus and quiet hours', build: () => notificationsSection() },

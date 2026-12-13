@@ -119,6 +119,7 @@ const CHAT_BUBBLES =
 
 const F = {
   /* attach + chat menu glyphs */
+  'm-shield-check': '<path d="M12 2.500l8 3v6c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10v-6zM8.500 12l2.500 2.500 4.500-5"/>',
   'm-reply': '<path d="M9 5L4 10l5 5M4 10h9a7 7 0 017 7v2"/>',
   'm-forward': '<path d="M15 5l5 5-5 5M20 10h-9a7 7 0 00-7 7v2"/>',
   'm-copy': '<rect x="8" y="8" width="12" height="13" rx="2.500"/><path d="M16 4.500A2 2 0 0014 3H6a2.500 2.500 0 00-2.500 2.500V15a2 2 0 001.500 2"/>',

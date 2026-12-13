@@ -101,6 +101,33 @@ const CSS = `
   transition:transform var(--mo-fast) var(--mo-ease),background-color var(--mo-fast) var(--mo-ease),border-color var(--mo-fast) var(--mo-ease),opacity var(--mo-fast) var(--mo-ease)}
 #side .settings-screen .btn:active{transform:scale(.97)}
 #side .settings-screen :is(input,select,textarea):focus{border-color:var(--accent)}
+
+/* reference proportions: round header buttons, three separate actions, pill cards with icon discs */
+#side .settings-screen .side-head{padding-left:${U(50)};padding-right:${U(47)}}
+#side .settings-screen .side-head h3{font-size:max(22px,${U(56)});font-weight:800}
+#side .settings-screen .set-back{width:max(40px,${U(97)});height:max(40px,${U(97)})}
+#side .settings-screen .side-head .btn{height:max(40px,${U(97)});min-width:${U(146)};font-size:max(14px,${U(33)});font-weight:700}
+#side .settings-screen .info-hero{margin-top:${U(25)}}
+#side .settings-screen .hero-face{width:${U(237)};height:${U(237)}}
+#side .settings-screen .info-hero b{margin-top:${U(34)};font-size:max(22px,${U(51)});font-weight:800}
+#side .settings-screen .info-hero small{font-size:max(13px,${U(30)})}
+#side .settings-screen .hero-acts{gap:${U(34)};margin-top:${U(26)};padding:0;border:0;background:none;box-shadow:none}
+#side .settings-screen .hero-acts .btn{width:max(40px,${U(97)});height:max(40px,${U(97)});border:1.5px solid var(--ss-line);
+  box-shadow:0 ${U(8)} ${U(22)} -${U(10)} ${SOFT_SHADOW}}
+#side .settings-screen .hero-acts .btn + .btn{margin-left:0}
+#side .settings-screen .hero-acts .btn svg{width:max(19px,${U(48)});height:max(19px,${U(48)});stroke-width:2}
+#side .settings-screen .cat-list{gap:${U(20)};margin-top:${U(50)}}
+#side .settings-screen .cat-item{border-radius:999px}
+#side .settings-screen .cat-item.is-open{border-radius:max(22px,${U(44)})}
+#side .settings-screen .cat-row{min-height:max(56px,${U(129)});padding:0 ${U(40)} 0 ${U(37)};gap:${U(40)}}
+#side .settings-screen .cat-icon{width:max(38px,${U(90)});height:max(38px,${U(90)});border-radius:50%;background:var(--ss-soft)!important}
+#side .settings-screen .cat-icon svg{width:max(21px,${U(52)});height:max(21px,${U(52)});stroke-width:2}
+#side .settings-screen .cat-row-main b{font-size:max(15px,${U(35)});font-weight:700}
+#side .settings-screen .cat-row-main small{font-size:max(11px,${U(27)})}
+#side .settings-screen .cat-chevron{color:var(--ss-ink);stroke-width:2.8}
+#side .settings-screen .hero-acts .btn{place-content:center}
+#side .settings-screen .cat-row-main small{white-space:normal;overflow:visible}
+#side .settings-screen .cat-item{box-shadow:0 ${U(8)} ${U(24)} -${U(8)} ${SOFT_SHADOW}}
 `;
 
 /* Settings is built by settings.js, which this skin does not touch. Instead of

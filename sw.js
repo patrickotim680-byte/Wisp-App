@@ -42,7 +42,8 @@
 // v44: message menu matches the new menu design.
 // v45: media screen Cancel matches the app.
 // v46: new sign-in screen.
-const CACHE_VERSION = 'wisp-shell-v46';
+// v47: settings screen matches the reference.
+const CACHE_VERSION = 'wisp-shell-v47';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
