@@ -5,6 +5,7 @@ import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, pop
 import { applyChatStyle, applyWallpaper, applySettings, rememberChatStyle } from './theme.js';
 import { renderThread, appendMessage, patchStatus, patchReaction, loadMessages, applyCachedThread, resetJumpPill } from './thread.js';
 import { renderAttachRow } from './composer.js';
+import { newChatView } from './new-chat.js';
 import { notify } from './notify.js';
 import { getMemThread, warmCache } from './cache.js';
 import { mergeIntoThread } from './outbox.js';
@@ -471,6 +472,23 @@ export async function startDm(userId) {
   S.view = 'chats'; $('#list-title').textContent = 'STAY Chat';
   renderFolders(); renderChatList();
   return openChat(id);
+}
+
+/* ── new chat sheet (the view itself lives in new-chat.js) ───────────── */
+export function newChatSheet() {
+  const seen = new Set();
+  const recents = S.chats
+    .filter(c => c.type === 'dm' && !c.archived && c.other_id && !seen.has(c.other_id) && seen.add(c.other_id))
+    .slice(0, 6)
+    .map(c => ({ userId: c.other_id, name: c.name || 'Chat', photo: chatPhoto(c) }));
+  const view = newChatView({
+    recents,
+    search: q => rpc('search_people', { p_query: q }),
+    onError: oops,
+    onOpen: userId => { closeModal(); startDm(userId).catch(oops); },
+  });
+  modal(view.el);
+  view.input.focus();
 }
 
 export async function newGroupFlow(type = 'group') {

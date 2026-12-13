@@ -2,11 +2,11 @@ import { initNav, pushLayer, popLayer } from './nav.js';
 import { initDb, sb, rpc } from './db.js';
 import { saveEnvLocally, forgetEnvLocally, normalizeUrl, normalizeKey, envError } from './env.js';
 import { S } from './state.js';
-import { $, $$, h, clear, toast, oops, paintIcons, modal, closeModal, promptBox, popMenu, setActiveNav, clearToasts, paintRailAvatar } from './util.js';
+import { $, $$, h, toast, oops, paintIcons, promptBox, popMenu, setActiveNav, clearToasts, paintRailAvatar } from './util.js';
 import { mountAuthUI, loadMe, twoStepGate, gateNeedsPrompt, initIdentity, startPresence } from './auth.js';
 import { preloadWallpapers, warmMemberWallpapers, paintBrowserChrome } from './theme.js';
 import { prefetchTabs } from './tabdata.js';
-import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal, newGroupFlow, startDm, chatPhoto } from './chats.js';
+import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal, newGroupFlow, newChatSheet, chatPhoto } from './chats.js';
 import { localLock, showLock, clearLock } from './lock.js';
 import { warmAllCached } from './cache.js';
 import { initOutbox } from './outbox.js';
@@ -279,21 +279,7 @@ function wireChrome() {
     { sep: true },
   ], { anchor: e.currentTarget, title: 'Start something' });
 
-  $('#btn-new-chat').onclick = async () => {
-    const results = h('div', { class: 'stack' });
-    const search = h('input', { placeholder: 'Name or email', oninput: async e => {
-      const q = e.target.value.trim();
-      clear(results);
-      if (q.length < 1) return;
-      const rows = await rpc('search_people', { p_query: q });
-      rows.forEach(p => results.append(h('button', {
-        class: 'btn', onclick: () => { closeModal(); startDm(p.id); },
-      }, p.display_name)));
-      if (!rows.length) results.append(h('p', { class: 'hint' }, 'Nobody by that name or email.'));
-    } });
-    modal(h('h3', { class: 'display' }, 'New chat'), h('label', {}, 'Find someone', search), results);
-    search.focus();
-  };
+  $('#btn-new-chat').onclick = newChatSheet;
 
   $('#q').oninput = e => {
     e.target.value ? pushLayer('search', cancelSearch) : popLayer('search');

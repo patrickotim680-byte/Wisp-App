@@ -15,23 +15,23 @@
 #app:has([data-nav="people"].is-on) .list-body .row::before { content: none }
 
 /* ── 2 · shared sheet language ────────────────────────────────────────── */
-dialog#modal:has(> #modal-body > :is(.fw, .cd)) {
+dialog#modal:has(> #modal-body > :is(.fw, .cd, .nc)) {
   --sh-bg: #0c0c0f; --sh-ink: #f4f4f1; --sh-mute: rgb(244 244 241 / .58);
   --sh-line: rgb(244 244 241 / .12); --sh-wash: rgb(244 244 241 / .06);
   --sh-ok: #7db4ff; --sh-bad: #ff6f61;
   background: rgb(12 12 15 / .97); color: var(--sh-ink);
   box-shadow: inset 0 1px 0 rgb(244 244 241 / .09), 0 -24px 60px -24px rgb(0 0 0 / .7);
 }
-dialog#modal :is(.fw, .cd) {
+dialog#modal :is(.fw, .cd, .nc) {
   display: grid; gap: 16px; min-width: 0; color: var(--sh-ink);
   font-family: var(--r-font, "Figtree", system-ui, sans-serif); letter-spacing: -.005em;
 }
-dialog#modal :is(.fw, .cd) * { box-sizing: border-box }
-dialog#modal :is(.fw, .cd) :is(button, label) { -webkit-tap-highlight-color: transparent }
-dialog#modal :is(.fw, .cd) h3 { margin: 0; text-align: left; font-size: 24px; font-weight: 650; letter-spacing: -.025em; line-height: 1.15 }
-dialog#modal :is(.fw, .cd) p { margin: 0; text-align: left; font-size: 14.5px; color: var(--sh-mute) }
-dialog#modal :is(.fw, .cd) :is(button, input):focus-visible { outline: 2px solid var(--sh-ink); outline-offset: 2px }
-dialog#modal :is(.fw, .cd) svg { fill: none }
+dialog#modal :is(.fw, .cd, .nc) * { box-sizing: border-box }
+dialog#modal :is(.fw, .cd, .nc) :is(button, label) { -webkit-tap-highlight-color: transparent }
+dialog#modal :is(.fw, .cd, .nc) h3 { margin: 0; text-align: left; font-size: 24px; font-weight: 650; letter-spacing: -.025em; line-height: 1.15 }
+dialog#modal :is(.fw, .cd, .nc) p { margin: 0; text-align: left; font-size: 14.5px; color: var(--sh-mute) }
+dialog#modal :is(.fw, .cd, .nc) :is(button, input):focus-visible { outline: 2px solid var(--sh-ink); outline-offset: 2px }
+dialog#modal :is(.fw, .cd, .nc) svg { fill: none }
 
 /* the one solid action: warm white, dark type */
 dialog#modal :is(.cd-primary, .fw-send) {
@@ -55,11 +55,11 @@ dialog#modal :is(.fw-cancel, .cd-close):active { background: var(--sh-wash); tra
 dialog#modal .cd-close { border-color: transparent; height: 44px; color: var(--sh-mute) }
 
 /* avatars, shared */
-dialog#modal :is(.cd-av, .fw-av, .fw-chip-av) {
+dialog#modal :is(.cd-av, .fw-av, .fw-chip-av, .nc-av) {
   display: grid; place-items: center; overflow: hidden; border-radius: 50%;
   background: rgb(244 244 241 / .1); color: var(--sh-ink); font-weight: 600;
 }
-dialog#modal :is(.cd-av, .fw-av, .fw-chip-av) img { width: 100%; height: 100%; object-fit: cover; display: block }
+dialog#modal :is(.cd-av, .fw-av, .fw-chip-av, .nc-av) img { width: 100%; height: 100%; object-fit: cover; display: block }
 
 /* ── forward sheet ────────────────────────────────────────────────────── */
 dialog#modal .fw-head { display: grid; gap: 3px; padding-right: 44px }
@@ -128,6 +128,66 @@ dialog#modal .fw-empty { padding: 28px 16px; text-align: center; color: var(--sh
 
 dialog#modal .fw .fw-note { font-size: 12.5px; line-height: 1.4; color: rgb(244 244 241 / .42) }
 dialog#modal .fw-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; margin: 0 }
+
+/* ── new chat sheet ───────────────────────────────────────────────────── */
+dialog#modal .nc { gap: 20px }
+dialog#modal .nc-head { display: grid; gap: 4px; padding-right: 44px }
+dialog#modal .nc .nc-lede { font-size: 14.5px }
+
+dialog#modal .nc .nc-search {
+  display: flex; align-items: center; gap: 10px; height: 52px; margin: 0; padding: 0 8px 0 16px;
+  border: 1px solid var(--sh-line); border-radius: 16px; background: transparent; color: var(--sh-mute);
+  transition: border-color .18s ease, background-color .18s ease;
+}
+dialog#modal .nc .nc-search:focus-within { border-color: rgb(244 244 241 / .42); background: var(--sh-wash); color: var(--sh-ink) }
+dialog#modal .nc-search svg { width: 18px; height: 18px; flex: none; stroke-width: 1.7 }
+dialog#modal .nc .nc-search input {
+  -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0; color: var(--sh-ink); font-size: 17px;
+}
+dialog#modal .nc .nc-search input::placeholder { color: var(--sh-mute) }
+dialog#modal .nc .nc-search input::-webkit-search-cancel-button,
+dialog#modal .nc .nc-search input::-webkit-search-decoration { -webkit-appearance: none; display: none }
+dialog#modal .nc-clear {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: 0; padding: 0;
+  border: 0; border-radius: 50%; background: rgb(244 244 241 / .1); color: var(--sh-ink); box-shadow: none; cursor: pointer;
+}
+dialog#modal .nc-clear[hidden] { display: none }
+dialog#modal .nc-clear svg { width: 12px; height: 12px; stroke-width: 2.2 }
+dialog#modal .nc-clear:active { background: rgb(244 244 241 / .2) }
+
+dialog#modal .nc-list {
+  min-height: 168px; max-height: min(40dvh, 360px); overflow-y: auto; margin: 0 -4px; padding: 0 4px;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+dialog#modal .nc-list::-webkit-scrollbar { display: none }
+dialog#modal .nc .nc-label {
+  margin: 2px 6px 4px; font-size: 11.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: rgb(244 244 241 / .4);
+}
+dialog#modal .nc-row {
+  position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; margin: 0; padding: 9px 6px;
+  border: 0; border-radius: 14px; background: none; box-shadow: none; color: var(--sh-ink); text-align: left; cursor: pointer;
+  font: inherit; -webkit-tap-highlight-color: transparent; transition: background-color .12s ease;
+  animation: nc-in .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 28ms);
+}
+dialog#modal .nc-row:active { background: var(--sh-wash) }
+dialog#modal .nc-row + .nc-row::before { content: ""; position: absolute; top: 0; left: 66px; right: 6px; height: 1px; background: var(--sh-line) }
+dialog#modal .nc-row:active::before, dialog#modal .nc-row:active + .nc-row::before { opacity: 0 }
+dialog#modal .nc-av { flex: none; width: 48px; height: 48px; font-size: 17px; transition: transform .18s ease }
+dialog#modal .nc-row:active .nc-av { transform: scale(.94) }
+dialog#modal .nc-txt { flex: 1; min-width: 0; display: grid; gap: 3px }
+dialog#modal .nc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 560; letter-spacing: -.01em }
+dialog#modal .nc-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--sh-mute) }
+dialog#modal .nc-tag { flex: none; padding: 4px 9px; border: 1px solid var(--sh-line); border-radius: 99px; font-size: 12px; font-weight: 560; color: var(--sh-mute) }
+
+dialog#modal .nc-empty { display: grid; justify-items: center; gap: 6px; padding: 26px 20px 8px; text-align: center; animation: nc-in .3s cubic-bezier(.2, .8, .2, 1) both }
+dialog#modal .nc-empty-ico { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 8px; border: 1px solid var(--sh-line); border-radius: 50%; color: var(--sh-mute) }
+dialog#modal .nc-empty-ico svg { stroke-width: 1.6 }
+dialog#modal .nc .nc-empty-t { text-align: center; font-size: 16.5px; font-weight: 600; color: var(--sh-ink); letter-spacing: -.01em }
+dialog#modal .nc .nc-empty-s { text-align: center; max-width: 30ch; font-size: 14px; line-height: 1.45; color: var(--sh-mute); overflow-wrap: anywhere }
+@keyframes nc-in { from { opacity: 0; transform: translateY(6px) } }
+@media (prefers-reduced-motion: reduce) { dialog#modal :is(.nc-row, .nc-empty) { animation: none } }
+html[data-motion="reduce"] dialog#modal :is(.nc-row, .nc-empty) { animation: none }
 
 /* ── call details sheet ───────────────────────────────────────────────── */
 dialog#modal .cd { gap: 18px }
