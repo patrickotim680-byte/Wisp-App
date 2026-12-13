@@ -62,3 +62,21 @@ dialog#modal, .pop-menu { box-shadow: inset 0 1px 0 #ffffff38, var(--g-edge, 0 0
 #app .input-shell .attach-row[hidden] { display: none }
 #app .input-shell .attach-thumb { flex: none; width: 64px; height: 64px }
 #app .input-shell .attach-row .hint { flex: none; max-width: 90px; font-size: 11px; color: #ffffffb0 }
+
+/* Small form dialogs sit in the middle of the screen, sized like the pop menus. */
+dialog#modal:has(> #modal-body > .modal-actions) { margin: auto; width: min(320px, calc(100vw - 48px)); max-width: none; max-height: 80dvh; border-radius: 24px; padding: 0 }
+dialog#modal:has(> #modal-body > .modal-actions)[open] { animation: g-pop .42s var(--g-spring) }
+dialog#modal:has(> #modal-body > .modal-actions) #modal-body { padding: 18px 16px 16px; gap: 12px }
+dialog#modal:has(> #modal-body > .modal-actions) #modal-body::before,
+dialog#modal:has(> #modal-body > .modal-actions) .modal-close { display: none }
+dialog#modal:has(> #modal-body > .modal-actions) label { display: grid; gap: 6px; text-align: left; opacity: .9 }
+dialog#modal:has(> #modal-body > .modal-actions) input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font-size: 16px }
+dialog#modal:has(> #modal-body > .modal-actions) .btn { min-height: 42px; border-radius: 99px; font-size: 15px }
+
+/* New chat fills the screen. */
+dialog#modal:has(> #modal-body > .nc) { margin: 0; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0 }
+dialog#modal:has(> #modal-body > .nc) #modal-body { height: 100%; box-sizing: border-box; grid-template-rows: minmax(0, 1fr); padding-top: calc(22px + env(safe-area-inset-top, 0px)) }
+dialog#modal:has(> #modal-body > .nc) #modal-body::before { display: none }
+dialog#modal:has(> #modal-body > .nc) .modal-close { top: calc(14px + env(safe-area-inset-top, 0px)) }
+dialog#modal .nc { grid-template-rows: auto auto minmax(0, 1fr); min-height: 0 }
+dialog#modal .nc .nc-list { max-height: none; min-height: 0 }

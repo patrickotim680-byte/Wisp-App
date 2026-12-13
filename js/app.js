@@ -271,7 +271,7 @@ function wireChrome() {
     { label: 'New group', icon: 'm-group-add', onclick: () => newGroupFlow('group') },
     { label: 'New broadcast list', icon: 'm-broadcast', onclick: () => newGroupFlow('broadcast') },
     { label: 'Join with an invite link', icon: 'm-link', onclick: async () => {
-      const code = await promptBox('Join with invite', { label: 'Invite code or link' });
+      const code = await promptBox('Join with invite', { label: 'Invite code or link', ok: 'Join' });
       if (!code) return;
       const id = await rpc('join_via_invite', { p_code: inviteCode(code) });
       await loadChats(); openChat(id);

@@ -360,7 +360,7 @@ export function modal(...nodes) {
   const dlg = $('#modal'), body = clear($('#modal-body'));
   const closeBtn = h('button', { class: 'modal-close', type: 'button', 'aria-label': 'Close', onclick: closeModal },
     h('span', { class: 'ico' }, 'x'));
-  body.append(closeBtn, ...nodes);
+  body.append(closeBtn, ...nodes.filter(Boolean));
   dlg.showModal();
   pushLayer('modal', closeModal);
   paintIcons(body);
@@ -385,7 +385,7 @@ export function confirmBox(title, note, okLabel = 'Confirm') {
         h('button', { class: 'btn primary', onclick: () => { closeModal(); res(true); } }, okLabel)));
   });
 }
-export function promptBox(title, { label = '', value = '', type = 'text', note = '' } = {}) {
+export function promptBox(title, { label = '', value = '', type = 'text', note = '', ok = 'Save' } = {}) {
   return new Promise(res => {
     const input = h('input', { type, value });
     modal(
@@ -394,7 +394,7 @@ export function promptBox(title, { label = '', value = '', type = 'text', note =
       h('label', {}, label, input),
       h('div', { class: 'modal-actions' },
         h('button', { class: 'btn ghost', onclick: () => { closeModal(); res(null); } }, 'Cancel'),
-        h('button', { class: 'btn primary', onclick: () => { closeModal(); res(input.value); } }, 'Save')));
+        h('button', { class: 'btn primary', onclick: () => { closeModal(); res(input.value); } }, ok)));
     input.focus();
   });
 }
