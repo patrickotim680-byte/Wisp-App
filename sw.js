@@ -41,7 +41,8 @@
 // v43: new-chat and chat-row menus match the new menu design.
 // v44: message menu matches the new menu design.
 // v45: media screen Cancel matches the app.
-const CACHE_VERSION = 'wisp-shell-v45';
+// v46: new sign-in screen.
+const CACHE_VERSION = 'wisp-shell-v46';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
@@ -50,7 +51,7 @@ const PRECACHE = [
   '/js/outbox.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
   '/js/thread.js', '/js/tabdata.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/wisp-logo.png',
-  '/assets/auth-hero.jpg', '/assets/wallpapers/sunset-bird.jpg', '/assets/softronics.png',
+  '/assets/auth-park.jpg', '/assets/wallpapers/sunset-bird.jpg', '/assets/softronics.png',
 ];
 
 self.addEventListener('install', e => {
