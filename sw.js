@@ -40,7 +40,8 @@
 // v42: smoother message history scrolling.
 // v43: new-chat and chat-row menus match the new menu design.
 // v44: message menu matches the new menu design.
-const CACHE_VERSION = 'wisp-shell-v44';
+// v45: media screen Cancel matches the app.
+const CACHE_VERSION = 'wisp-shell-v45';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',

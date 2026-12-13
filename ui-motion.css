@@ -427,3 +427,7 @@ html[data-motion="reduce"] .pop-scrim :is(.pop-menu,.pop-item){transform:none!im
 #app .mm-react{background:#1c1a1ee0;border:1px solid #ffffff2b}
 #app .mm-more{background:none;color:#fff;border-left:1px solid #ffffff33;border-radius:0}
 @media (prefers-reduced-transparency:reduce){#app .mm-card,#app .mm-react{background:#1c1c1e}}
+
+/* media screen Cancel: neutral pill like the app's other Cancel buttons,
+   matching the search button across the header, in light and dark */
+.md .md-cancel{color:var(--md-ink);background:var(--md-fill);min-height:36px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:600}
