@@ -678,33 +678,34 @@ function openMsgMenu(m, out, source, point) {
   const row = (icon, label, fn, cls = '') => h('button', { class: 'mm-row ' + cls, type: 'button', role: 'menuitem', onclick: act(fn) }, iconEl(icon, 17), h('span', {}, label));
 
   const tiles = h('div', { class: 'mm-tiles' },
-    tile('reply', 'Reply', () => setReply(m)),
-    tile('fwd', 'Forward', () => forwardPicker([m.id])),
-    m.body ? tile('copy', 'Copy', () => navigator.clipboard.writeText(m.body).then(() => toast('Copied'))) : tile('check', 'Select', () => toggleSelect(m.id)),
-    tile('star', starred ? 'Unstar' : 'Star', () => toggleStar(m.id), starred));
+    tile('m-reply', 'Reply', () => setReply(m)),
+    tile('m-forward', 'Forward', () => forwardPicker([m.id])),
+    m.body ? tile('m-copy', 'Copy', () => navigator.clipboard.writeText(m.body).then(() => toast('Copied'))) : tile('m-select', 'Select', () => toggleSelect(m.id)),
+    tile('m-star', starred ? 'Unstar' : 'Star', () => toggleStar(m.id), starred));
 
   const list = h('div', { class: 'mm-list', role: 'menu' },
     canEdit && row('edit', 'Edit', async () => {
       const v = await promptBox('Edit message', { label: 'Text', value: m.body || '' });
       if (v !== null) await rpc('edit_message', { p_message: m.id, p_body: v });
     }),
-    row('pin', m.pinned_at ? 'Unpin' : 'Pin', () => togglePin(m)),
-    row('bookmark', S.bookmarked.has(m.id) ? 'Remove from read later' : 'Read later', () => toggleBookmark(m)),
-    m.body && row('check', 'Select', () => toggleSelect(m.id)),
+    row('m-pushpin', m.pinned_at ? 'Unpin' : 'Pin', () => togglePin(m)),
+    row('m-bookmark', S.bookmarked.has(m.id) ? 'Remove from read later' : 'Read later', () => toggleBookmark(m)),
+    m.body && row('m-select', 'Select', () => toggleSelect(m.id)),
     m.body && 'Translator' in self && row('globe', 'Translate', () => translate(m)),
-    row('info', 'Message info', () => infoBox(m)),
+    row('m-info', 'Message info', () => infoBox(m)),
     h('div', { class: 'mm-sep' }),
-    row('eraser', 'Delete for me', async () => {
+    row('m-trash', 'Delete for me', async () => {
       await ins('message_hides', { message_id: m.id, user_id: S.me.id });
       m.hiddenLocal = true; renderThread(false);
     }, 'danger'),
-    (out || isAdmin) && row('trash', 'Delete for everyone', async () => { await rpc('delete_for_everyone', { p_message: m.id }); }, 'danger'),
+    (out || isAdmin) && row('m-trash', 'Delete for everyone', async () => { await rpc('delete_for_everyone', { p_message: m.id }); }, 'danger'),
     !out && row('shield', 'Report message', async () => {
       const reason = await promptBox('Report', { label: 'What is wrong with it?' });
       if (reason) { await ins('reports', { reporter_id: S.me.id, message_id: m.id, user_id: m.sender_id, reason }); toast('Reported.'); }
     }, 'danger'));
 
-  const card = h('div', { class: 'mm-card' }, tiles, list);
+  const cancel = h('button', { class: 'mm-cancel', type: 'button', onclick: () => closeMsgMenu() }, 'Cancel');
+  const card = h('div', { class: 'mm-card' }, tiles, list, cancel);
 
   /* the lifted copy of the message */
   const ghost = source.cloneNode(true);
@@ -723,7 +724,7 @@ function openMsgMenu(m, out, source, point) {
   const vh = (window.visualViewport?.height || innerHeight), vw = innerWidth;
   const padT = 14 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0), padB = 14, gap = 8;
   const barH = bar.offsetHeight, barW = bar.offsetWidth;
-  const cardW = Math.min(244, vw - 24);
+  const cardW = Math.min(252, vw - 24);
   card.style.width = cardW + 'px';
   const room = vh - padT - padB - barH - gap * 2;
   const cardH = Math.min(card.scrollHeight, Math.max(160, room - Math.min(r.height, 96)));
@@ -747,7 +748,7 @@ function openMsgMenu(m, out, source, point) {
   const onKey = e => {
     if (e.key === 'Escape') { e.stopPropagation(); closeMsgMenu(); source.focus?.({ preventScroll: true }); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      const items = [...layer.querySelectorAll('.mm-tile, .mm-row')];
+      const items = [...layer.querySelectorAll('.mm-tile, .mm-row, .mm-cancel')];
       const i = items.indexOf(document.activeElement);
       const next = items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
       if (next) { e.preventDefault(); next.focus(); }

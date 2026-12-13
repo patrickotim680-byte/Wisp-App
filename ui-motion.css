@@ -406,3 +406,24 @@ html[data-motion="reduce"] .pop-scrim :is(.pop-menu,.pop-item){transform:none!im
    pane, and stop bubbles shrinking under a finger that is only scrolling. */
 .list-body,.thread{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 @media (hover:none){.msg:active .bub{transform:none}}
+
+/* ── message menu: the same dark glass as the other menus ─────── */
+#app .mm-card{background:linear-gradient(160deg,#ffffff17,#ffffff05 22%,#ffffff00 80%,#ffffff0a),#1c1a1ee0;
+  border:1px solid #ffffff2b;border-radius:24px;box-shadow:0 24px 60px -14px #000c;color:#fff}
+#app .mm-tiles{gap:6px;padding:11px 11px 5px}
+#app .mm-tile{min-height:60px;border:1px solid #ffffff1c;border-radius:12px;background:#ffffff08;color:#fff;font-size:11px;font-weight:400;padding:6px 0;gap:6px}
+#app .mm-tile.is-on{background:#ffffff24}
+#app .mm-list{padding:0}
+#app .mm-row{position:relative;display:flex;align-items:center;gap:20px;min-height:42px;padding:0 22px;margin:0;border:0;border-radius:0;background:none;color:#fff;font-size:14px;text-align:left}
+#app .mm-row::after{content:"";position:absolute;left:61px;right:14px;bottom:0;height:1px;background:#ffffff17}
+#app .mm-row svg{width:19px;height:19px;color:#fff}
+#app .mm-row.danger,#app .mm-row.danger svg{color:#ff6961}
+#app .mm-row.danger::after{display:none}
+#app .mm-row:active,#app .mm-tile:active{background:#ffffff1f}
+#app .mm-sep{height:8px;margin:0;border:0;background:none}
+#app .mm-cancel{display:block;width:calc(100% - 26px);min-height:40px;margin:6px 13px 12px;border:1px solid #ffffff1c;border-radius:999px;background:#ffffff12;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+#app .mm-cancel:active{background:#ffffff24}
+#app .mm-card :focus-visible{outline:2px solid #ffffffb3;outline-offset:-3px}
+#app .mm-react{background:#1c1a1ee0;border:1px solid #ffffff2b}
+#app .mm-more{background:none;color:#fff;border-left:1px solid #ffffff33;border-radius:0}
+@media (prefers-reduced-transparency:reduce){#app .mm-card,#app .mm-react{background:#1c1c1e}}
