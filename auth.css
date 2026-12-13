@@ -211,3 +211,11 @@
 #auth { --glass-tint: rgb(10 22 58 / .42); }
 #auth .auth-panel { --glass-tint: rgb(10 22 58 / .5); }
 #auth.pane-center:not([hidden]) { background: #06124a; }
+
+/* ── full-bleed: photo + top scrim span the whole screen, only the form stays in the phone-width column ── */
+.auth-photo { position: fixed; left: 0; top: 0; right: 0; width: 100vw; height: 100%; max-width: none; object-fit: cover; object-position: 50% 0; z-index: 0; }
+.auth-stage::before { position: fixed; left: 0; right: 0; top: 0; }
+@media (min-width: 700px) and (min-height: 900px) {
+  .auth-stage { margin: 0 auto; min-height: 100%; border-radius: 0; overflow: visible; box-shadow: none; background: none; }
+}
+@media (min-width: 700px) { .auth-photo { object-position: 50% 17%; } }

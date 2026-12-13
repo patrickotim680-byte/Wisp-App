@@ -45,7 +45,8 @@
 // v47: settings screen matches the reference.
 // v48: settings icons traced from the reference.
 // v49: sign-in backdrop is now the mountain photo (assets/auth-mountain.jpg).
-const CACHE_VERSION = 'wisp-shell-v49';
+// v50: mountain photo fills the whole screen (no side bars).
+const CACHE_VERSION = 'wisp-shell-v50';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
