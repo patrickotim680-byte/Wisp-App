@@ -32,7 +32,7 @@ Deno.serve(async req => {
     if (cached) return Response.json({ preview: cached });
 
     const res = await fetch(target, {
-      headers: { 'user-agent': 'WispBot/1.0 (+link preview)', accept: 'text/html' },
+      headers: { 'user-agent': 'STAYBot/1.0 (+link preview)', accept: 'text/html' },
       redirect: 'follow', signal: AbortSignal.timeout(6000),
     });
     const html = (await res.text()).slice(0, 300_000);

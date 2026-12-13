@@ -1,19 +1,19 @@
-// Live-call microphone denoising for Wisp.
+// Live-call microphone denoising for STAY.
 //
 // Sits in the real WebRTC send path:
-//   raw mic stream -> AudioWorklet (wisp-spectral-gate) -> MediaStreamDestination -> RTCPeerConnection
+//   raw mic stream -> AudioWorklet (stay-spectral-gate) -> MediaStreamDestination -> RTCPeerConnection
 //
 // The caller sends outputStream's track, so the REMOTE peer hears the cleaned
 // audio, not just the local monitor. If AudioWorklet is unavailable or init
 // fails, it returns a passthrough that hands back the raw track unchanged, so
 // a call never breaks because of denoising.
 //
-// It reuses the existing `wisp-spectral-gate` processor already shipped in
+// It reuses the existing `stay-spectral-gate` processor already shipped in
 // js/voice-worklet.js (STFT + minimum-statistics noise tracking + Wiener gain),
-// the same DSP Wisp already uses for voice notes. No model binaries required.
+// the same DSP STAY already uses for voice notes. No model binaries required.
 
 const WORKLET_URL = new URL('./voice-worklet.js', import.meta.url);
-const PROCESSOR = 'wisp-spectral-gate';
+const PROCESSOR = 'stay-spectral-gate';
 
 const hasWorklet = () =>
   !!(window.AudioContext || window.webkitAudioContext) && !!window.AudioWorkletNode;
@@ -94,7 +94,7 @@ export async function createCallDenoiser(inputStream, opts = {}) {
       },
     };
   } catch (err) {
-    console.warn('Wisp call denoiser unavailable; using raw mic', err);
+    console.warn('STAY call denoiser unavailable; using raw mic', err);
     try { await ctx.close(); } catch {}
     onstatus({ ok: false, active: false, reason: err?.message || 'denoiser-init-failed' });
     return passthrough(inputStream, err?.message || 'denoiser-init-failed');

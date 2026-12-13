@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Wisp — craft floor v2.
+   STAY — craft floor v2.
 
    Loaded last (styles.css -> call.css -> theme-packs.css -> craft-floor.css
    -> this file). Everything v1 established stays as it is: this layer only
@@ -12,7 +12,7 @@
    more legible, or make one transition land correctly? If no, it does not
    belong here.
 
-   Motion is gated twice: by the OS (prefers-reduced-motion) AND by Wisp's
+   Motion is gated twice: by the OS (prefers-reduced-motion) AND by STAY's
    own in-app setting (html[data-motion="reduce"], the same flag calls.js
    reads before running FLIP). See the two blocks at the bottom.
 
@@ -427,7 +427,7 @@ html[data-theme="dark"] .composer {
 
 /* ── Reduced motion: kill v2's motion, keep the end states ─────────────
    Two gates with identical lists. The OS setting covers people who set it
-   system-wide; html[data-motion="reduce"] is Wisp's own in-app toggle,
+   system-wide; html[data-motion="reduce"] is STAY's own in-app toggle,
    which the previous version of this file ignored (calls.js honoured it,
    these CSS entrances and loops did not). */
 @media (prefers-reduced-motion: reduce) {

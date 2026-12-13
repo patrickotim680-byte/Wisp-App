@@ -26,7 +26,7 @@ export async function fingerprintAvailable() {
 }
 export async function enableFingerprint(name) {
   const cred = await navigator.credentials.create({ publicKey: {
-    challenge: random(32), rp: { name: 'Wisp' },
+    challenge: random(32), rp: { name: 'STAY' },
     user: { id: random(16), name, displayName: name },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
     authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },

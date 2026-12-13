@@ -1,5 +1,5 @@
 // Pop menus (attach, chat menu, long-press) end in a centred Cancel row, as in
-// the original Wisp. popMenu() in util.js normally renders one (.pop-cancel,
+// the original STAY. popMenu() in util.js normally renders one (.pop-cancel,
 // styled in reference-ui.css); this only steps in when a menu shows up without
 // it, so the row is there either way and never doubled.
 const close = menu => {

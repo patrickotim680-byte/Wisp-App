@@ -2,16 +2,16 @@
 // audio rendering thread (AudioWorkletGlobalScope) — no network, no shipped
 // model weights, nothing leaves the phone. Three processors live here:
 //
-//   wisp-spectral-gate     the denoiser. STFT (1024-pt, 75% overlap, sqrt-Hann
+//   stay-spectral-gate     the denoiser. STFT (1024-pt, 75% overlap, sqrt-Hann
 //                          analysis + synthesis) with a minimum-statistics
 //                          noise tracker that is VAD-aware (it will not learn
 //                          your voice as "noise"), and a decision-directed
 //                          Wiener gain (Ephraim–Malah) smoothed over time and
 //                          frequency to avoid "musical noise" warble.
-//   wisp-deesser-envelope  a sidechain envelope follower for a split-band
+//   stay-deesser-envelope  a sidechain envelope follower for a split-band
 //                          de-esser (see voice-dsp.js for how its output
 //                          drives a filter's gain AudioParam).
-//   wisp-loudness-limiter  slow, speech-gated automatic gain control plus a
+//   stay-loudness-limiter  slow, speech-gated automatic gain control plus a
 //                          transparent soft-knee limiter. It never raises the
 //                          level of pauses (that would undo the denoising).
 //
@@ -243,7 +243,7 @@ class SpectralGateProcessor extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('wisp-spectral-gate', SpectralGateProcessor);
+registerProcessor('stay-spectral-gate', SpectralGateProcessor);
 
 /* Envelope follower for the split-band de-esser. Takes the already-isolated
    sibilant band as input and outputs an audio-rate control signal (always
@@ -271,7 +271,7 @@ class DeesserEnvelopeProcessor extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('wisp-deesser-envelope', DeesserEnvelopeProcessor);
+registerProcessor('stay-deesser-envelope', DeesserEnvelopeProcessor);
 
 /* Automatic gain control that only ever reacts to SPEECH. The previous
    version chased a 26ms level estimate and happily applied its maximum gain
@@ -316,4 +316,4 @@ class LoudnessLimiterProcessor extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('wisp-loudness-limiter', LoudnessLimiterProcessor);
+registerProcessor('stay-loudness-limiter', LoudnessLimiterProcessor);

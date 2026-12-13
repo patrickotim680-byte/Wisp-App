@@ -63,7 +63,7 @@ function scenario({ seconds, on, noiseRms, stepAt, stepFactor = 1, measureFrom =
   const nz = noise(clean.length, noiseRms);
   if (stepAt) for (let i = stepAt * SR; i < nz.length; i++) nz[i] *= stepFactor;
   const noisy = clean.map((v, i) => v + nz[i]);
-  const out = run('wisp-spectral-gate', { strength: 1 }, noisy);
+  const out = run('stay-spectral-gate', { strength: 1 }, noisy);
   let lag = 0, bv = -Infinity;                       // find the filter's latency
   for (let l = 0; l <= 2000; l++) { let s = 0; for (let i = SR; i < SR + 20000; i++) s += clean[i] * out[i + l]; if (s > bv) { bv = s; lag = l; } }
   const M0 = measureFrom * SR, inPause = i => env[i] === 0 && env[Math.max(0, i - 4000)] === 0;
@@ -71,7 +71,7 @@ function scenario({ seconds, on, noiseRms, stepAt, stepFactor = 1, measureFrom =
   for (let i = M0; i < clean.length - lag; i++) if (inPause(i)) { pi += noisy[i] ** 2; po += out[i + lag] ** 2; }
   for (let i = SR; i < clean.length - lag; i++) if (env[i]) { num += clean[i] * out[i + lag]; den += clean[i] ** 2; }
   for (let i = 0; i < 0.3 * SR; i++) { a0 += clean[i] ** 2; b0 += out[i + lag] ** 2; }
-  const agc = run('wisp-loudness-limiter', { targetRms: 0.09, maxGain: 6, minGain: 0.4 }, out);
+  const agc = run('stay-loudness-limiter', { targetRms: 0.09, maxGain: 6, minGain: 0.4 }, out);
   let ai = 0, ao = 0;
   for (let i = M0; i < clean.length; i++) if (inPause(i)) { ai += out[i] ** 2; ao += agc[i] ** 2; }
   return {

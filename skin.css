@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Wisp — skin.css  ·  visual transformation layer
+   STAY — skin.css  ·  visual transformation layer
    --------------------------------------------------------------------------
    Built with the ibelick/ui-skills method (baseline-ui + fixing-motion-
    performance) and the Impeccable "Operate" mode: a messaging product earns
@@ -19,7 +19,7 @@
      · only transform / opacity are animated for movement
      · entrance easings are ease-out, interaction feedback < 200ms
      · no continuous animation of blur, layout or large surfaces
-     · looping motion is gated twice — OS prefers-reduced-motion AND Wisp's own
+     · looping motion is gated twice — OS prefers-reduced-motion AND STAY's own
        html[data-motion="reduce"] flag (see the block at the very bottom)
    ========================================================================== */
 
@@ -434,7 +434,7 @@ input:focus, textarea:focus, select:focus {
 
 /* ──────────────────────────────────────────────────────────────────────────
    14 · Motion safety — gated twice, exactly like craft-floor
-   OS preference OR Wisp's in-app html[data-motion="reduce"] flag disables every
+   OS preference OR STAY's in-app html[data-motion="reduce"] flag disables every
    decorative animation this file adds. Interaction states (hover/press) stay.
    ────────────────────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

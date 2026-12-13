@@ -1,8 +1,8 @@
-# Wisp live-call denoiser update
+# STAY live-call denoiser update
 
 Unzip at your repo root (where index.html is):
 
-    unzip -o wisp-denoiser-update.zip
+    unzip -o stay-denoiser-update.zip
 
 Changed: js/calls.js, js/voice-worklet.js, index.html, call.css
 New: js/call-denoiser.js, tests/denoiser/

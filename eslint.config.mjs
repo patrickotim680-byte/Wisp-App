@@ -1,7 +1,7 @@
 // Flat ESLint config (ESLint 9+). .mjs so it always parses as a module,
 // independent of package.json's "type".
 //
-// Wisp ships as unbundled ES modules loaded straight by the browser
+// STAY ships as unbundled ES modules loaded straight by the browser
 // (js/*.js, api/config.js) and a small set of Node-run test scripts
 // (tests/**). Those run in different globals, so they get different
 // environments here instead of one config trying to cover both.

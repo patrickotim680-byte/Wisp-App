@@ -502,7 +502,7 @@ function accountSection() {
           try {
             const data = await rpc('export_my_data');
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const a = h('a', { href: URL.createObjectURL(blob), download: `wisp-export-${Date.now()}.json` });
+            const a = h('a', { href: URL.createObjectURL(blob), download: `stay-export-${Date.now()}.json` });
             document.body.append(a); a.click(); a.remove();
           } catch (e) { oops(e); }
         },

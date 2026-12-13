@@ -288,7 +288,7 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
     const type = blob.type.split(';')[0] || r.attachment.mime || 'application/octet-stream';
     const known = { 'audio/webm': 'weba', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'image/jpeg': 'jpg', 'video/quicktime': 'mov' };
     const ext = known[type] || type.split('/')[1] || 'bin';
-    let name = r.attachment.name || `wisp-${String(r.id).slice(0, 8)}`;
+    let name = r.attachment.name || `stay-${String(r.id).slice(0, 8)}`;
     if (type.startsWith('audio/') || !/\.\w{2,5}$/.test(name)) name = `${name.replace(/\.\w{2,5}$/, '')}.${ext}`;
     return new File([blob], name, { type });
   };
@@ -325,7 +325,7 @@ export function buildMediaBrowser({ rows, nameOf, getThumb, getFull, onBack, onS
       { label: 'Save to phone', icon: 'download', onclick: () => withFiles(loading, f => { f.forEach(download); toast('Saved to your Downloads'); }) },
       window.showSaveFilePicker && { label: 'Save to folder\u2026', icon: 'file', onclick: async () => {
         try {
-          const target = await window.showSaveFilePicker({ suggestedName: r.attachment.name || 'wisp-file' });
+          const target = await window.showSaveFilePicker({ suggestedName: r.attachment.name || 'stay-file' });
           const out = await target.createWritable();
           await out.write((await loading)[0]); await out.close(); toast('Saved');
         } catch (e) { if (e.name !== 'AbortError') toast('Could not save there.', true); }

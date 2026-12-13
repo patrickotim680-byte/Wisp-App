@@ -1,8 +1,8 @@
-# Wisp Highlights update
+# STAY Highlights update
 
 Unzip at your repo root (where index.html is), overwriting:
 
-    unzip -o wisp-highlights-update.zip
+    unzip -o stay-highlights-update.zip
 
 New:     js/highlights.js, js/highlights-core.js, highlights.css, tests/ui/highlights.test.mjs
 Changed: index.html, sw.js, vercel.json, package.json, README.md,

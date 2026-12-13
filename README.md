@@ -1,11 +1,11 @@
-# Wisp
+# STAY
 
 A messaging app on Supabase: Postgres + RLS + Realtime + Storage + Auth + Edge
 Functions, with a dependency-free ES-module frontend that deploys to Vercel as
 a static site plus one serverless function. No build step, no bundler, no
 `node_modules`. Every file is editable from GitHub's web UI.
 
-The name is Wisp throughout: UI, manifest, README.
+The name is STAY throughout: UI, manifest, README.
 
 ```
 index.html            app shell
@@ -50,7 +50,7 @@ supabase/functions/link-preview    OpenGraph fetch + cache
 
 ### 2. GitHub
 ```bash
-git init && git add . && git commit -m "Wisp v1"
+git init && git add . && git commit -m "STAY v1"
 git branch -M main
 git remote add origin <your-repo-url>
 git push -u origin main
@@ -91,7 +91,7 @@ need a relay. Either run coturn:
 listening-port=3478
 fingerprint
 lt-cred-mech
-user=wisp:<strong-password>
+user=stay:<strong-password>
 realm=your.domain
 external-ip=<public-ip>
 ```
@@ -118,7 +118,7 @@ vars; `/api/config` passes them to the browser as ICE servers.
    accounts -> generate a private key, then set the three `FCM_*` secrets.
 7. **TURN credentials**: created wherever you host the relay, set in Vercel.
 8. **Email templates** (optional): Authentication -> Emails, if you want the
-   verification and reset mails to say Wisp.
+   verification and reset mails to say STAY.
 
 ## What is real, and where the line is
 

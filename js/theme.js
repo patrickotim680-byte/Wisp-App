@@ -47,7 +47,7 @@ export const THEME_PACKS = [
   { id: 'pure', label: 'Pure', note: 'Neutral white, and true black in dark. No colour cast.',
     chip: { bg: 'oklch(0.985 0 0)', surface: 'oklch(1 0 0)', ink: 'oklch(0.2 0 0)' },
     dark: { bg: 'oklch(0 0 0)', surface: 'oklch(0.175 0 0)', ink: 'oklch(0.965 0 0)' } },
-  { id: 'cream', label: 'Cream', note: 'Warm paper. The original Wisp look.',
+  { id: 'cream', label: 'Cream', note: 'Warm paper. The original STAY look.',
     chip: { bg: 'oklch(0.968 0.017 78)', surface: 'oklch(0.988 0.011 78)', ink: 'oklch(0.248 0.018 78)' },
     dark: { bg: 'oklch(0.196 0.014 78)', surface: 'oklch(0.240 0.016 78)', ink: 'oklch(0.947 0.008 78)' } },
   { id: 'porcelain', label: 'Porcelain', note: 'Cool near-white, crisp and quiet.',

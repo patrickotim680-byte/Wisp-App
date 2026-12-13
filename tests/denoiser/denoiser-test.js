@@ -40,7 +40,7 @@ async function run(samples) {
   await ctx.audioWorklet.addModule('../../js/voice-worklet.js');
   const buf = ctx.createBuffer(1, samples.length, SR); buf.copyToChannel(samples, 0);
   const src = ctx.createBufferSource(); src.buffer = buf;
-  const node = new AudioWorkletNode(ctx, 'wisp-spectral-gate', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: { strength: 0.85, liveCall: true } });
+  const node = new AudioWorkletNode(ctx, 'stay-spectral-gate', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: { strength: 0.85, liveCall: true } });
   const dest = ctx.createMediaStreamDestination(); const rec = new MediaRecorder(dest.stream); const chunks = [];
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   src.connect(node); node.connect(dest);

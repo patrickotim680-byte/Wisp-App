@@ -1,5 +1,5 @@
 // Shows notifications for pushes delivered by the push-notify Edge Function,
-// and precaches the app shell so opening Wisp again — which on a real 2G
+// and precaches the app shell so opening STAY again — which on a real 2G
 // connection can otherwise mean a dozen-odd round trips (index.html, 3
 // stylesheets, 20-ish JS modules, icons) before a single pixel of a chat you
 // already have paints — costs close to nothing: the shell comes straight out
@@ -28,12 +28,12 @@
 // v31: fluid.css (sign-in shake and busy state), solid more-vert icon; gooey menu removed.
 // (v30 briefly shipped js/goo.js)
 // v32: live wallpapers (sunset-bird poster precached; video bypasses the worker).
-// v33: chat list heading reads "Wisp Chat".
+// v33: chat list heading reads "STAY Chat".
 // v35: tab data (js/tabdata.js) prefetched behind the splash; splash skipped on sign-in/up.
 // v34: splash screen (assets/softronics.png) held until the chat list and wallpapers are ready.
 // v36: sheets.css (iOS-style forward + call-details sheets; no dividers on People).
 // v37: Calls filter highlight rebuilt (no stacked white shapes); forward sheet always has search.
-// v38: Wisp sheet design for forward + call details (monochrome, selected-chats tray, call back).
+// v38: STAY sheet design for forward + call details (monochrome, selected-chats tray, call back).
 // v39: attach and chat menus restyled (new icons, glass card, pill Cancel).
 // v40: pop menu entrance, press and dismiss motion.
 // v41: pop menus can be pulled and spring back.
@@ -48,7 +48,8 @@
 // v50: mountain photo fills the whole screen (no side bars).
 // v51: clean sign-in field focus; Spotify-style voice notes.
 // v52: Back button / gesture steps out of chat, panels, menus and viewers (js/nav.js).
-const CACHE_VERSION = 'wisp-shell-v52';
+// v53/v54: rebrand Wisp -> STAY (new logo/icons). Old 'wisp-*' and 'zoviq-*' caches are dropped by activate.
+const CACHE_VERSION = 'stay-shell-v54';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
@@ -56,7 +57,7 @@ const PRECACHE = [
   '/js/crypto.js', '/js/gallery.js', '/js/spring.js', '/js/media-browser.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/motion.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
   '/js/thread.js', '/js/tabdata.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
-  '/assets/icon-192.png', '/assets/icon-512.png', '/assets/wisp-logo.png',
+  '/assets/icon-192.png', '/assets/icon-512.png', '/assets/stay-mark.png', '/assets/favicon-32.png', '/assets/apple-touch-icon.png',
   '/assets/auth-mountain.jpg', '/assets/wallpapers/sunset-bird.jpg', '/assets/softronics.png',
 ];
 
@@ -74,7 +75,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter(n => n !== CACHE_VERSION && n !== 'wisp-vendor').map(n => caches.delete(n)));
+    await Promise.all(names.filter(n => n !== CACHE_VERSION && n !== 'stay-vendor').map(n => caches.delete(n)));
     await self.clients.claim();
   })());
 });
@@ -97,7 +98,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   // Version-pinned library code; the app can't start offline without it.
   if (url.origin === 'https://esm.sh') {
-    event.respondWith(caches.open('wisp-vendor').then(async c => {
+    event.respondWith(caches.open('stay-vendor').then(async c => {
       const hit = await c.match(event.request);
       if (hit) return hit;
       const res = await fetch(event.request);
@@ -130,11 +131,11 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener('push', event => {
   let payload = {};
-  try { payload = event.data.json(); } catch { payload = { title: 'Wisp', body: event.data?.text() || '' }; }
+  try { payload = event.data.json(); } catch { payload = { title: 'STAY', body: event.data?.text() || '' }; }
   const data = payload.data || payload;
-  event.waitUntil(self.registration.showNotification(data.title || 'Wisp', {
+  event.waitUntil(self.registration.showNotification(data.title || 'STAY', {
     body: data.body || 'New message',
-    tag: data.chat_id || 'wisp',
+    tag: data.chat_id || 'stay',
     data,
     renotify: true,
   }));

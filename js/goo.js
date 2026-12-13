@@ -4,7 +4,7 @@
 //
 // How it works
 //   · Every bubble is a plain circle inside ONE container that has an SVG
-//     blur + alpha-threshold filter (#wisp-goo). Where two circles are close the
+//     blur + alpha-threshold filter (#stay-goo). Where two circles are close the
 //     blurred alphas add up past the threshold, so they fuse into a single
 //     shape with a neck that stretches and snaps as they separate.
 //   · Icons and labels live in a second, unfiltered layer (a filter would blur
@@ -12,7 +12,7 @@
 //   · Only transform and opacity are animated. The filtered box is trimmed to
 //     the column the bubbles travel in, not the whole screen, so it stays cheap
 //     on a phone.
-//   · Reduced motion (OS setting or Wisp's own) skips all of this and uses the
+//   · Reduced motion (OS setting or STAY's own) skips all of this and uses the
 //     normal pop menu, so nothing is ever lost.
 import { h, iconEl, oops, popMenu } from './util.js';
 import { reduced } from './motion.js';
@@ -21,13 +21,13 @@ const NS = 'http://www.w3.org/2000/svg';
 let current = null;
 
 function ensureFilter() {
-  if (document.getElementById('wisp-goo-defs')) return;
+  if (document.getElementById('stay-goo-defs')) return;
   const svg = document.createElementNS(NS, 'svg');
-  svg.id = 'wisp-goo-defs';
+  svg.id = 'stay-goo-defs';
   svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
   svg.setAttribute('aria-hidden', 'true');
   svg.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
-  svg.innerHTML = `<defs><filter id="wisp-goo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+  svg.innerHTML = `<defs><filter id="stay-goo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
     <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur"/>
     <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -8"/>
   </filter></defs>`;
@@ -44,7 +44,7 @@ export function gooMenu(items, { anchor, title } = {}) {
   closeGoo(true);
   const list = items.flat(3).filter(it => it && !it.sep);
   if (!anchor?.getBoundingClientRect || !list.length || motionOff()
-      || !(window.CSS && CSS.supports && CSS.supports('filter', 'url(#wisp-goo)'))) {
+      || !(window.CSS && CSS.supports && CSS.supports('filter', 'url(#stay-goo)'))) {
     return popMenu(items, { anchor, title });
   }
   ensureFilter();

@@ -1,6 +1,6 @@
-# Wisp Denoiser Test Harness
+# STAY Denoiser Test Harness
 
-Tests the same `wisp-spectral-gate` AudioWorklet the live call uses.
+Tests the same `stay-spectral-gate` AudioWorklet the live call uses.
 
 ## Run
 From the repo root:

@@ -320,7 +320,7 @@ export function openContactInfo(c, p) {
 
   const page = h('div', { class: 'cx-page' },
     topBar(),
-    heroBlock({ photo, name, online: /^online/i.test(status), status, about: p.about || 'Hey there, I am using Wisp' }),
+    heroBlock({ photo, name, online: /^online/i.test(status), status, about: p.about || 'Hey there, I am using STAY' }),
     actionBar(c),
 
     h('h3', { class: 'cx-title' }, 'This contact'),

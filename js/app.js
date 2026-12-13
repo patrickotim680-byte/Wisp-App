@@ -68,12 +68,12 @@ async function settleSplash() {
 }
 
 function fatal(e, note) {
-  console.error('Wisp could not start', e);
+  console.error('STAY could not start', e);
   hideBoot();
   $('#fatal')?.remove();
   document.body.append(h('section', { id: 'fatal', class: 'pane-center' },
     h('div', { class: 'sheet' },
-      h('h1', { class: 'display' }, 'Wisp could not start'),
+      h('h1', { class: 'display' }, 'STAY could not start'),
       h('p', { class: 'muted' }, note || e?.message || 'Something went wrong on the way in.'),
       h('p', { class: 'hint' }, 'Reconnecting keeps your account and messages — it only clears the connection details stored in this browser.'),
       h('div', { class: 'modal-actions', style: { justifyContent: 'flex-start' } },
@@ -254,7 +254,7 @@ async function goto(nav) {
   $('#q').value = '';
   $('#btn-search-cancel').classList.remove('is-shown');
   openSide(null);
-  if (nav === 'chats') { $('#list-title').textContent = 'Wisp Chat'; await loadFolders(); renderChatList(); }
+  if (nav === 'chats') { $('#list-title').textContent = 'STAY Chat'; await loadFolders(); renderChatList(); }
   if (nav === 'people') await viewPeople();
   if (nav === 'calls') await viewCalls();
   if (nav === 'saved') await viewSaved();

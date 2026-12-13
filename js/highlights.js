@@ -1,4 +1,4 @@
-/* Wisp Highlights: what in this chat is actually about you.
+/* STAY Highlights: what in this chat is actually about you.
 
    Two surfaces share this file:
    - the sheet (openHighlights): every flagged message, grouped, with the reason

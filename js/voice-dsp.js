@@ -98,7 +98,7 @@ export async function buildVoiceGraph(micStream, profileId) {
     // The noise-isolation core: a minimum-statistics noise tracker that keeps
     // learning the room (but never learns the speaker), driving a
     // decision-directed Wiener filter smoothed to avoid warbly "musical noise".
-    const gate = new AudioWorkletNode(ctx, 'wisp-spectral-gate', {
+    const gate = new AudioWorkletNode(ctx, 'stay-spectral-gate', {
       numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit',
       processorOptions: { strength: profileId === 'studio' ? 0.8 : 1 },
     });
@@ -129,7 +129,7 @@ export async function buildVoiceGraph(micStream, profileId) {
       // sibilance (s / sh / t sounds) actually occurs.
       const sibBand = ctx.createBiquadFilter();
       sibBand.type = 'bandpass'; sibBand.frequency.value = 6500; sibBand.Q.value = 1.1;
-      const deEnv = new AudioWorkletNode(ctx, 'wisp-deesser-envelope', {
+      const deEnv = new AudioWorkletNode(ctx, 'stay-deesser-envelope', {
         numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit',
         processorOptions: { threshold: 0.02, maxCutDb: 9 },
       });
@@ -138,7 +138,7 @@ export async function buildVoiceGraph(micStream, profileId) {
 
       // Speech-gated loudness balancing + a transparent soft-knee limiter, so
       // nothing ever hard-clips — and the pauses are never boosted.
-      const loud = new AudioWorkletNode(ctx, 'wisp-loudness-limiter', {
+      const loud = new AudioWorkletNode(ctx, 'stay-loudness-limiter', {
         numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit',
         processorOptions: { targetRms: 0.09, maxGain: 6, minGain: 0.4 },
       });

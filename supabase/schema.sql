@@ -1,5 +1,5 @@
 -- ============================================================================
--- WISP — complete schema. Safe to run top-to-bottom, once, in the Supabase
+-- STAY — complete schema. Safe to run top-to-bottom, once, in the Supabase
 -- SQL editor. Re-running is safe (idempotent) except that it will not destroy
 -- existing rows.
 -- ============================================================================
@@ -52,7 +52,7 @@ create table if not exists profiles (
   email        text,
   display_name text not null default 'New user',
   photo_url    text,
-  about        text default 'Hey there, I am using Wisp.',
+  about        text default 'Hey there, I am using STAY.',
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );

@@ -1,7 +1,7 @@
 /* sheets.css — loaded last on purpose.
 
    1. People tab: no row dividers (Chats and Calls already have none).
-   2. Wisp sheet language, used by the forward sheet and the call details sheet.
+   2. STAY sheet language, used by the forward sheet and the call details sheet.
       One idea: monochrome and quiet. A near-black surface, hairline outlines,
       warm-white type, and exactly one solid action per sheet. Colour is only
       ever used to carry meaning (a missed call is coral), never as decoration.

@@ -153,8 +153,8 @@ async function getLocal(kind) {
   denoiser = await createCallDenoiser(rawLocal, {
     enabled: true, strength: 0.85,   // always build the graph so NR can be switched on mid-call
     onstatus: st => { setDenoiseBtn(denoiseOn, !!st.active && denoiseOn);
-      window.__wispDenoiser = { status: denoiserDebug(rawLocal, local, denoiser) }; },
-    onmetrics: m => { window.__wispDenoiser = { status: denoiserDebug(rawLocal, local, denoiser), metrics: m }; },
+      window.__stayDenoiser = { status: denoiserDebug(rawLocal, local, denoiser) }; },
+    onmetrics: m => { window.__stayDenoiser = { status: denoiserDebug(rawLocal, local, denoiser), metrics: m }; },
   });
   if (!denoiser.active) toast('Advanced noise removal is unavailable. Using your device\'s built-in suppression.', true);
   if (!denoiseOn) denoiser.setEnabled?.(false);   // saved preference was off: start in bypass
@@ -445,7 +445,7 @@ export async function startCall(kind) {
   if (call) return toast('You are already in a call.', true);
   const others = S.members.filter(m => m.user_id !== S.me.id).map(m => m.user_id);
   if (!others.length) return toast('Nobody to call.', true);
-  if (others.length > MAX_REMOTE) return toast(`Group calls hold up to 4 people. This chat has ${others.length + 1}. More needs an SFU (LiveKit), which Wisp does not ship yet.`, true);
+  if (others.length > MAX_REMOTE) return toast(`Group calls hold up to 4 people. This chat has ${others.length + 1}. More needs an SFU (LiveKit), which STAY does not ship yet.`, true);
   try {
     const [row] = await ins('calls', { chat_id: chat.chat_id, caller_id: S.me.id, kind, state: 'ringing' });
     resetCallState(row, { role: 'caller', callerId: S.me.id, group: chat.type !== 'dm', gate: false });

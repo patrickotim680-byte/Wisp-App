@@ -459,7 +459,7 @@ export function updateBadge() {
   const n = S.chats.filter(c => !c.muted && !c.archived).reduce((a, c) => a + (c.unread || 0), 0);
   const b = $('#badge-unread');
   b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
-  document.title = n ? `(${n}) Wisp` : 'Wisp';
+  document.title = n ? `(${n}) STAY` : 'STAY';
   if (navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge?.();
 }
 
@@ -468,7 +468,7 @@ export async function startDm(userId) {
   const id = await rpc('get_or_create_dm', { p_other: userId });
   await loadChats();
   setActiveNav('chats');
-  S.view = 'chats'; $('#list-title').textContent = 'Wisp Chat';
+  S.view = 'chats'; $('#list-title').textContent = 'STAY Chat';
   renderFolders(); renderChatList();
   return openChat(id);
 }

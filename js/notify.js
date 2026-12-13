@@ -15,7 +15,7 @@ export function notify(chat, m) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const mode = S.settings.notif_preview;
   const who = chat.name || 'New message';
-  const title = mode === 'hidden' ? 'Wisp' : who;
+  const title = mode === 'hidden' ? 'STAY' : who;
   const body = mode === 'full'
     ? (m.body || `[${m.kind}]`).slice(0, 140)
     : mode === 'sender_only' ? 'New message' : 'New message';
@@ -30,7 +30,7 @@ export function notifyIncomingCall(who, kind, chatId) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   if (S.settings.focus_mode) return;
   const n = new Notification(`Incoming ${kind === 'video' ? 'video' : 'voice'} call`, {
-    body: who || 'Wisp', tag: 'call-' + (chatId || ''), requireInteraction: true,
+    body: who || 'STAY', tag: 'call-' + (chatId || ''), requireInteraction: true,
   });
   n.onclick = () => { window.focus(); n.close(); };
 }
@@ -139,7 +139,7 @@ function playFile(path, { loop = false, cap = 0, onFail } = {}) {
     // after the person touches the app will work, so don't cry wolf.
     if (err?.name !== 'NotAllowedError' && !warned) {
       warned = true;
-      toast('Your custom notification sound could not be played, so Wisp used the built-in tone.', true);
+      toast('Your custom notification sound could not be played, so STAY used the built-in tone.', true);
     }
     onFail?.();
   });

@@ -347,7 +347,7 @@ export async function copyText(text) {
   toast('Could not copy automatically — press and hold the link to copy it.', true);
   return false;
 }
-export async function shareLink(url, title = 'Wisp') {
+export async function shareLink(url, title = 'STAY') {
   try {
     if (navigator.share) { await navigator.share({ title, url }); return true; }
   } catch (e) {

@@ -4,8 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<title>Wisp</title>
+<title>STAY</title>
 <link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <meta name="theme-color" content="#000000" />
 <!-- The splash is for opening the app, like any messenger: only when this browser
      already holds a saved session. Signing in or up never sees it. Runs before
@@ -57,7 +59,7 @@
 <style>
 #boot.boot { background: #000; color: #fff }
 html.no-splash #boot { display: none !important }
-#boot .splash-logo { width: min(26vw, 104px); height: auto; margin-top: -6vh; animation: splash-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both }
+#boot .splash-logo { width: min(40vw, 168px); height: auto; margin-top: -6vh; animation: splash-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both }
 #boot .splash-from {
   position: absolute; left: 0; right: 0; bottom: calc(30px + env(safe-area-inset-bottom));
   display: grid; justify-items: center; gap: 9px;
@@ -73,7 +75,7 @@ html.no-splash #boot { display: none !important }
 <!-- Splash. Real markup, not JS-built, so it is the very first thing painted;
      js/app.js holds it until the chat list and wallpapers are ready. -->
 <div id="boot" class="boot" aria-hidden="true">
-  <img class="splash-logo" src="/assets/wisp-logo.png" alt="" width="219" height="178" decoding="sync" fetchpriority="high" />
+  <img class="splash-logo" src="/assets/stay-mark.png" alt="" width="187" height="100" decoding="sync" fetchpriority="high" />
   <div class="splash-from">
     <span>from</span>
     <img src="/assets/softronics.png" alt="" width="284" height="63" decoding="sync" />
@@ -99,8 +101,8 @@ html.no-splash #boot { display: none !important }
     <!-- Hero photo: snow peak at sunrise. -->
     <img class="auth-photo" src="/assets/auth-mountain.jpg" width="736" height="1472" alt="" />
     <header class="auth-head">
-      <img class="auth-logo" src="/assets/wisp-logo.png" alt="" />
-      <h1 class="auth-word">Wisp Chat</h1>
+      <img class="auth-logo" src="/assets/stay-mark.png" alt="" width="187" height="100" />
+      <h1 class="auth-word">STAY Chat</h1>
       <h2 id="auth-heading" class="auth-heading">Welcome back!</h2>
       <p id="auth-sub" class="auth-sub">Sign in to continue your conversations</p>
     </header>
@@ -145,7 +147,7 @@ html.no-splash #boot { display: none !important }
 <main id="app" class="app" hidden>
   <section class="list" id="list-pane">
     <header class="list-head">
-      <h2 id="list-title">Wisp Chat</h2>
+      <h2 id="list-title">STAY Chat</h2>
       <div class="list-actions">
         <button class="icon-btn" id="btn-new-chat" title="New chat" aria-label="New chat"><span class="ico" aria-hidden="true">plus</span></button>
         <button class="icon-btn" id="btn-new-group" title="New group or broadcast" aria-label="New group or broadcast"><span class="ico" aria-hidden="true">group-add</span></button>

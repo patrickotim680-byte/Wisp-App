@@ -1,6 +1,6 @@
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const HERE = __dirname, REPO = process.env.WISP_REPO || path.resolve(HERE, '../..');
+const HERE = __dirname, REPO = process.env.STAY_REPO || path.resolve(HERE, '../..');
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const callBlock = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8').match(/<div id="call" class="call" hidden>[\s\S]*?\n<\/div>\n/)[0];
 const HARNESS = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/call.css"></head><body>

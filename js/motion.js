@@ -1,4 +1,4 @@
-/* Wisp motion system: one place for timing, easing, reduced-motion handling
+/* STAY motion system: one place for timing, easing, reduced-motion handling
    and the few animation helpers every screen shares.
 
    Rules of the road

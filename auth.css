@@ -68,7 +68,7 @@
 
 /* header */
 .auth-head { position: relative; z-index: 2; grid-row: 1; display: grid; justify-items: center; gap: 4px; text-align: center; padding: 0 24px; text-shadow: 0 1px 14px oklch(0.15 0.03 250 / 0.55); }
-#auth .auth-logo { width: 78px; height: auto; margin-bottom: 2px; filter: drop-shadow(0 6px 16px oklch(0.3 0.15 262 / 0.45)); }
+#auth .auth-logo { width: 124px; height: auto; margin-bottom: 2px; filter: drop-shadow(0 6px 16px oklch(0.3 0.15 262 / 0.45)); }
 #auth .auth-word {
   font-size: 2.15rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 14px;
   background: none; -webkit-text-fill-color: currentColor; color: var(--on-glass);
@@ -185,7 +185,7 @@
 .auth-stage::before { height: calc(640 * var(--u)); background: linear-gradient(to bottom, rgb(5 25 25 / .38), rgb(5 25 25 / .28) 70%, transparent); }
 .auth-photo { top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; -webkit-mask-image: none; mask-image: none; }
 .auth-head { flex: none; gap: 0; }
-#auth .auth-logo { width: calc(196 * var(--u)); margin: 0 0 calc(14 * var(--u)); }
+#auth .auth-logo { width: calc(300 * var(--u)); margin: 0 0 calc(14 * var(--u)); }
 #auth .auth-word { font-size: calc(52 * var(--u)); margin: 0 0 calc(52 * var(--u)); }
 #auth .auth-heading { font-size: calc(64 * var(--u)); margin: 0; font-weight: 700; }
 #auth .auth-sub { font-size: max(13px, calc(33 * var(--u))); color: rgb(255 255 255 / .82); margin-top: calc(10 * var(--u)); }

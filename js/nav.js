@@ -1,7 +1,7 @@
 // Back button / back gesture for a single-page app.
 //
 // The app never changed the URL as you moved around, so to the browser it was
-// one page: Back (or the Android back gesture) left Wisp altogether and landed
+// one page: Back (or the Android back gesture) left STAY altogether and landed
 // on whatever you had open before. A real app steps out of one thing at a time
 // — viewer → menu → chat → list — and only then leaves.
 //

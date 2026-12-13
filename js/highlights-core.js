@@ -1,4 +1,4 @@
-/* Wisp Highlights: the priority engine.
+/* STAY Highlights: the priority engine.
 
    Takes the messages you missed in a chat and works out, per message, *why* it
    matters to you and how much. No model, no network: plain rules, so the answer

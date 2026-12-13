@@ -534,7 +534,7 @@ export async function sharedMedia() {
 export async function exportChat() {
   try {
     const text = await rpc('export_chat_text', { p_chat: S.chat.chat_id });
-    const header = `Wisp export — ${S.chat.name}\n${new Date().toLocaleString()}\n${'-'.repeat(40)}\n\n`;
+    const header = `STAY export — ${S.chat.name}\n${new Date().toLocaleString()}\n${'-'.repeat(40)}\n\n`;
     const blob = new Blob([header + (text || '(empty)')], { type: 'text/plain' });
     modal(h('h3', { class: 'display' }, 'Export conversation'),
       h('p', { class: 'hint' }, 'Text file downloads directly. For PDF, print the preview and choose “Save as PDF”.'),
@@ -803,7 +803,7 @@ export const viewScheduled = () => viewSaved('scheduled');
 export const runSearch = debounce(async q => {
   const { renderChatList } = await import('./chats.js');
   const body = $('#list-body');
-  if (!q.trim()) { $('#list-title').textContent = 'Wisp Chat'; S.view = 'chats'; return renderChatList(); }
+  if (!q.trim()) { $('#list-title').textContent = 'STAY Chat'; S.view = 'chats'; return renderChatList(); }
   clear(body);
   $('#list-title').textContent = `“${q}”`;
   try {

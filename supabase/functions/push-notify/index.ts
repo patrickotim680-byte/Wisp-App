@@ -102,7 +102,7 @@ Deno.serve(async req => {
       if (s?.focus_mode || inQuietHours(s?.quiet_from ?? null, s?.quiet_to ?? null)) continue;
       const who = chat?.type === 'dm' ? (sender?.display_name ?? 'New message') : (chat?.name ?? 'Group');
       const preview = s?.notif_preview ?? 'full';
-      const title = preview === 'hidden' ? 'Wisp' : who;
+      const title = preview === 'hidden' ? 'STAY' : who;
       const bodyText = preview === 'full'
         ? (m.body ? String(m.body).slice(0, 160) : `[${m.kind}]`)
         : 'New message';
