@@ -181,3 +181,10 @@ body.has-np #app .list-head { padding-top: 20px }
 .np .np-rail { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ffffff2e }
 .np .np-fill { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent, #fff) }
 .np .np-fill::after { content: ""; position: absolute; right: -5px; bottom: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent, #fff) }
+
+/* Menu clarity: bold words and heavier icons, matching the Settings rows. */
+.pop-menu { width: min(286px, calc(100vw - 24px)) }
+.pop-scrim .pop-menu .pop-item { font-size: 16px; font-weight: 700; min-height: 48px; gap: 18px }
+.pop-scrim .pop-menu .pop-item svg { width: 24px; height: 24px; stroke-width: 2.1; color: currentColor }
+.pop-menu .pop-title { font-size: 12.5px; font-weight: 700; color: #fff }
+:root[data-theme="light"] .pop-menu :is(.pop-title, .pop-cancel) { color: #111216 }
