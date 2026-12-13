@@ -526,56 +526,82 @@ function openChatMedia(m) {
 }
 
 /* ── voice notes ───────────────────────────────────────────────────────── */
-// Spotify-style: round play button, a rounded-bar waveform you can scrub, the
-// elapsed time underneath and a tap-to-cycle speed chip.
+// Round play button, a rounded-bar waveform you can scrub, elapsed time,
+// ±10s skip and a tap-to-cycle speed chip.
 const VN_RATES = [1, 1.5, 2];
 let vnRate = 1;
 const VN_PLAY = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.2v11.6L18.2 12z"/></svg>';
 const VN_PAUSE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/></svg>';
+const VN_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/><text x="12" y="15.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">10</text></svg>';
+const VN_FWD = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/><text x="12" y="15.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">10</text></svg>';
 const fmtRate = r => `${r}×`;
 
 function voicePlayer(m, bub) {
   const a = m.attachment || {};
   const id = String(m.id);
-  const BAR = 3, H = 32;
-  const cv = h('canvas', { class: 'vn-wave', height: H, role: 'slider', 'aria-label': 'Voice message position' });
+  const BAR = 3, GAP = 2, H = 32;
+  const cv = h('canvas', { class: 'vn-wave', role: 'slider', tabindex: '0', 'aria-label': 'Voice message position' });
   const btn = h('button', { class: 'vn-play', type: 'button', 'aria-label': 'Play voice message' });
   btn.innerHTML = VN_PLAY;
   const time = h('span', { class: 'vn-time' }, dur(a.duration || 0));
+  const back = h('button', { class: 'vn-skip', type: 'button', 'aria-label': 'Back 10 seconds' });
+  const fwd = h('button', { class: 'vn-skip', type: 'button', 'aria-label': 'Forward 10 seconds' });
+  back.innerHTML = VN_BACK; fwd.innerHTML = VN_FWD;
   const spd = h('button', { class: 'vn-speed', type: 'button', 'aria-label': 'Playback speed' }, fmtRate(vnRate));
-  const row = h('div', { class: 'voice' }, btn, cv, h('div', { class: 'vn-meta' }, time, spd));
+  const row = h('div', { class: 'voice' }, btn,
+    h('div', { class: 'vn-body' }, cv, h('div', { class: 'vn-meta' }, time, h('span', { class: 'vn-ctl' }, back, fwd, spd))));
   bub.append(row);
 
-  const peaks = a.waveform || [];
-  let progress = 0;
+  // Normalise so a quiet recording still reads as a waveform, not a flat line.
+  const raw = a.waveform || [];
+  const top = raw.reduce((x, y) => Math.max(x, y || 0), 0) || 1;
+  const peaks = raw.map(v => Math.min(1, (v || 0) / top));
+  let progress = 0, size = '';
   const draw = (p = progress) => {
-    progress = p;
+    progress = Math.min(1, Math.max(0, p || 0));
     const dpr = devicePixelRatio || 1;
     const cssW = cv.clientWidth || 180;
-    cv.width = Math.round(cssW * dpr); cv.height = Math.round(H * dpr);
+    const key = cssW + 'x' + dpr;
+    if (key !== size) { size = key; cv.width = Math.round(cssW * dpr); cv.height = Math.round(H * dpr); }
     const ctx = cv.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const color = getComputedStyle(cv).color;
-    const n = Math.max(12, Math.floor((cssW + 2) / (BAR + 2)));
+    const n = Math.max(12, Math.floor((cssW + GAP) / (BAR + GAP)));
     const step = cssW / n;
+    ctx.fillStyle = color;
     for (let i = 0; i < n; i++) {
       let v;
       if (peaks.length) {
         const lo = Math.floor(i / n * peaks.length), hi = Math.max(lo + 1, Math.floor((i + 1) / n * peaks.length));
-        v = 0; for (let k = lo; k < hi; k++) v = Math.max(v, peaks[k] || 0);
-      } else v = 0.3 + 0.2 * Math.sin(i * 0.8);
-      const bh = Math.max(4, (0.16 + 0.84 * Math.min(1, v)) * H);
+        let sum = 0; for (let k = lo; k < hi; k++) sum += peaks[k] || 0;
+        v = sum / (hi - lo);
+      } else v = 0.35 + 0.25 * Math.sin(i * 0.7) * Math.sin(i * 0.23 + 1);
+      const bh = Math.max(4, (0.14 + 0.86 * Math.pow(Math.min(1, v), 0.8)) * H);
       const x = i * step + (step - BAR) / 2, y = (H - bh) / 2;
-      ctx.globalAlpha = (i + 0.5) / n <= p ? 1 : 0.34;
-      ctx.fillStyle = color;
+      ctx.globalAlpha = (i + 0.5) / n <= progress ? 1 : 0.36;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(x, y, BAR, bh, BAR / 2); else ctx.rect(x, y, BAR, bh);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
+    cv.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
   };
   requestAnimationFrame(() => draw());
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => draw()).observe(cv);
+
+  // timeupdate only fires ~4×/s; a frame loop keeps the progress smooth while playing.
+  let raf = 0, dragging = false;
+  const frame = () => {
+    raf = 0;
+    if (!isCurrent(id) || audio.paused) return;
+    if (!dragging) {
+      draw((audio.currentTime || 0) / (audio.duration || a.duration || 1));
+      time.textContent = dur(audio.currentTime || 0);
+    }
+    raf = requestAnimationFrame(frame);
+  };
 
   let mine = false;
   watch(row, () => {
@@ -584,18 +610,32 @@ function voicePlayer(m, bub) {
     btn.innerHTML = playing ? VN_PAUSE : VN_PLAY;
     btn.setAttribute('aria-label', playing ? 'Pause voice message' : 'Play voice message');
     row.classList.toggle('is-playing', playing);
+    row.classList.toggle('is-active', on);
     spd.textContent = fmtRate(vnRate);
     if (on) {
       mine = true;
       if (audio.playbackRate !== vnRate) audio.playbackRate = vnRate;
-      draw((audio.currentTime || 0) / (audio.duration || a.duration || 1));
-      time.textContent = dur(audio.currentTime || 0);
+      if (!dragging) {
+        draw((audio.currentTime || 0) / (audio.duration || a.duration || 1));
+        time.textContent = dur(audio.currentTime || 0);
+      }
+      if (playing && !raf) raf = requestAnimationFrame(frame);
     } else if (mine) { mine = false; draw(0); time.textContent = dur(a.duration || 0); }
   });
 
   const play = () => playTrack(id, `Voice message · ${S.chat?.name || ''}`, () => attUrl(a))
     .then(() => { audio.defaultPlaybackRate = vnRate; audio.playbackRate = vnRate; }).catch(oops);
-  btn.onclick = e => { e.stopPropagation(); play(); };
+  btn.onclick = e => {
+    e.stopPropagation();
+    if (isCurrent(id) && !audio.paused) audio.pause(); else play();
+  };
+  const skip = d => e => {
+    e.stopPropagation();
+    if (!isCurrent(id) || !Number.isFinite(audio.duration)) { play(); return; }
+    audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + d));
+    draw(audio.currentTime / audio.duration); time.textContent = dur(audio.currentTime);
+  };
+  back.onclick = skip(-10); fwd.onclick = skip(10);
   spd.onclick = e => {
     e.stopPropagation();
     vnRate = VN_RATES[(VN_RATES.indexOf(vnRate) + 1) % VN_RATES.length];
@@ -605,12 +645,11 @@ function voicePlayer(m, bub) {
   audio.addEventListener('ratechange', () => { spd.textContent = fmtRate(vnRate); });
 
   // Tap or drag the waveform to scrub; tapping an idle one starts it.
-  let dragging = false;
   const seek = e => {
     if (!isCurrent(id) || !Number.isFinite(audio.duration)) return;
     const r = cv.getBoundingClientRect();
     audio.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * audio.duration;
-    draw(audio.currentTime / audio.duration);
+    draw(audio.currentTime / audio.duration); time.textContent = dur(audio.currentTime);
   };
   cv.addEventListener('pointerdown', e => {
     e.stopPropagation();
@@ -618,8 +657,12 @@ function voicePlayer(m, bub) {
     dragging = true; cv.setPointerCapture(e.pointerId); seek(e);
   });
   cv.addEventListener('pointermove', e => { if (dragging) seek(e); });
-  const end = () => { dragging = false; };
+  const end = () => { dragging = false; if (isCurrent(id) && !audio.paused && !raf) raf = requestAnimationFrame(frame); };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') skip(-5)(e);
+    else if (e.key === 'ArrowRight') skip(5)(e);
+  });
 
   if (m.meta?.transcript) bub.append(h('div', { class: 'hint', style: { marginTop: '4px' } }, '“' + m.meta.transcript + '”'));
 }

@@ -111,3 +111,62 @@ dialog#modal .btn.ghost { background: var(--m-wash); color: var(--m-ink); border
 :root[data-theme="light"] dialog#modal .modal-close { background: var(--m-wash); color: #111216 }
 :root[data-theme="light"] dialog#modal :is(.pl-row, .pl-face) { background: var(--m-wash) }
 :root[data-theme="light"] dialog#modal:has(> #modal-body > :is(.fw, .cd, .nc)) { --sh-bg: #fff; --sh-ink: #111216; --sh-mute: #11121694; --sh-line: #0000001a; --sh-wash: #0000000a; background: #fff; color: #111216 }
+
+
+/* ═══ voice note player ══════════════════════════════════════════════════
+   [ ▶ ]  ▏▎▍▌▍▎▏ waveform (tap or drag to scrub)
+          0:06                    ⟲10  10⟳  1×                         */
+#app .msg .bub .voice { display: flex; align-items: center; gap: 10px; width: min(264px, 68vw); min-width: 0; padding: 2px 0 0 }
+#app .voice .vn-play {
+  flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%;
+  color: inherit; background: color-mix(in oklab, currentColor 18%, transparent); cursor: pointer;
+  transition: transform 0.2s var(--spring, ease), background 0.15s ease; -webkit-tap-highlight-color: transparent;
+}
+#app .voice .vn-play svg { display: block }
+#app .voice .vn-play:active { transform: scale(0.92) }
+#app .voice.is-playing .vn-play { background: color-mix(in oklab, currentColor 28%, transparent) }
+#app .voice .vn-body { flex: 1; min-width: 0; display: grid; gap: 3px }
+#app .voice .vn-wave { display: block; width: 100%; height: 32px; color: inherit; cursor: pointer; touch-action: none; border-radius: 6px; outline: none }
+#app .voice .vn-wave:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+#app .voice .vn-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px }
+#app .voice .vn-time { font-size: 11.5px; line-height: 1; font-variant-numeric: tabular-nums; opacity: 0.85 }
+#app .voice .vn-ctl { display: flex; align-items: center; gap: 2px }
+#app .voice .vn-skip {
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  color: inherit; background: none; opacity: 0.55; cursor: pointer; transition: opacity 0.15s ease, background 0.15s ease;
+}
+#app .voice.is-active .vn-skip { opacity: 0.9 }
+#app .voice .vn-skip:active { background: color-mix(in oklab, currentColor 16%, transparent) }
+#app .voice .vn-speed {
+  min-width: 34px; height: 22px; margin-left: 2px; padding: 0 7px; border: 0; border-radius: 99px; color: inherit;
+  font: 700 11px/1 var(--font, inherit); font-variant-numeric: tabular-nums; cursor: pointer;
+  background: color-mix(in oklab, currentColor 16%, transparent);
+}
+#app .voice .vn-speed:active { background: color-mix(in oklab, currentColor 28%, transparent) }
+/* the timestamp sits under the player, not on top of it */
+#app .msg .bub:has(.voice) .msg-foot { margin-top: 2px }
+
+/* ═══ photo / file caption sits BELOW the picture ═══════════════════════
+   Overrides the old "words on a fade over the photo" treatment. */
+#app .msg .bub.bub:has(.media):not(.tight) {
+  display: block; width: min(232px, 64vw); padding: 0; border-radius: 16px; overflow: hidden;
+}
+#app .msg.in .bub.bub:has(.media):not(.tight) { background: #242628 }
+#app .msg.out .bub.bub:has(.media):not(.tight) { background: #06389f }
+#app .msg .bub.bub:has(.media):not(.tight) > * { grid-area: auto }
+#app .msg .bub.bub:has(.media):not(.tight) > .media { width: 100%; border-radius: 0 }
+#app .msg .bub.bub:has(.media):not(.tight) > .media :is(img, video) { border-radius: 0 }
+#app .msg .bub.bub:has(.media):not(.tight) > .cap {
+  position: static; max-width: none; padding: 7px 11px 0; color: inherit; font-size: 14px; line-height: 1.35;
+  background: none; text-shadow: none; overflow-wrap: anywhere;
+}
+#app .msg .bub.bub:has(.media):not(.tight) > .cap a { color: inherit }
+#app .msg .bub.bub:has(.media):not(.tight) .media-dur { top: auto; bottom: 7px }
+#app .msg .bub.bub:has(.media):not(.tight) > :is(.quote, .hint) {
+  position: static; max-width: none; margin: 6px 8px 0; padding: 5px 9px; border-radius: 9px; color: inherit; opacity: 0.9;
+  background: color-mix(in oklab, currentColor 12%, transparent); text-shadow: none;
+}
+#app .msg .bub.bub:has(.media):not(.tight) > .msg-foot {
+  position: static; display: flex; justify-content: flex-end; margin: 0; padding: 3px 10px 6px; color: inherit; opacity: 0.72;
+  text-shadow: none; background: none; pointer-events: auto;
+}
