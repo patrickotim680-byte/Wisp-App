@@ -123,7 +123,9 @@ dialog#modal .btn.ghost { background: var(--m-wash); color: var(--m-ink); border
   color: inherit; background: color-mix(in oklab, currentColor 20%, transparent); cursor: pointer;
   transition: transform 0.2s var(--spring, ease), background 0.15s ease; -webkit-tap-highlight-color: transparent;
 }
-#app .voice .vn-play svg { display: block }
+#app .voice .vn-play { position: relative }
+#app .voice .vn-ico { display: grid; place-items: center; position: relative }
+#app .voice .vn-play .vn-ico svg { display: block }
 #app .voice .vn-play:active { transform: scale(0.92) }
 #app .voice .vn-body { flex: 1; min-width: 0; display: grid; gap: 2px }
 #app .voice .vn-wave { display: block; width: 100%; height: 20px; color: inherit; cursor: pointer; touch-action: none; outline: none }
@@ -145,3 +147,37 @@ dialog#modal .btn.ghost { background: var(--m-wash); color: var(--m-ink); border
   padding: 30px 78px 6px 11px; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere;
 }
 #app .msg .bub.bub:has(.media):not(.tight) > .msg-foot { padding: 0 10px 9px }
+
+
+/* ═══ progress ring (round play buttons) ═════════════════════════════════
+   A flat arc that fills clockwise as the audio plays, until it is done. */
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transform: rotate(-90deg); overflow: visible }
+.ring circle { fill: none; stroke-width: 2 }
+.ring-bg { stroke: currentColor; opacity: 0.22 }
+.ring-fg { stroke: currentColor; stroke-linecap: round; stroke-dasharray: 91.106; stroke-dashoffset: 91.106 }
+
+/* ═══ now-playing strip ══════════════════════════════════════════════════
+   Docked at the top and the app sits below it, so it never covers the chat
+   header, back button or menu. Tap or drag the thin bar to jump anywhere. */
+.np {
+  position: fixed; z-index: 80; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px;
+  height: calc(60px + env(safe-area-inset-top, 0px)); padding: calc(env(safe-area-inset-top, 0px) + 6px) 6px 14px 12px;
+  border-radius: 0; background: #17191d; color: #fff; border-bottom: 1px solid #ffffff14;
+  box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: hidden;
+}
+body.has-np #app { padding-top: calc(60px + env(safe-area-inset-top, 0px)) }
+body.has-np #app .list-head { padding-top: 20px }
+.np .np-play, .np .np-close { position: relative; z-index: 1; flex: none; display: grid; place-items: center; padding: 0; border: 0; cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent }
+.np .np-play { width: 40px; height: 40px; border-radius: 50%; background: #ffffff1c; color: #fff }
+.np .np-play .ring-fg { stroke: var(--accent, #fff) }
+.np .np-ico { position: relative; display: grid; place-items: center }
+.np .np-ico svg { display: block }
+.np .np-close { width: 38px; height: 38px; border-radius: 50%; background: none; font-size: 15px; opacity: 0.75 }
+.np .np-close:active { background: #ffffff1c }
+.np .np-info { position: relative; z-index: 1; flex: 1; min-width: 0; display: grid; gap: 2px; pointer-events: none }
+.np .np-title { font-size: 14px; font-weight: 600; line-height: 1.2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.np .np-times { font-size: 11.5px; line-height: 1.1; opacity: 0.7; font-variant-numeric: tabular-nums }
+.np .np-track { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; cursor: pointer; touch-action: none }
+.np .np-rail { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ffffff2e }
+.np .np-fill { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent, #fff) }
+.np .np-fill::after { content: ""; position: absolute; right: -5px; bottom: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent, #fff) }

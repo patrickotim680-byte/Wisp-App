@@ -1,4 +1,4 @@
-import { audio, playTrack, isCurrent, watch } from './player.js';
+import { audio, playTrack, isCurrent, watch, RING, setRing } from './player.js';
 import { pushLayer, popLayer } from './nav.js';
 import { sb, rpc, ins, del } from './db.js';
 import { person, S, nameOf } from './state.js';
@@ -540,7 +540,8 @@ function voicePlayer(m, bub) {
   const BAR = 2, GAP = 3, H = 20;
   const cv = h('canvas', { class: 'vn-wave', role: 'slider', 'aria-label': 'Voice message position' });
   const btn = h('button', { class: 'vn-play', type: 'button', 'aria-label': 'Play voice message' });
-  btn.innerHTML = VN_PLAY;
+  btn.innerHTML = `${RING}<span class="vn-ico">${VN_PLAY}</span>`;
+  const ico = btn.querySelector('.vn-ico');
   const time = h('span', { class: 'vn-time' }, '0:00');
   const tot = h('span', { class: 'vn-time vn-total' }, dur(a.duration || 0));
   const spd = h('button', { class: 'vn-speed', type: 'button', 'aria-label': 'Playback speed' }, fmtRate(vnRate));
@@ -555,6 +556,7 @@ function voicePlayer(m, bub) {
   const total = () => (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : a.duration || 0);
   const draw = (p = progress) => {
     progress = Math.min(1, Math.max(0, p || 0));
+    setRing(btn, progress);
     const dpr = devicePixelRatio || 1;
     const cssW = cv.clientWidth || 160;
     const key = cssW + 'x' + dpr;
@@ -612,7 +614,7 @@ function voicePlayer(m, bub) {
   watch(row, () => {
     const on = isCurrent(id);
     const playing = on && !audio.paused;
-    btn.innerHTML = playing ? VN_PAUSE : VN_PLAY;
+    ico.innerHTML = playing ? VN_PAUSE : VN_PLAY;
     btn.setAttribute('aria-label', playing ? 'Pause voice message' : 'Play voice message');
     row.classList.toggle('is-playing', playing);
     row.classList.toggle('is-active', on);
