@@ -205,3 +205,9 @@
 #auth .link-btn { min-height: max(32px, calc(56 * var(--u))); margin: calc(-10 * var(--u)) 0; font-size: max(13px, calc(30 * var(--u))); color: #4fa8ff; }
 #auth .auth-panel { --glass-tint: rgb(38 22 40 / .46); }
 #auth .link-btn { color: #8cc8ff; }
+
+/* ── mountain backdrop: cool navy scrim + glass to match the photo's blue sky ── */
+.auth-stage::before { height: calc(900 * var(--u)); background: linear-gradient(to bottom, rgb(4 14 48 / .62), rgb(4 14 48 / .42) 60%, transparent); }
+#auth { --glass-tint: rgb(10 22 58 / .42); }
+#auth .auth-panel { --glass-tint: rgb(10 22 58 / .5); }
+#auth.pane-center:not([hidden]) { background: #06124a; }

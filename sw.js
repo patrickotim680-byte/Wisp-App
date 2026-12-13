@@ -44,7 +44,8 @@
 // v46: new sign-in screen.
 // v47: settings screen matches the reference.
 // v48: settings icons traced from the reference.
-const CACHE_VERSION = 'wisp-shell-v48';
+// v49: sign-in backdrop is now the mountain photo (assets/auth-mountain.jpg).
+const CACHE_VERSION = 'wisp-shell-v49';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
@@ -53,7 +54,7 @@ const PRECACHE = [
   '/js/outbox.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
   '/js/thread.js', '/js/tabdata.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/wisp-logo.png',
-  '/assets/auth-park.jpg', '/assets/wallpapers/sunset-bird.jpg', '/assets/softronics.png',
+  '/assets/auth-mountain.jpg', '/assets/wallpapers/sunset-bird.jpg', '/assets/softronics.png',
 ];
 
 self.addEventListener('install', e => {
