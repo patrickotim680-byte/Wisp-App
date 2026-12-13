@@ -126,6 +126,9 @@ const CSS = `
 #side .settings-screen .cat-row-main small{font-size:max(11px,${U(27)})}
 #side .settings-screen .cat-chevron{color:var(--ss-ink);stroke-width:2.8}
 #side .settings-screen .hero-acts .btn{place-content:center}
+#side .settings-screen :is(.set-back,.hero-acts .btn,.cat-icon) svg,
+#side .settings-screen .cat-chevron{width:max(24px,${U(67)});height:max(24px,${U(67)})}
+#side .settings-screen .cat-chevron{margin:0 ${U(-18)}}
 #side .settings-screen .cat-row-main small{white-space:normal;overflow:visible}
 #side .settings-screen .cat-item{box-shadow:0 ${U(8)} ${U(24)} -${U(8)} ${SOFT_SHADOW}}
 `;

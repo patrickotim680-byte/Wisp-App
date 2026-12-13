@@ -129,19 +129,19 @@ function profileHero() {
     h('small', { class: 'hint' }, me.about || 'No about yet'),
     h('small', { class: 'hint' }, me.email),
     h('div', { class: 'hero-acts' },
-      h('button', { class: 'btn', onclick: changePhoto }, iconEl('camera', 17), 'Photo'),
+      h('button', { class: 'btn', onclick: changePhoto }, iconEl('x-camera', 17), 'Photo'),
       h('button', {
         class: 'btn', onclick: async () => {
           const v = await promptBox('Display name', { value: S.me.display_name });
           if (v) { await upd('profiles', { display_name: v }, { id: S.me.id }); S.me.display_name = v; openSettings(); }
         },
-      }, iconEl('edit', 17), 'Name'),
+      }, iconEl('x-pencil', 17), 'Name'),
       h('button', {
         class: 'btn', onclick: async () => {
           const v = await promptBox('About', { value: S.me.about || '', note: 'A line about you. Visible per your privacy setting.' });
           if (v !== null) { await upd('profiles', { about: v }, { id: S.me.id }); S.me.about = v; openSettings(); }
         },
-      }, iconEl('info', 17), 'About')));
+      }, iconEl('x-info', 17), 'About')));
 }
 
 function changePhoto() {
@@ -529,12 +529,12 @@ function accountSection() {
    panel shut on the user mid-edit. Only the open category's content is
    built, so Security's device/key fetch doesn't run on every render. */
 const CATEGORIES = [
-  { key: 'account', icon: 'person', tint: 'oklch(0.6 0.03 70)', title: 'Account', sub: 'Your data, session, delete account', build: () => accountSection() },
-  { key: 'security', icon: 'm-shield-check', tint: 'oklch(0.55 0.13 38)', title: 'Security', sub: 'Two-step PIN, encryption, devices', build: () => securitySection() },
-  { key: 'privacy', icon: 'eye-off', tint: 'oklch(0.52 0.11 148)', title: 'Privacy', sub: 'Who sees you, messages, blocked', build: () => privacySection() },
-  { key: 'chats', icon: 'chat-dots', tint: 'oklch(0.5 0.14 274)', title: 'Chats', sub: 'Theme, black mode, accent, wallpaper, text', build: () => appearanceSection() },
-  { key: 'notifications', icon: 'bell', tint: 'oklch(0.63 0.13 78)', title: 'Notifications', sub: 'Alerts, sounds, focus and quiet hours', build: () => notificationsSection() },
-  { key: 'accessibility', icon: 'access', tint: 'oklch(0.47 0.05 250)', title: 'Accessibility', sub: 'Motion, contrast, animation speed', build: () => accessibilitySection() },
+  { key: 'account', icon: 'x-person', tint: 'oklch(0.6 0.03 70)', title: 'Account', sub: 'Your data, session, delete account', build: () => accountSection() },
+  { key: 'security', icon: 'x-shield', tint: 'oklch(0.55 0.13 38)', title: 'Security', sub: 'Two-step PIN, encryption, devices', build: () => securitySection() },
+  { key: 'privacy', icon: 'x-eyeoff', tint: 'oklch(0.52 0.11 148)', title: 'Privacy', sub: 'Who sees you, messages, blocked', build: () => privacySection() },
+  { key: 'chats', icon: 'x-chat', tint: 'oklch(0.5 0.14 274)', title: 'Chats', sub: 'Theme, black mode, accent, wallpaper, text', build: () => appearanceSection() },
+  { key: 'notifications', icon: 'x-bell', tint: 'oklch(0.63 0.13 78)', title: 'Notifications', sub: 'Alerts, sounds, focus and quiet hours', build: () => notificationsSection() },
+  { key: 'accessibility', icon: 'x-access', tint: 'oklch(0.47 0.05 250)', title: 'Accessibility', sub: 'Motion, contrast, animation speed', build: () => accessibilitySection() },
 ];
 let openCat = null;
 
@@ -543,7 +543,7 @@ function categoryRow(cfg) {
   const inner = h('div', { class: 'cat-body-inner' });
   const body = h('div', { class: 'cat-body' }, inner);
   const item = h('div', { class: 'cat-item' + (isOpen ? ' is-open' : ''), dataset: { cat: cfg.key } });
-  const chev = iconEl('chevron', 18);
+  const chev = iconEl('x-next', 18);
   chev.classList.add('cat-chevron');
   const btn = h('button', {
     type: 'button', class: 'cat-row', 'aria-expanded': String(isOpen),
@@ -560,7 +560,7 @@ export async function openSettings() {
   applySettingsSkin();
   const items = CATEGORIES.map(categoryRow);
   const wrap = h('div', { class: 'settings-screen' },
-    h('div', { class: 'side-head' }, h('button', { class: 'set-back', 'aria-label': 'Back', onclick: () => { if (openCat) { openCat = null; openSettings(); } else openSide(null); } }, iconEl('back', 22)), h('h3', { class: 'display' }, 'Settings'),
+    h('div', { class: 'side-head' }, h('button', { class: 'set-back', 'aria-label': 'Back', onclick: () => { if (openCat) { openCat = null; openSettings(); } else openSide(null); } }, iconEl('x-back', 22)), h('h3', { class: 'display' }, 'Settings'),
       h('button', { class: 'btn small ghost', onclick: () => { openCat = null; openSide(null); } }, 'Close')),
     profileHero(),
     h('div', { class: 'cat-list' }, items));

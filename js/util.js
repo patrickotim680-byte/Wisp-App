@@ -118,6 +118,18 @@ const CHAT_BUBBLES =
   + '<path fill="currentColor" stroke="none" d="M17.84 8.67A5.48 5.48 0 0 1 19.70 18.45L20.51 20.85A0.57 0.57 0 0 1 20.26 21.05L17.71 19.34A5.48 5.48 0 0 1 13.21 18.36A8.36 8.36 0 0 0 17.84 8.67Z"/>';
 
 const F = {
+  /* settings glyphs, traced from the reference (266 units = one 60px icon) */
+  'x-back': '<g transform="scale(.09023)" stroke-width="20"><path d="M164 70L101 132L164 195"/></g>',
+  'x-camera': '<g transform="scale(.09023)" stroke-width="18"><path d="M58 76L72 57Q75 55 80 55H152Q158 55 160 57L174 76H198Q220 77 220 99V184Q219 205 198 206H62Q42 205 41 184V99Q42 77 64 76Z"/><circle cx="130" cy="137" r="33"/><circle cx="188" cy="103" r="7" fill="currentColor" stroke="none"/></g>',
+  'x-pencil': '<g transform="scale(.09023)" stroke-width="18"><path d="M61 204L64 170L175 59Q183 52 191 59L207 74Q214 83 207 91L95 204ZM157 77L190 110"/></g>',
+  'x-info': '<g transform="scale(.09023)" stroke-width="18"><circle cx="133" cy="134" r="89"/><path d="M133 126V165" stroke-width="17"/><circle cx="133" cy="98" r="13" fill="currentColor" stroke="none"/></g>',
+  'x-person': '<g transform="scale(.09023)" stroke-width="18"><circle cx="130" cy="85" r="43"/><path d="M51 214C53 178 87 156 130 156S207 178 209 214"/></g>',
+  'x-shield': '<g transform="scale(.09023)" stroke-width="18"><path d="M133 36C154 50 185 62 219 66V126C219 174 186 208 133 232C80 208 49 174 49 126V66C82 62 112 50 133 36Z"/><path d="M96 133L122 157L170 108"/></g>',
+  'x-eyeoff': '<g transform="scale(.09023)" stroke-width="18"><path d="M103 61Q116 56 134 56C180 56 215 90 236 131Q215 170 186 190M157 203Q146 206 134 206C86 206 52 172 30 131Q45 102 68 82M45 40L222 218"/><circle cx="133" cy="131" r="30"/></g>',
+  'x-chat': '<g transform="scale(.09023)" stroke-width="18"><path d="M46 222L63 180C49 164 41 146 41 126C41 77 82 41 132 41S224 78 224 126S183 212 132 212Q111 212 95 205Z"/><circle cx="94" cy="126" r="13" fill="currentColor" stroke="none"/><circle cx="132" cy="126" r="13" fill="currentColor" stroke="none"/><circle cx="172" cy="126" r="13" fill="currentColor" stroke="none"/></g>',
+  'x-bell': '<g transform="scale(.09023)" stroke-width="18"><path d="M45 184H217Q222 180 215 174C200 160 198 142 198 117C198 72 170 40 132 40S65 72 65 117C65 142 62 160 47 174Q40 180 45 184Z"/><circle cx="132" cy="37" r="15" fill="currentColor" stroke="none"/><path d="M115 212Q132 228 150 212" stroke-width="15"/></g>',
+  'x-access': '<g transform="scale(.09023)" stroke-width="18"><circle cx="133" cy="50" r="20" fill="currentColor" stroke="none"/><path d="M48 80L104 95Q133 101 162 95L223 77M133 100V149M133 145L101 225M133 145L168 225" stroke-width="18"/><path d="M133 104V148" stroke-width="23"/></g>',
+  'x-next': '<g transform="scale(.09023)" stroke-width="19"><path d="M110 89L157 135L109 182"/></g>',
   /* attach + chat menu glyphs */
   'm-shield-check': '<path d="M12 2.500l8 3v6c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10v-6zM8.500 12l2.500 2.500 4.500-5"/>',
   'm-reply': '<path d="M9 5L4 10l5 5M4 10h9a7 7 0 017 7v2"/>',
