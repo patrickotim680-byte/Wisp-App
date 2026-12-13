@@ -595,7 +595,7 @@ function renderScheduled(body, data) {
       }, 'Edit'),
       h('button', {
         class: 'btn small', onclick: async () => {
-          const when = await promptBox('Send at', { value: new Date(r.send_at).toISOString().slice(0, 16), type: 'datetime-local' });
+          const when = await promptBox('Send at', { value: new Date(new Date(r.send_at) - new Date(r.send_at).getTimezoneOffset() * 60e3).toISOString().slice(0, 16), type: 'datetime-local' });
           if (when) { await upd('scheduled_messages', { send_at: new Date(when).toISOString() }, { id: r.id }); refresh(); }
         },
       }, 'Reschedule'),

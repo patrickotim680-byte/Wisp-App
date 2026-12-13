@@ -805,7 +805,7 @@ function mentionUI() {
 /* ── scheduled send ───────────────────────────────────────────────────── */
 export function scheduleDialog() {
   const text = input().value.trim();
-  const when = h('input', { type: 'datetime-local', value: new Date(Date.now() + 3600e3).toISOString().slice(0, 16) });
+  const when = h('input', { type: 'datetime-local', value: new Date(Date.now() + 3600e3 - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 16) });
   const rep = h('select', {}, h('option', { value: '' }, 'Once'), h('option', { value: 'daily' }, 'Daily'),
     h('option', { value: 'weekdays' }, 'Weekdays'), h('option', { value: 'weekly' }, 'Weekly'));
   const body = h('textarea', { rows: 3 }); body.value = text;
