@@ -773,7 +773,9 @@ function openMsgMenu(m, out, source, point) {
   const host = $('#app') || document.body;
   const r = source.getBoundingClientRect();
   const canEdit = out && !m.attachment && !m.cipher && Date.now() - new Date(m.created_at) < 15 * 60000;
-  const isAdmin = S.members.find(x => x.user_id === S.me.id)?.role !== 'member';
+  // Admin powers exist only in groups. A DM's starter is stored as 'owner', but that gives
+  // no right over the other person's messages.
+  const isAdmin = S.chat?.type !== 'dm' && S.members.find(x => x.user_id === S.me.id)?.role !== 'member';
   const starred = S.starred.has(m.id);
   const act = fn => async () => { closeMsgMenu(); try { await fn(); } catch (e) { oops(e); } };
 
@@ -811,7 +813,7 @@ function openMsgMenu(m, out, source, point) {
       await ins('message_hides', { message_id: m.id, user_id: S.me.id });
       m.hiddenLocal = true; renderThread(false);
     }, 'danger'),
-    (out || isAdmin) && row('m-trash', 'Delete for everyone', async () => { await rpc('delete_for_everyone', { p_message: m.id }); }, 'danger'),
+    ((out && Date.now() - new Date(m.created_at) < 3600e3) || isAdmin) && row('m-trash', 'Delete for everyone', async () => { await rpc('delete_for_everyone', { p_message: m.id }); }, 'danger'),
     !out && row('shield', 'Report message', async () => {
       const reason = await promptBox('Report', { label: 'What is wrong with it?' });
       if (reason) { await ins('reports', { reporter_id: S.me.id, message_id: m.id, user_id: m.sender_id, reason }); toast('Reported.'); }
