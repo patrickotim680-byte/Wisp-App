@@ -64,14 +64,14 @@ dialog#modal, .pop-menu { box-shadow: inset 0 1px 0 #ffffff38, var(--g-edge, 0 0
 #app .input-shell .attach-row .hint { flex: none; max-width: 90px; font-size: 11px; color: #ffffffb0 }
 
 /* Small form dialogs sit in the middle of the screen, sized like the pop menus. */
-dialog#modal:has(> #modal-body > .modal-actions) { margin: auto; width: min(320px, calc(100vw - 48px)); max-width: none; max-height: 80dvh; border-radius: 24px; padding: 0 }
-dialog#modal:has(> #modal-body > .modal-actions)[open] { animation: g-pop .42s var(--g-spring) }
-dialog#modal:has(> #modal-body > .modal-actions) #modal-body { padding: 18px 16px 16px; gap: 12px }
-dialog#modal:has(> #modal-body > .modal-actions) #modal-body::before,
-dialog#modal:has(> #modal-body > .modal-actions) .modal-close { display: none }
-dialog#modal:has(> #modal-body > .modal-actions) label { display: grid; gap: 6px; text-align: left; opacity: .9 }
-dialog#modal:has(> #modal-body > .modal-actions) input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font-size: 16px }
-dialog#modal:has(> #modal-body > .modal-actions) .btn { min-height: 42px; border-radius: 99px; font-size: 15px }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) { margin: auto; width: min(320px, calc(100vw - 48px)); max-width: none; max-height: 80dvh; border-radius: 24px; padding: 0 }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card))[open] { animation: g-pop .42s var(--g-spring) }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) #modal-body { padding: 18px 16px 16px; gap: 12px }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) #modal-body::before,
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) .modal-close { display: none }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) label { display: grid; gap: 6px; text-align: left; opacity: .9 }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font-size: 16px }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) .btn { min-height: 42px; border-radius: 99px; font-size: 15px }
 
 /* New chat fills the screen. */
 dialog#modal:has(> #modal-body > .nc) { margin: 0; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0 }
@@ -90,11 +90,11 @@ dialog#modal, .pop-menu { --accent: inherit; --accent-strong: inherit; --accent-
 .np i { background: var(--accent) }
 
 /* Dialogs share the pop menu's edge, curve and glass. */
-dialog#modal:has(> #modal-body > .modal-actions), .pop-menu { border: 1px solid var(--m-line); border-radius: 26px; background: var(--m-bg); color: var(--m-ink) }
-dialog#modal:has(> #modal-body > .modal-actions) { box-sizing: border-box; width: min(340px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-shadow: 0 24px 60px -14px #000c; overflow-x: hidden }
-dialog#modal:has(> #modal-body > .modal-actions) #modal-body { min-width: 0; grid-template-columns: minmax(0, 1fr) }
-dialog#modal:has(> #modal-body > .modal-actions) input:not([type=checkbox]) { border: 1px solid var(--m-line); border-radius: 16px; background: var(--m-wash); color: var(--m-ink) }
-dialog#modal:has(> #modal-body > .modal-actions) input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; border-color: var(--accent) }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)), .pop-menu { border: 1px solid var(--m-line); border-radius: 26px; background: var(--m-bg); color: var(--m-ink) }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) { box-sizing: border-box; width: min(340px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-shadow: 0 24px 60px -14px #000c; overflow-x: hidden }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) #modal-body { min-width: 0; grid-template-columns: minmax(0, 1fr) }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) input:not([type=checkbox]) { border: 1px solid var(--m-line); border-radius: 16px; background: var(--m-wash); color: var(--m-ink) }
+dialog#modal:has(> #modal-body > .modal-actions):not(:has(.profile-card)) input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; border-color: var(--accent) }
 dialog#modal .btn.ghost { background: var(--m-wash); color: var(--m-ink); border: 1px solid var(--m-line) }
 
 /* Light theme */
