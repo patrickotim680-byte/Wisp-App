@@ -114,7 +114,8 @@ dialog#modal .btn.ghost { background: var(--m-wash); color: var(--m-ink); border
 
 
 /* ═══ voice note player ══════════════════════════════════════════════════
-   one slim row:  ( ▶ )  ▏▎▍▌▍▎▏ waveform  0:06  1×
+   ( ▶ )  ▏▎▍▌▍▎▏ waveform with a playhead line      ( 1× )
+          0:07                              0:18
    tap or drag anywhere on the waveform to jump to that spot. */
 #app .msg .bub .voice { display: flex; align-items: center; gap: 8px; width: min(250px, 66vw); min-width: 0; padding: 0 }
 #app .voice .vn-play {
@@ -124,10 +125,13 @@ dialog#modal .btn.ghost { background: var(--m-wash); color: var(--m-ink); border
 }
 #app .voice .vn-play svg { display: block }
 #app .voice .vn-play:active { transform: scale(0.92) }
-#app .voice .vn-wave { flex: 1; min-width: 0; display: block; height: 24px; color: inherit; cursor: pointer; touch-action: none; outline: none }
-#app .voice .vn-time { flex: none; min-width: 28px; font-size: 11.5px; line-height: 1; font-variant-numeric: tabular-nums; opacity: 0.85 }
+#app .voice .vn-body { flex: 1; min-width: 0; display: grid; gap: 2px }
+#app .voice .vn-wave { display: block; width: 100%; height: 20px; color: inherit; cursor: pointer; touch-action: none; outline: none }
+#app .voice .vn-times { display: flex; justify-content: space-between; gap: 6px }
+#app .voice .vn-time { font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; opacity: 0.85 }
+#app .voice .vn-total { opacity: 0.7 }
 #app .voice .vn-speed {
-  flex: none; min-width: 30px; height: 20px; padding: 0 6px; border: 0; border-radius: 99px; color: inherit;
+  flex: none; min-width: 30px; height: 22px; padding: 0 7px; border: 0; border-radius: 99px; color: inherit;
   font: 700 10.5px/1 var(--font, inherit); font-variant-numeric: tabular-nums; cursor: pointer;
   background: color-mix(in oklab, currentColor 16%, transparent);
 }

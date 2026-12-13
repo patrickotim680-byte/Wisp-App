@@ -537,13 +537,14 @@ const fmtRate = r => `${r}×`;
 function voicePlayer(m, bub) {
   const a = m.attachment || {};
   const id = String(m.id);
-  const BAR = 2, GAP = 2, H = 24;
+  const BAR = 2, GAP = 3, H = 20;
   const cv = h('canvas', { class: 'vn-wave', role: 'slider', 'aria-label': 'Voice message position' });
   const btn = h('button', { class: 'vn-play', type: 'button', 'aria-label': 'Play voice message' });
   btn.innerHTML = VN_PLAY;
-  const time = h('span', { class: 'vn-time' }, dur(a.duration || 0));
+  const time = h('span', { class: 'vn-time' }, '0:00');
+  const tot = h('span', { class: 'vn-time vn-total' }, dur(a.duration || 0));
   const spd = h('button', { class: 'vn-speed', type: 'button', 'aria-label': 'Playback speed' }, fmtRate(vnRate));
-  const row = h('div', { class: 'voice' }, btn, cv, time, spd);
+  const row = h('div', { class: 'voice' }, btn, h('div', { class: 'vn-body' }, cv, h('div', { class: 'vn-times' }, time, tot)), spd);
   bub.append(row);
 
   // Normalise so a quiet recording still reads as a waveform, not a flat line.
@@ -580,10 +581,13 @@ function voicePlayer(m, bub) {
       if (ctx.roundRect) ctx.roundRect(x, y, BAR, bh, BAR / 2); else ctx.rect(x, y, BAR, bh);
       ctx.fill();
     }
-    // playhead dot, so it is obvious where you are and where you are dragging
+    // playhead line, so it is obvious where you are and where you are dragging
     if (isCurrent(id) || dragging) {
       ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.arc(Math.min(cssW - 4, Math.max(4, progress * cssW)), H / 2, 4, 0, Math.PI * 2); ctx.fill();
+      const px = Math.min(cssW - 1, Math.max(1, progress * cssW));
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(px - 1, 0, 2, H, 1); else ctx.rect(px - 1, 0, 2, H);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
     cv.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
@@ -615,13 +619,14 @@ function voicePlayer(m, bub) {
     spd.textContent = fmtRate(vnRate);
     if (on) {
       mine = true;
+      if (total()) tot.textContent = dur(total());
       if (audio.playbackRate !== vnRate) audio.playbackRate = vnRate;
       if (!dragging) {
         draw((audio.currentTime || 0) / (total() || 1));
         time.textContent = dur(audio.currentTime || 0);
       }
       if (playing && !raf) raf = requestAnimationFrame(frame);
-    } else if (mine) { mine = false; draw(0); time.textContent = dur(a.duration || 0); }
+    } else if (mine) { mine = false; draw(0); time.textContent = '0:00'; }
   });
 
   const play = () => playTrack(id, `Voice message · ${S.chat?.name || ''}`, () => attUrl(a))
