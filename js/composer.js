@@ -376,7 +376,60 @@ async function startRec() {
     };
     recUI(held ? 'holding' : 'locked');
     setPauseUI(false);
-    const tick = () => {
+    /* Live waveform: slim rounded bars that glide right-to-left, one bar per
+       BAR_MS. `peaks` (above) stays the per-frame record that is saved with the
+       note; the bars are only the picture of it. Levels attack fast and fall
+       slowly so speech reads as a rhythm instead of flicker, and silence is a
+       quiet row of dots rather than an empty strip. */
+    const BAR_W = 3, GAP = 3, STEP = BAR_W + GAP, BAR_MS = 70;
+    const bars = [];
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    let winMax = 0, level = 0, live = 0, frac = 0, wasPaused = false;
+    let lastBarAt = performance.now(), cvW = 0, cvH = 0, accent = '#fff', accentAt = 0;
+    const pill = (g, x, y, w, hgt) => {
+      g.beginPath();
+      if (g.roundRect) g.roundRect(x, y, w, hgt, w / 2); else g.rect(x, y, w, hgt);
+      g.fill();
+    };
+    const drawWave = (now) => {
+      if (!rec.paused) {
+        if (wasPaused) { lastBarAt = now - frac * BAR_MS; wasPaused = false; }
+        winMax = Math.max(winMax, peaks[peaks.length - 1] || 0);
+        live += (winMax - live) * (winMax > live ? 0.6 : 0.18);
+        let guard = 0;
+        while (now - lastBarAt >= BAR_MS && guard++ < 6) {
+          level += (winMax - level) * (winMax > level ? 0.75 : 0.35);
+          bars.push(level); winMax = 0; lastBarAt += BAR_MS;
+        }
+        if (now - lastBarAt >= BAR_MS) lastBarAt = now;
+        if (bars.length > 700) bars.splice(0, bars.length - 400);
+        frac = Math.min(1, (now - lastBarAt) / BAR_MS);
+      } else wasPaused = true;
+      const w = cv.clientWidth, hh = cv.clientHeight || 32;
+      if (w !== cvW || hh !== cvH) { cvW = w; cvH = hh; cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr); }
+      if (now - accentAt > 500) { accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#fff'; accentAt = now; }
+      const g = cv.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, cvW, cvH);
+      const col = rec.paused ? 'rgba(255,255,255,0.45)' : accent;
+      const shift = (1 - frac) * STEP;
+      const barH = v => BAR_W + (cvH - BAR_W) * Math.pow(Math.min(1, v), 0.62);
+      g.fillStyle = col;
+      for (let k = 0; ; k++) {
+        const x = cvW - BAR_W + shift - (k + 1) * STEP;
+        if (x < -BAR_W) break;
+        const v = bars[bars.length - 1 - k];
+        const bh = barH(v || 0);
+        g.globalAlpha = v === undefined ? 0.28 : 1;
+        pill(g, x, (cvH - bh) / 2, BAR_W, bh);
+      }
+      // the bar being "born" at the right edge follows the voice directly
+      const lh = barH(live);
+      g.globalAlpha = rec.paused ? 1 : 0.35 + 0.65 * frac;
+      pill(g, cvW - BAR_W + shift, (cvH - lh) / 2, BAR_W, lh);
+      g.globalAlpha = 1;
+    };
+    const tick = (now = performance.now()) => {
       if (!rec) return;
       if (!rec.paused) {
         an.getByteTimeDomainData(buf);
@@ -407,12 +460,7 @@ async function startRec() {
         $('#rec-time').textContent = dur((Date.now() - rec.t0 - rec.pausedTotal) / 1000);
       }
       if ($('#rec-strip').hidden) { requestAnimationFrame(tick); return; }   // parked in another chat
-      const w = cv.width = cv.clientWidth, hh = cv.height = 28;
-      const g = cv.getContext('2d');
-      g.clearRect(0, 0, w, hh);
-      g.fillStyle = getComputedStyle(document.body).getPropertyValue(rec.paused ? '--ink-2' : '--accent');
-      const show = peaks.slice(-Math.floor(w / 3));
-      show.forEach((v, i) => { const bh = Math.max(2, v * hh); g.fillRect(i * 3, (hh - bh) / 2, 2, bh); });
+      drawWave(now);
       requestAnimationFrame(tick);
     };
     mr.ondataavailable = e => chunks.push(e.data);

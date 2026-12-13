@@ -193,6 +193,54 @@
   background: none; color: inherit; opacity: 0.7; pointer-events: auto; -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 
+/* ═══ voice recorder ═════════════════════════════════════════════════════
+   Hands-free recording replaces the whole message bar with one pill:
+   [ discard ]  ● 0:07  ▏▎▍▌▍▎▏ waveform  [ pause ]  [ send ]
+   so there is exactly one Send. While the mic is held, the bar stays as it is
+   (the finger is on the mic), and nothing here pulses or flashes. */
+#app .composer:has(.rec-strip.is-locked) .composer-main { display: none; }
+#app .rec-strip {
+  gap: 8px; min-height: 48px; padding: 4px 4px 4px 6px; border-radius: 26px; color: #fff;
+  background: linear-gradient(180deg, #ffffff24, #ffffff0a), #0a0e1666;
+  border: 1px solid #ffffff4d;
+  box-shadow: inset 0 1px 0 #ffffff80, inset 0 -1px 0 #ffffff14, 0 8px 22px -12px #0008;
+  -webkit-backdrop-filter: saturate(150%); backdrop-filter: saturate(150%);
+}
+#app .rec-strip:not(.is-locked) { padding-left: 14px; }
+#app .rec-strip #rec-time { font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 34px; }
+#app .rec-strip #rec-hint { color: #ffffffcc; font-size: 12px; }
+#app .rec-strip #rec-wave {
+  flex: 1; min-width: 40px; height: 32px; display: block;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%); mask-image: linear-gradient(90deg, transparent 0, #000 22%);
+}
+/* a steady red dot with a still halo: recording is on, nothing blinks */
+#app .rec-dot { animation: none; width: 10px; height: 10px; margin-left: 2px; box-shadow: 0 0 0 4px color-mix(in oklab, var(--danger) 26%, transparent); }
+#app .rec-dot.paused { box-shadow: none; }
+#app .rec-strip :is(#rec-pause, #rec-cancel, #rec-send) {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+  padding: 0; border: 0; border-radius: 50%; color: #fff; background: none; box-shadow: none;
+}
+#app .rec-strip #rec-pause { background: #ffffff1f; }
+#app .rec-strip #rec-send { background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 20px -8px var(--accent); width: 42px; height: 42px; }
+#app .rec-strip #rec-send svg { fill: currentColor; stroke: none; transition: transform 0.3s var(--spring); }
+#app .rec-strip #rec-cancel { color: #ffffffd9; }
+#app .rec-strip :is(#rec-pause, #rec-cancel, #rec-send) { transition: transform 0.3s var(--spring), background 0.16s var(--glide), color 0.16s var(--glide); }
+#app .rec-strip :is(#rec-pause, #rec-cancel, #rec-send):active { transform: scale(0.88); }
+#app .rec-strip #rec-send:active svg { transform: translate(2px, -2px) scale(0.92); }
+@media (hover: hover) and (pointer: fine) {
+  #app .rec-strip #rec-cancel:hover { background: color-mix(in oklab, var(--danger) 35%, transparent); color: #fff; }
+  #app .rec-strip #rec-pause:hover { background: #ffffff33; }
+  #app .rec-strip #rec-send:hover { filter: brightness(1.1); }
+}
+/* nothing in the bar is tappable while the mic is still held down */
+#app .rec-strip:not(.is-locked) :is(#rec-pause, #rec-cancel, #rec-send) { display: none; }
+/* held mic: steady red, slightly larger, no glow cycle */
+#app #btn-mic.is-live {
+  animation: none; background: var(--danger); transform: scale(1.1);
+  box-shadow: 0 0 0 5px color-mix(in oklab, var(--danger) 22%, transparent);
+  transition: transform 0.32s var(--spring), box-shadow 0.25s var(--glide), background 0.2s var(--glide);
+}
+
 /* view once: a dashed-ring glyph instead of an emoji; the check draws itself in once */
 @keyframes mm-once-tick { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 #app .viewonce {
