@@ -176,21 +176,32 @@
 }
 #app .msg .bub:has(.media).tight:has(.media-dur) .msg-foot { top: auto; bottom: 7px; }
 
-/* photo with a caption: the picture runs edge to edge (no coloured frame around it),
-   and the words + time share one slim row underneath */
+/* photo with a caption: the photo is the whole bubble. The words and the time sit on a
+   soft dark fade over its lower edge, so there is no coloured bar under the picture.
+   A reply quote / "Forwarded" label rides on a matching fade at the top. */
 #app .msg .bub:has(.media):not(.tight) {
-  display: flex; flex-wrap: wrap; align-items: flex-end;
-  width: min(208px, 58vw); padding: 0; border-radius: 18px; overflow: hidden;
+  display: grid; position: relative; width: min(208px, 58vw); padding: 0; border-radius: 18px; overflow: hidden;
 }
-#app .msg .bub:has(.media):not(.tight) .media { flex: 0 0 100%; width: 100%; border-radius: 0; }
-#app .msg .bub:has(.media):not(.tight) > :is(.cap, .quote, .hint) {
-  max-width: 100%; font-size: 14px; line-height: 1.35;
+#app .msg.out .bub:has(.media):not(.tight), #app .msg.in .bub:has(.media):not(.tight) { background: none; }
+#app .msg .bub:has(.media):not(.tight) > * { grid-area: 1 / 1; min-width: 0; }
+#app .msg .bub:has(.media):not(.tight) > .media { width: 100%; align-self: stretch; border-radius: 0; }
+#app .msg .bub:has(.media):not(.tight) > .cap {
+  align-self: end; z-index: 2; max-width: none; padding: 34px 11px 22px; color: #fff; font-size: 14px; line-height: 1.35;
+  background: linear-gradient(to top, rgba(6, 8, 12, 0.72) 28%, rgba(6, 8, 12, 0));
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
-#app .msg .bub:has(.media):not(.tight) > .cap { flex: 1 1 auto; min-width: 0; padding: 6px 4px 7px 10px; }
-#app .msg .bub:has(.media):not(.tight) > :is(.quote, .hint) { flex: 0 0 100%; padding: 6px 10px; margin: 0; }
-#app .msg .bub:has(.media):not(.tight) .msg-foot {
-  position: static; display: flex; justify-content: flex-end; align-self: flex-end; margin: 0 0 0 auto; padding: 0 10px 7px 2px;
-  background: none; color: inherit; opacity: 0.7; pointer-events: auto; -webkit-backdrop-filter: none; backdrop-filter: none;
+#app .msg .bub:has(.media):not(.tight) > .cap a { color: #fff; text-decoration: underline; }
+/* video duration moves up so the caption never sits on top of it */
+#app .msg .bub:has(.media):not(.tight) .media-dur { bottom: auto; top: 7px; }
+#app .msg .bub:has(.media):not(.tight) > :is(.quote, .hint) {
+  align-self: start; z-index: 2; max-width: none; margin: 0; padding: 8px 11px 26px; border-radius: 0; opacity: 1; color: #fff;
+  font-size: 12.5px; line-height: 1.3; background: linear-gradient(to bottom, rgba(6, 8, 12, 0.66), rgba(6, 8, 12, 0));
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+#app .msg .bub:has(.media):not(.tight) > .msg-foot {
+  position: static; align-self: end; justify-self: end; z-index: 3; display: flex; margin: 0; padding: 0 10px 6px;
+  background: none; color: #fff; opacity: 0.88; pointer-events: auto; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 
 /* ═══ voice recorder ═════════════════════════════════════════════════════
@@ -221,12 +232,11 @@
   padding: 0; border: 0; border-radius: 50%; color: #fff; background: none; box-shadow: none;
 }
 #app .rec-strip #rec-pause { background: #ffffff1f; }
-#app .rec-strip #rec-send { background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 20px -8px var(--accent); width: 42px; height: 42px; }
-#app .rec-strip #rec-send svg { fill: currentColor; stroke: none; transition: transform 0.3s var(--spring); }
+#app .rec-strip #rec-send { background: var(--danger); color: #fff; box-shadow: 0 8px 20px -8px var(--danger); width: 42px; height: 42px; }
+#app .rec-strip #rec-send svg { fill: currentColor; stroke: none; }
 #app .rec-strip #rec-cancel { color: #ffffffd9; }
 #app .rec-strip :is(#rec-pause, #rec-cancel, #rec-send) { transition: transform 0.3s var(--spring), background 0.16s var(--glide), color 0.16s var(--glide); }
 #app .rec-strip :is(#rec-pause, #rec-cancel, #rec-send):active { transform: scale(0.88); }
-#app .rec-strip #rec-send:active svg { transform: translate(2px, -2px) scale(0.92); }
 @media (hover: hover) and (pointer: fine) {
   #app .rec-strip #rec-cancel:hover { background: color-mix(in oklab, var(--danger) 35%, transparent); color: #fff; }
   #app .rec-strip #rec-pause:hover { background: #ffffff33; }
@@ -240,6 +250,58 @@
   box-shadow: 0 0 0 5px color-mix(in oklab, var(--danger) 22%, transparent);
   transition: transform 0.32s var(--spring), box-shadow 0.25s var(--glide), background 0.2s var(--glide);
 }
+
+/* after you stop: the same spot becomes a player — play, drag the waveform to rewind,
+   flip between enhanced and original, then send or discard. No pop-up. */
+#app .composer.is-previewing .composer-main { display: none; }
+#app .rec-preview {
+  display: grid; gap: 8px; padding: 8px; border-radius: 26px; color: #fff;
+  background: linear-gradient(180deg, #ffffff24, #ffffff0a), #0a0e1666;
+  border: 1px solid #ffffff4d;
+  box-shadow: inset 0 1px 0 #ffffff80, inset 0 -1px 0 #ffffff14, 0 8px 22px -12px #0008;
+  -webkit-backdrop-filter: saturate(150%); backdrop-filter: saturate(150%);
+  animation: mm-rp-in 0.44s var(--spring) both;
+}
+#app .rec-preview.is-leaving { animation: mm-rp-out 0.2s var(--glide) both; pointer-events: none; }
+@keyframes mm-rp-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@keyframes mm-rp-out { to { opacity: 0; transform: translateY(8px) scale(0.97); } }
+#app .rec-preview .rp-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#app .rec-preview .rp-actions { justify-content: space-between; }
+#app .rec-preview .rp-btn {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.3s var(--spring), background 0.16s var(--glide);
+}
+#app .rec-preview .rp-btn:active { transform: scale(0.88); }
+#app .rec-preview .rp-play { background: #ffffff26; }
+#app .rec-preview .rp-play svg { fill: currentColor; }
+#app .rec-preview .rp-trash { color: #ffffffd9; }
+#app .rec-preview .rp-send { width: 42px; height: 42px; background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 20px -8px var(--accent); }
+#app .rec-preview .rp-send svg { fill: currentColor; stroke: none; }
+#app .rec-preview .rp-wave { flex: 1; min-width: 0; height: 36px; display: block; cursor: pointer; touch-action: none; border-radius: 8px; outline: none; }
+#app .rec-preview .rp-wave:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#app .rec-preview .rp-time { flex: none; min-width: 72px; text-align: right; font: 600 12.5px/1 var(--font); font-variant-numeric: tabular-nums; opacity: 0.9; }
+#app .rec-preview .rp-ab { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 99px; background: #ffffff1f; }
+#app .rec-preview .rp-ab-thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 99px; background: #ffffff3d;
+  transition: transform 0.4s var(--spring);
+}
+#app .rec-preview .rp-ab.is-original .rp-ab-thumb { transform: translateX(100%); }
+#app .rec-preview .rp-ab-opt {
+  position: relative; border: 0; background: none; color: #fff; padding: 9px 14px; border-radius: 99px; cursor: pointer;
+  font: 600 12.5px/1 var(--font); opacity: 0.68; transition: opacity 0.2s var(--glide);
+}
+#app .rec-preview .rp-ab-opt[aria-pressed="true"] { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  #app .rec-preview .rp-trash:hover { background: color-mix(in oklab, var(--danger) 35%, transparent); color: #fff; }
+  #app .rec-preview .rp-play:hover { background: #ffffff38; }
+  #app .rec-preview .rp-send:hover { filter: brightness(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app .rec-preview, #app .rec-preview.is-leaving { animation: none; }
+  #app .rec-preview .rp-ab-thumb, #app .rec-preview .rp-btn { transition: none; }
+}
+html[data-motion="reduce"] :is(#app .rec-preview, #app .rec-preview.is-leaving) { animation: none; }
 
 /* view once: a dashed-ring glyph instead of an emoji; the check draws itself in once */
 @keyframes mm-once-tick { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

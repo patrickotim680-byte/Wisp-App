@@ -284,6 +284,7 @@ async function createPoll() {
    case, so the intent is remembered and applied the moment recording is
    actually live. */
 let rec = null;
+let preview = null;   // a finished take waiting to be sent: { chatId, chatName, el, audio }
 let starting = false;
 let pendingRelease = null;
 let held = false;
@@ -320,7 +321,7 @@ function openProfileMenu(anchor) {
 }
 
 async function startRec() {
-  if (rec || starting) return;
+  if (rec || starting || preview) return;
   // A recording belongs to the chat it was started in, for its whole life.
   const chatId = S.chat?.chat_id;
   if (!chatId) return;
@@ -529,6 +530,14 @@ function parkRec() {
   }
 }
 function onChatChanged(chatId) {
+  // A voice note waiting to be sent belongs to the chat it was recorded in:
+  // hide the player (and stop its audio) elsewhere, bring it back on return.
+  if (preview) {
+    const here = preview.chatId === chatId;
+    preview.el.hidden = !here;
+    if (!here) preview.audio.pause();
+    $('#composer')?.classList.toggle('is-previewing', here);
+  }
   if (!rec) return;
   if (rec.chatId === chatId) {
     clearTimeout(rec.awayTimer); rec.awayTimer = null;
@@ -545,45 +554,153 @@ function setPauseUI(isPaused) {
   $('#rec-dot')?.classList.toggle('paused', isPaused);
 }
 
-/* Compare + retake, before the enhanced take actually goes out. Only shown
-   for a deliberate Send (hands-free lock mode); the quick hold-and-release
-   gesture still sends instantly, same as the recorder always has. Resolves
-   'send' or null (treated as a retake/discard either way). */
-function showVoicePreview({ enhancedBlob, originalBlob, duration, profile }) {
+/* Preview, right where the recording was: after you stop, the recorder bar
+   turns into a small player. Play / pause, drag the waveform to rewind or skip,
+   flip between the clean take and the untouched original (only when the voice
+   profile changed the sound), then Send or throw it away. Resolves 'send' or
+   null. The quick hold-and-release gesture still sends instantly and never
+   comes through here. */
+function showVoicePreview({ enhancedBlob, originalBlob, duration, wave, chatId, chatName }) {
   return new Promise(resolve => {
     const enhancedUrl = URL.createObjectURL(enhancedBlob);
     const originalUrl = originalBlob ? URL.createObjectURL(originalBlob) : null;
-    const audio = h('audio', { controls: true, preload: 'auto', src: enhancedUrl, class: 'voice-preview-audio' });
-    let hearingOriginal = false;
-    const abBtn = originalUrl ? h('button', {
-      class: 'btn small ghost', type: 'button',
-      onclick: () => {
-        hearingOriginal = !hearingOriginal;
-        const wasPlaying = !audio.paused, t = audio.currentTime;
-        audio.src = hearingOriginal ? originalUrl : enhancedUrl;
-        audio.currentTime = t;
-        if (wasPlaying) audio.play().catch(() => {});
-        abBtn.textContent = hearingOriginal ? 'Hear enhanced' : 'Hear original';
-      },
-    }, 'Hear original') : null;
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.src = enhancedUrl;
+    const total = Math.max(0.1, duration);
+
+    // ── waveform: played bars bright, the rest dim, drag to seek ──
+    const BAR_W = 3, GAP = 3, STEP = BAR_W + GAP;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const peakMax = Math.max(0.05, ...wave);
+    const cv = h('canvas', {
+      class: 'rp-wave', role: 'slider', tabindex: '0', 'aria-label': 'Playback position',
+      'aria-valuemin': '0', 'aria-valuemax': String(Math.round(total)), 'aria-valuenow': '0',
+    });
+    let progress = 0, scrubbing = false, cvW = 0, cvH = 0, accent = '#fff';
+    const draw = () => {
+      const w = cv.clientWidth, hh = cv.clientHeight || 36;
+      if (!w) return;
+      if (w !== cvW || hh !== cvH) { cvW = w; cvH = hh; cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr); accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#fff'; }
+      const g = cv.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, hh);
+      const n = Math.max(1, Math.floor((w + GAP) / STEP));
+      const x0 = (w - (n * STEP - GAP)) / 2;
+      for (let i = 0; i < n; i++) {
+        const a = Math.floor(i * wave.length / n), b = Math.max(a + 1, Math.floor((i + 1) * wave.length / n));
+        let v = 0;
+        for (let k = a; k < b && k < wave.length; k++) v = Math.max(v, wave[k]);
+        const bh = BAR_W + (hh - BAR_W) * Math.pow(Math.min(1, v / peakMax), 0.8);
+        g.fillStyle = (i + 0.5) / n <= progress ? accent : 'rgba(255,255,255,0.4)';
+        g.beginPath();
+        if (g.roundRect) g.roundRect(x0 + i * STEP, (hh - bh) / 2, BAR_W, bh, BAR_W / 2); else g.rect(x0 + i * STEP, (hh - bh) / 2, BAR_W, bh);
+        g.fill();
+      }
+    };
+    const setProgress = p => {
+      progress = Math.min(1, Math.max(0, p));
+      cv.setAttribute('aria-valuenow', String(Math.round(progress * total)));
+      timeEl.textContent = `${dur(progress * total)} / ${dur(total)}`;
+      draw();
+    };
+    const seekTo = p => {
+      setProgress(p);
+      try { audio.currentTime = progress * total; } catch { /* metadata not ready yet */ }
+    };
+    const fromPointer = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+    cv.addEventListener('pointerdown', e => { scrubbing = true; cv.setPointerCapture?.(e.pointerId); seekTo(fromPointer(e)); });
+    cv.addEventListener('pointermove', e => { if (scrubbing) seekTo(fromPointer(e)); });
+    const endScrub = () => { scrubbing = false; };
+    cv.addEventListener('pointerup', endScrub);
+    cv.addEventListener('pointercancel', endScrub);
+    cv.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); seekTo(progress - 2 / total); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); seekTo(progress + 2 / total); }
+      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); }
+    });
+
+    // ── transport ──
+    const timeEl = h('span', { class: 'rp-time' }, `0:00 / ${dur(total)}`);
+    const playBtn = h('button', { class: 'rp-btn rp-play', type: 'button', 'aria-label': 'Play' });
+    const paintPlay = () => {
+      const playing = !audio.paused;
+      playBtn.innerHTML = icon(playing ? 'pause' : 'play', 20);
+      playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    };
+    const toggle = () => { audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
+    playBtn.onclick = toggle;
+    let raf = 0;
+    const loop = () => {
+      if (!scrubbing) setProgress(audio.currentTime / total);
+      raf = audio.paused ? 0 : requestAnimationFrame(loop);
+    };
+    audio.addEventListener('play', () => { paintPlay(); if (!raf) raf = requestAnimationFrame(loop); });
+    audio.addEventListener('pause', paintPlay);
+    audio.addEventListener('ended', () => { audio.currentTime = 0; setProgress(0); paintPlay(); });
+    paintPlay();
+
+    // ── clean ⇄ original ──
+    let hearingOriginal = false, ab = null;
+    if (originalUrl) {
+      const thumb = h('span', { class: 'rp-ab-thumb', 'aria-hidden': 'true' });
+      const mk = (label, orig) => h('button', {
+        class: 'rp-ab-opt', type: 'button', 'aria-pressed': String(orig === hearingOriginal),
+        onclick: () => {
+          if (hearingOriginal === orig) return;
+          hearingOriginal = orig;
+          const t = audio.currentTime, was = !audio.paused;
+          audio.src = orig ? originalUrl : enhancedUrl;
+          audio.addEventListener('loadedmetadata', () => {
+            try { audio.currentTime = t; } catch { /* ignore */ }
+            if (was) audio.play().catch(() => {});
+          }, { once: true });
+          ab.classList.toggle('is-original', orig);
+          ab.querySelectorAll('.rp-ab-opt').forEach(b => b.setAttribute('aria-pressed', String((b === ab.children[orig ? 2 : 1]))));
+        },
+      }, label);
+      ab = h('div', { class: 'rp-ab', role: 'group', 'aria-label': 'Which version to hear' }, thumb, mk('Enhanced', false), mk('Original', true));
+    }
+
+    // ── finish ──
+    const trash = h('button', { class: 'rp-btn rp-trash', type: 'button', title: 'Discard', 'aria-label': 'Discard voice note' });
+    trash.innerHTML = icon('trash', 20);
+    const sendBtn = h('button', { class: 'rp-btn rp-send', type: 'button', title: 'Send', 'aria-label': 'Send voice note' });
+    sendBtn.innerHTML = icon('send', 20);
+
+    const el = h('div', { class: 'rec-preview' + (ab ? ' has-ab' : ''), role: 'group', 'aria-label': 'Voice note preview' },
+      ab
+        ? [h('div', { class: 'rp-row' }, playBtn, cv, timeEl),
+          h('div', { class: 'rp-row rp-actions' }, trash, ab, sendBtn)]
+        : h('div', { class: 'rp-row' }, trash, playBtn, cv, timeEl, sendBtn));
+
+    const composer = $('#composer');
     let done = false;
     const finish = val => {
       if (done) return;
       done = true;
+      cancelAnimationFrame(raf);
+      audio.pause(); audio.removeAttribute('src'); audio.load();
       URL.revokeObjectURL(enhancedUrl);
       if (originalUrl) URL.revokeObjectURL(originalUrl);
-      closeModal();
+      preview = null;
+      composer?.classList.remove('is-previewing');
+      ro.disconnect();
+      el.classList.add('is-leaving');
+      setTimeout(() => el.remove(), 220);
       resolve(val);
     };
-    const dlg = modal(
-      h('h3', { class: 'display', text: 'Preview voice note' }),
-      h('p', { class: 'hint', text: `${profile.label} · ${dur(duration)}` }),
-      audio,
-      h('div', { class: 'modal-actions' },
-        abBtn,
-        h('button', { class: 'btn ghost', onclick: () => finish(null) }, 'Retake'),
-        h('button', { class: 'btn primary', onclick: () => finish('send') }, 'Send')));
-    dlg.addEventListener('close', () => finish(null), { once: true });
+    trash.onclick = () => finish(null);
+    sendBtn.onclick = () => finish('send');
+
+    const inThisChat = S.chat?.chat_id === chatId;
+    el.hidden = !inThisChat;
+    composer?.classList.toggle('is-previewing', inThisChat);
+    $('#rec-strip')?.after(el);
+    preview = { chatId, chatName, el, audio };
+    const ro = new ResizeObserver(draw);
+    ro.observe(cv);
+    requestAnimationFrame(draw);
   });
 }
 
@@ -591,7 +708,7 @@ async function stopRec(sendIt, { instant = false } = {}) {
   if (!rec) return;
   const {
     mr, stream, processedStream, graphCleanup, origMr, origChunks, chunks, peaks,
-    t0, ctx, ownCtx, pausedTotal, paused, pausedAt, noiseLevel, profileId, chatId, awayTimer,
+    t0, ctx, ownCtx, pausedTotal, paused, pausedAt, noiseLevel, chatId, awayTimer,
   } = rec;
   clearTimeout(awayTimer);
   rec = null;
@@ -614,10 +731,9 @@ async function stopRec(sendIt, { instant = false } = {}) {
   const wave = [];
   for (let i = 0; i < peaks.length; i += step) wave.push(+peaks.slice(i, i + step).reduce((a, b) => Math.max(a, b), 0).toFixed(2));
 
-  if (origMr && !instant) {
-    const profile = VOICE_PROFILES.find(p => p.id === profileId) || VOICE_PROFILES[0];
-    const originalBlob = new Blob(origChunks, { type: origMr.mimeType });
-    const action = await showVoicePreview({ enhancedBlob: blob, originalBlob, duration, profile });
+  if (!instant) {
+    const originalBlob = origMr ? new Blob(origChunks, { type: origMr.mimeType }) : null;
+    const action = await showVoicePreview({ enhancedBlob: blob, originalBlob, duration, wave, chatId, chatName: S.chats.find(c => c.chat_id === chatId)?.name || 'another chat' });
     if (action !== 'send') { toast('Discarded.'); return; }
   }
   // Always the chat it was recorded in, never whichever one happens to be open.
@@ -637,6 +753,11 @@ function wireMic() {
     if (rec && rec.chatId !== S.chat.chat_id) {   // a take is parked in another chat
       e.preventDefault();
       toast(`A voice note is paused in ${rec.chatName}. Finish or discard it there first.`);
+      return;
+    }
+    if (preview) {                               // a finished take is waiting to be sent
+      e.preventDefault();
+      toast(`A voice note is waiting in ${preview.chatName}. Send or discard it there first.`);
       return;
     }
     if (rec || starting) return;                 // already going, hands-free

@@ -147,6 +147,7 @@ const F = {
   'm-bell-off': '<path d="M3.500 3l17 18M8 6a6 6 0 0110 4.500V15M6 10v6l-2 2.500h13M10 21.500h4M12 2.500v2"/>',
   'm-archive': '<rect x="3" y="3.500" width="18" height="5" rx="1.500"/><path d="M4.500 8.500V18a2.500 2.500 0 002.500 2.500h10a2.500 2.500 0 002.500-2.500V8.500M9.500 13h5"/>',
   'm-check': '<path d="M4 12.500l5 5L20 6.500"/>',
+  'm-stop': '<rect x="6.500" y="6.500" width="11" height="11" rx="2.800" fill="currentColor" stroke="none"/>',
   /* view-once: a dashed ring with a "1" (waiting to be opened), and the same
      ring with a check (already opened). pathLength lets CSS draw the check in. */
   'm-once': '<circle cx="12" cy="12" r="9.200" stroke-width="1.800" stroke-dasharray="2.100 3.150"/><path d="M10.300 9.700l2-1.500v7.600"/>',
