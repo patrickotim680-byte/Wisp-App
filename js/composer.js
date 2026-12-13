@@ -185,7 +185,7 @@ export function renderAttachRow() {
     }
     row.append(thumb);
   });
-  if (S.pending.length) row.append(h('small', { class: 'hint' }, 'Caption goes in the message box. Tap a photo for view-once.'));
+  if (S.pending.length) row.append(h('small', { class: 'hint' }, 'Tap a photo for view once'));
   syncComposer();
 }
 

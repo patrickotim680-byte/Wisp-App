@@ -945,12 +945,27 @@ export function renderPinStrip() {
 }
 
 function openPinList(pins) {
-  modal(h('h3', { class: 'display' }, `Pinned in this chat`),
-    h('div', { class: 'stack' }, [...pins].reverse().map(p => h('button', {
-      class: 'result', onclick: () => { closeModal(); jumpTo(p.id); },
-    }, h('b', {}, nameOf(p.sender_id)), h('span', {}, previewOf(p).slice(0, 140)),
-      h('small', {}, new Date(p.created_at).toLocaleString())))),
-    h('div', { class: 'modal-actions' }, h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')));
+  const icons = { image: 'image', video: 'video', voice: 'mic', audio: 'mic', call: 'call' };
+  const row = p => {
+    const face = h('span', { class: 'pl-face', 'aria-hidden': 'true' }, iconEl(icons[p.kind] || 'pin', 18));
+    if ((p.kind === 'image' || p.kind === 'video') && p.attachment) {
+      thumbUrl(p.attachment).then(src => {
+        if (!src) return;
+        const img = h('img', { alt: '' });
+        img.onload = () => face.replaceChildren(img);   // keep the icon if it can't be shown
+        img.src = src;
+      }).catch(() => {});
+    }
+    const at = new Date(p.created_at);
+    return h('button', { class: 'pl-row', type: 'button', onclick: () => { closeModal(); jumpTo(p.id); } },
+      face,
+      h('span', { class: 'pl-txt' },
+        h('span', { class: 'pl-top' }, h('b', {}, p.sender_id === S.me?.id ? 'You' : nameOf(p.sender_id)),
+          h('small', {}, at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))),
+        h('span', { class: 'pl-prev' }, previewOf(p).slice(0, 140))));
+  };
+  modal(h('h3', { class: 'display' }, `${pins.length} pinned`),
+    h('div', { class: 'pl-list' }, [...pins].reverse().map(row)));
 }
 
 export function setReply(m) {

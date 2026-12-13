@@ -448,7 +448,6 @@ export function popMenu(items, opts = {}) {
   scrim.append(menu);
   document.body.append(scrim);
   placePop(menu, opts);
-  pullPop(menu);
   openPop = scrim;
   pushLayer('pop', closePop);
   requestAnimationFrame(() => scrim.classList.add('is-open'));
@@ -458,39 +457,6 @@ export function popMenu(items, opts = {}) {
 
 /* Rubber-band pull for menus with nothing to scroll. Taller menus keep the
    browser's own scrolling, momentum and edge bounce. */
-function pullPop(menu) {
-  if (menu.scrollHeight > menu.clientHeight + 1) return;
-  if (document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  menu.classList.add('can-pull');
-  let id = null, start = 0, pulled = false;
-  menu.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse' || id !== null) return;
-    id = e.pointerId; start = e.clientY; pulled = false;
-  });
-  menu.addEventListener('pointermove', e => {
-    if (e.pointerId !== id) return;
-    const d = e.clientY - start;
-    if (!pulled && Math.abs(d) < 8) return;
-    pulled = true;
-    menu.classList.add('is-pulling');
-    // follows the finger at first, then resists harder, never past 60px
-    menu.style.translate = `0 ${Math.sign(d) * 60 * (1 - 1 / (Math.abs(d) * 0.55 / 60 + 1))}px`;
-  });
-  const release = e => {
-    if (e.pointerId !== id) return;
-    id = null;
-    menu.classList.remove('is-pulling');
-    menu.style.translate = '';
-    // only the click born from this drag is ignored, not a later tap
-    if (pulled) setTimeout(() => { pulled = false; }, 0);
-  };
-  menu.addEventListener('pointerup', release);
-  menu.addEventListener('pointercancel', release);
-  menu.addEventListener('click', e => {
-    if (pulled) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
-}
-
 function placePop(menu, { x, y, anchor }) {
   const pad = 12;
   const r = anchor?.getBoundingClientRect?.();
@@ -533,6 +499,53 @@ export function longPress(el, fn, ms = 460) {
   el.addEventListener('pointerup', stop, { passive: true });
   el.addEventListener('pointercancel', stop, { passive: true });
 }
+
+/* Press and slide: the item under the finger grows, the rest step back, and
+   lifting picks it. Listens on window so a long-press can carry straight on
+   into the menu it opened without lifting. */
+let scrub = null;
+const hotAt = t => {
+  const el = document.elementFromPoint(t.clientX, t.clientY)?.closest('.pop-item');
+  return el && openPop.contains(el) ? el : null;
+};
+function heat(el) {
+  if (el === scrub.hot) return;
+  scrub.hot?.classList.remove('is-hot');
+  el?.classList.add('is-hot');
+  openPop.querySelector('.pop-menu').classList.toggle('is-scrub', !!el);
+  if (el && scrub.moved) navigator.vibrate?.(5);
+  scrub.hot = el;
+}
+globalThis.addEventListener('touchstart', e => {
+  scrub = null;
+  if (!openPop || !e.target.closest?.('.pop-menu')) return;
+  const t = e.touches[0];
+  scrub = { x: t.clientX, y: t.clientY, hot: null, moved: false };
+  heat(hotAt(t));
+}, { passive: true, capture: true });
+globalThis.addEventListener('touchmove', e => {
+  if (!openPop) return;
+  const t = e.touches[0], menu = openPop.querySelector('.pop-menu');
+  if (menu.scrollHeight > menu.clientHeight + 1) { if (scrub) heat(null); scrub = null; return; }
+  scrub ||= { x: t.clientX, y: t.clientY, hot: null, moved: false };
+  if (e.cancelable) e.preventDefault();
+  e.stopPropagation();
+  if (Math.hypot(t.clientX - scrub.x, t.clientY - scrub.y) > 12) scrub.moved = true;
+  if (scrub.moved) heat(hotAt(t));
+}, { passive: false, capture: true });
+const lift = e => {
+  if (!scrub || !openPop) { scrub = null; return; }
+  const { hot, moved } = scrub;
+  heat(null);
+  scrub = null;
+  if (!moved || e.type === 'touchcancel') return;    // a plain tap clicks by itself
+  if (e.cancelable) e.preventDefault();
+  const pressed = e.target.closest?.('[data-pressed]');
+  if (pressed) delete pressed.dataset.pressed;
+  hot?.click();
+};
+globalThis.addEventListener('touchend', lift, { passive: false, capture: true });
+globalThis.addEventListener('touchcancel', lift, { capture: true });
 
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && openPop) { e.stopPropagation(); closePop(); }
