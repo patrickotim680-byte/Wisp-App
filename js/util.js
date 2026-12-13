@@ -508,13 +508,42 @@ const hotAt = t => {
   const el = document.elementFromPoint(t.clientX, t.clientY)?.closest('.pop-item');
   return el && openPop.contains(el) ? el : null;
 };
+/* One highlight that glides between items, like a drop of liquid. */
 function heat(el) {
   if (el === scrub.hot) return;
+  const menu = openPop.querySelector('.pop-menu');
+  const glide = menu.querySelector('.pop-glide') || menu.appendChild(h('i', { class: 'pop-glide', 'aria-hidden': 'true' }));
   scrub.hot?.classList.remove('is-hot');
   el?.classList.add('is-hot');
-  openPop.querySelector('.pop-menu').classList.toggle('is-scrub', !!el);
-  if (el && scrub.moved) navigator.vibrate?.(5);
+  menu.classList.toggle('is-scrub', !!el);
+  if (el) {
+    // first appearance lands in place; after that it travels
+    const first = !glide.style.height;
+    if (first) glide.style.transition = 'none';
+    Object.assign(glide.style, { width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, translate: `${el.offsetLeft}px ${el.offsetTop}px` });
+    if (first) { void glide.offsetWidth; glide.style.transition = ''; }
+    if (scrub.moved) navigator.vibrate?.(5);
+  }
   scrub.hot = el;
+}
+/* Size and light follow the finger continuously, not item by item, and the
+   whole menu leans a little when the finger runs past its top or bottom. */
+function flow(y) {
+  const menu = openPop.querySelector('.pop-menu'), r = menu.getBoundingClientRect();
+  for (const it of menu.querySelectorAll('.pop-item')) {
+    const near = Math.max(0, 1 - Math.abs(y - r.top - it.offsetTop - it.offsetHeight / 2) / 110);
+    const k = near * near * (3 - 2 * near);
+    it.style.scale = scrub.hot ? String(0.94 + 0.12 * k) : '';
+    it.style.opacity = scrub.hot ? String(0.55 + 0.45 * k) : '';
+  }
+  const over = y < r.top ? y - r.top : y > r.bottom ? y - r.bottom : 0;
+  menu.style.translate = over ? `0 ${Math.sign(over) * 14 * (1 - 1 / (Math.abs(over) / 60 + 1))}px` : '';
+}
+function settle() {
+  const menu = openPop?.querySelector('.pop-menu');
+  if (!menu) return;
+  menu.style.translate = '';
+  for (const it of menu.querySelectorAll('.pop-item')) it.style.scale = it.style.opacity = '';
 }
 globalThis.addEventListener('touchstart', e => {
   scrub = null;
@@ -522,6 +551,7 @@ globalThis.addEventListener('touchstart', e => {
   const t = e.touches[0];
   scrub = { x: t.clientX, y: t.clientY, hot: null, moved: false };
   heat(hotAt(t));
+  flow(t.clientY);
 }, { passive: true, capture: true });
 globalThis.addEventListener('touchmove', e => {
   if (!openPop) return;
@@ -531,12 +561,13 @@ globalThis.addEventListener('touchmove', e => {
   if (e.cancelable) e.preventDefault();
   e.stopPropagation();
   if (Math.hypot(t.clientX - scrub.x, t.clientY - scrub.y) > 12) scrub.moved = true;
-  if (scrub.moved) heat(hotAt(t));
+  if (scrub.moved) { heat(hotAt(t)); flow(t.clientY); }
 }, { passive: false, capture: true });
 const lift = e => {
   if (!scrub || !openPop) { scrub = null; return; }
   const { hot, moved } = scrub;
   heat(null);
+  settle();
   scrub = null;
   if (!moved || e.type === 'touchcancel') return;    // a plain tap clicks by itself
   if (e.cancelable) e.preventDefault();
