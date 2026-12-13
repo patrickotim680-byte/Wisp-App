@@ -397,9 +397,9 @@ function renderBody(m, bub) {
   const a = m.attachment;
   if (m.view_once && m.sender_id !== S.me.id) {
     const seen = (m.meta?.viewed_by || []).includes(S.me.id);
-    if (seen) return void bub.append(h('div', { class: 'viewonce' }, '👁 Opened'));
+    if (seen) return void bub.append(h('div', { class: 'viewonce' }, iconEl('m-once-done', 18), h('span', {}, 'Opened')));
     return void bub.append(h('button', {
-      class: 'btn small', onclick: async e => {
+      class: 'btn small once-btn', onclick: async e => {
         e.stopPropagation();
         await rpc('mark_view_once_seen', { p_message: m.id });
         const url = await attUrl(a);
@@ -408,7 +408,7 @@ function renderBody(m, bub) {
           h('p', { class: 'hint' }, 'This closes for good when you dismiss it.'),
           h('div', { class: 'modal-actions' }, h('button', { class: 'btn primary', onclick: closeModal }, 'Done')));
       },
-    }, '👁 View once media'));
+    }, iconEl('m-once', 16), h('span', {}, 'View once media')));
   }
 
   switch (m.kind) {

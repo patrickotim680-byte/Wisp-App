@@ -176,16 +176,35 @@
 }
 #app .msg .bub:has(.media).tight:has(.media-dur) .msg-foot { top: auto; bottom: 7px; }
 
-/* photo with a caption: the picture sits inset in the bubble, the time sits with the words */
-#app .msg .bub:has(.media):not(.tight) { padding: 3px; border-radius: 18px; }
-#app .msg .bub:has(.media):not(.tight) > :is(.cap, .quote, .hint) {
-  padding: 6px 8px 0; max-width: min(208px, 58vw); font-size: 14px; line-height: 1.35;
+/* photo with a caption: the picture runs edge to edge (no coloured frame around it),
+   and the words + time share one slim row underneath */
+#app .msg .bub:has(.media):not(.tight) {
+  display: flex; flex-wrap: wrap; align-items: flex-end;
+  width: min(208px, 58vw); padding: 0; border-radius: 18px; overflow: hidden;
 }
-#app .msg .bub:has(.media):not(.tight) > :is(.quote, .hint) { padding-bottom: 6px; margin: 0 0 3px; }
+#app .msg .bub:has(.media):not(.tight) .media { flex: 0 0 100%; width: 100%; border-radius: 0; }
+#app .msg .bub:has(.media):not(.tight) > :is(.cap, .quote, .hint) {
+  max-width: 100%; font-size: 14px; line-height: 1.35;
+}
+#app .msg .bub:has(.media):not(.tight) > .cap { flex: 1 1 auto; min-width: 0; padding: 6px 4px 7px 10px; }
+#app .msg .bub:has(.media):not(.tight) > :is(.quote, .hint) { flex: 0 0 100%; padding: 6px 10px; margin: 0; }
 #app .msg .bub:has(.media):not(.tight) .msg-foot {
-  position: static; display: flex; justify-content: flex-end; margin: 0; padding: 1px 7px 3px;
+  position: static; display: flex; justify-content: flex-end; align-self: flex-end; margin: 0 0 0 auto; padding: 0 10px 7px 2px;
   background: none; color: inherit; opacity: 0.7; pointer-events: auto; -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+
+/* view once: a dashed-ring glyph instead of an emoji; the check draws itself in once */
+@keyframes mm-once-tick { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+#app .viewonce {
+  display: inline-flex; align-items: center; gap: 8px; font-style: normal; font-weight: 540; font-size: 13.5px;
+  letter-spacing: 0.01em; opacity: 0.88; padding: 1px 2px;
+}
+#app .viewonce svg { flex: none; opacity: 0.9; }
+#app .viewonce .once-tick { stroke-dasharray: 1; stroke-dashoffset: 0; animation: mm-once-tick 0.55s 0.12s var(--glide) backwards; }
+#app .once-btn { display: inline-flex; align-items: center; gap: 8px; }
+#app .once-btn svg { flex: none; }
+@media (prefers-reduced-motion: reduce) { #app .viewonce .once-tick { animation: none; } }
+html[data-motion="reduce"] #app .viewonce .once-tick { animation: none; }
 
 /* documents: one slim row */
 #app .msg .doc-row {
