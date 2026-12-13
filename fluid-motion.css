@@ -1,0 +1,30 @@
+/* Scroll-linked and light effects for js/fluid-motion.js */
+dialog#modal::backdrop { opacity: calc(1 - var(--drag, 0)) }
+#list-body .row:active { background-image: radial-gradient(140px circle at var(--gx, 50%) var(--gy, 50%), rgb(128 128 128 / .22), transparent) }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    #conv-inner { timeline-scope: --thread }
+    #thread { scroll-timeline: --thread block }
+    #thread-wall { animation: fm-parallax linear both; animation-timeline: --thread }
+    #list-pane { timeline-scope: --list }
+    #list-body { scroll-timeline: --list block }
+    #list-title { transform-origin: left center; animation: fm-title linear both; animation-timeline: --list; animation-range: 0 90px }
+  }
+}
+@keyframes fm-parallax { from { transform: scale(1.06) translateY(1.5%) } to { transform: scale(1.06) translateY(-1.5%) } }
+@keyframes fm-title { to { transform: scale(.78) } }
+
+/* Particles, progressive blur, sheet tint, glass edge, date chips */
+.fm-dot { position: fixed; width: 7px; height: 7px; margin: -3px; border-radius: 50%; background: var(--accent); pointer-events: none; z-index: 60 }
+#conv-inner .conv-head { position: relative; z-index: 3 }
+#conv-inner .conv-head::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; pointer-events: none;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  mask-image: linear-gradient(#000, transparent); -webkit-mask-image: linear-gradient(#000, transparent) }
+dialog#modal::backdrop { background: color-mix(in oklab, var(--accent) 16%, #0007) }
+dialog#modal, .pop-menu { box-shadow: inset 0 1px 0 #ffffff38, var(--g-edge, 0 0 #0000), 0 30px 70px -20px #0009 }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    #thread .day-sep { animation: fm-chip linear both; animation-timeline: view(); animation-range: exit -30px exit 100% }
+  }
+}
+@keyframes fm-chip { to { transform: scale(.75); opacity: .4 } }

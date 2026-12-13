@@ -50,10 +50,10 @@
 // v52: Back button / gesture steps out of chat, panels, menus and viewers (js/nav.js).
 // v53/v54: rebrand Wisp -> STAY (new logo/icons). Old 'wisp-*' and 'zoviq-*' caches are dropped by activate.
 // v55: new-chat sheet redesigned (sheets.css + js/chats.js newChatSheet).
-const CACHE_VERSION = 'stay-shell-v55';
+const CACHE_VERSION = 'stay-shell-v57';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
-  '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/manifest.webmanifest',
+  '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/fluid-motion.css', '/js/fluid-motion.js', '/manifest.webmanifest',
   '/js/app.js', '/js/nav.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/call-denoiser.js', '/js/chats.js', '/js/composer.js',
   '/js/crypto.js', '/js/gallery.js', '/js/spring.js', '/js/media-browser.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/motion.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',

@@ -148,6 +148,7 @@ export function renderChatList() {
       : h('div', { class: 'av' }, initials(c.name));
     const row = h('button', {
       class: 'row' + (S.chat?.chat_id === c.chat_id ? ' is-on' : ''),
+      'data-id': c.chat_id,
       // A long press that opened the menu must not also open the chat when the
       // finger lifts — longPress() flags the element, this clears the flag.
       onclick: e => {
