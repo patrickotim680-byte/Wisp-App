@@ -28,3 +28,7 @@ dialog#modal, .pop-menu { box-shadow: inset 0 1px 0 #ffffff38, var(--g-edge, 0 0
   }
 }
 @keyframes fm-chip { to { transform: scale(.75); opacity: .4 } }
+
+/* New chat search: one ring around the whole field, not a box inside it. */
+.nc-search input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important }
+.nc-search:focus-within { border-color: var(--accent) }

@@ -144,7 +144,7 @@ export function renderChatList() {
     const p = person(c.other_id);
     const photo = chatPhoto(c);
     const av = photo
-      ? h('img', { class: 'av', src: photo, alt: '' })
+      ? h('img', { class: 'av', src: photo, alt: '', decoding: 'sync' })
       : h('div', { class: 'av' }, initials(c.name));
     const row = h('button', {
       class: 'row' + (S.chat?.chat_id === c.chat_id ? ' is-on' : ''),

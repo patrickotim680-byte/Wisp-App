@@ -189,13 +189,6 @@ list?.addEventListener('pointerdown', e => {
   row.style.setProperty('--gy', `${e.clientY - r.top}px`);
 });
 
-/* 9. Blur-up: images that were still loading resolve from soft to sharp. */
-document.addEventListener('load', e => {
-  const i = e.target;
-  if (i.tagName === 'IMG' && !off() && performance.now() > 3000 && !i.closest('#modal'))
-    i.animate([{ filter: 'blur(10px)', opacity: 0.4 }, { filter: 'blur(0)', opacity: 1 }], { duration: 350, easing: 'ease-out' });
-}, true);
-
 /* Photo grows from where it was tapped into the profile card or full viewer. */
 let origin = null;
 document.addEventListener('click', e => {

@@ -20,7 +20,11 @@ function busy(form) {
   const b = form.querySelector('button[type="submit"]');
   b?.classList.add('is-busy');
   b?.setAttribute('aria-busy', 'true');
-  return () => { b?.classList.remove('is-busy'); b?.removeAttribute('aria-busy'); };
+  // Progress is named on the button that was tapped, not in the error line.
+  const span = b?.querySelector('span'), label = span?.textContent;
+  const doing = { 'form-in': 'Signing in…', 'form-up': 'Creating account…' }[form.id];
+  if (span && doing) span.textContent = doing;
+  return () => { if (span) span.textContent = label; b?.classList.remove('is-busy'); b?.removeAttribute('aria-busy'); };
 }
 const withBusy = fn => async e => { const done = busy(e.target); try { return await fn(e); } finally { done(); } };
 
@@ -82,7 +86,7 @@ export function mountAuthUI() {
     e.preventDefault();
     flagField(e.target);
     const f = new FormData(e.target);
-    msg('Signing in…');
+    msg('');
     const { error } = await sb.auth.signInWithPassword({
       email: f.get('email').trim(), password: f.get('password') });
     if (error) {
@@ -103,7 +107,7 @@ export function mountAuthUI() {
     e.preventDefault();
     flagField(e.target);
     const f = new FormData(e.target);
-    msg('Creating account…');
+    msg('');
     const { data, error } = await sb.auth.signUp({
       email: f.get('email').trim(), password: f.get('password'),
       options: { data: { display_name: f.get('display_name') }, emailRedirectTo: location.origin },
