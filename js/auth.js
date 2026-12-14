@@ -162,14 +162,15 @@ export function mountAuthUI() {
 export async function loadMe() {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return null;
-  let [profile] = await sel('profiles', { eq: { id: user.id } });
+  let [profile] = await sel('profiles', { select: 'id, display_name, photo_url, about, created_at, updated_at', eq: { id: user.id } });
   if (!profile) {   // handles the rare case where the signup trigger ran late
     await sb.from('profiles').insert({ id: user.id, email: user.email || null, display_name: user.user_metadata?.display_name || user.email?.split('@')[0] || 'New user' });
-    [profile] = await sel('profiles', { eq: { id: user.id } });
+    [profile] = await sel('profiles', { select: 'id, display_name, photo_url, about, created_at, updated_at', eq: { id: user.id } });
   }
   let [settings] = await sel('user_settings', { eq: { user_id: user.id } });
   if (!settings) { await sb.from('user_settings').insert({ user_id: user.id }); [settings] = await sel('user_settings', { eq: { user_id: user.id } }); }
   S.me = profile; S.settings = settings;
+  profile.email = user.email || null;
   S.phone = user.phone ? '+' + user.phone : null;   // private: kept out of profiles
   applySettings();
   return profile;
