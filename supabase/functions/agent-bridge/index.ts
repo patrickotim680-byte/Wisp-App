@@ -17,7 +17,9 @@ const SERVICE_ROLE = Deno.env.get('SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_
 const WEBHOOK_SECRET = Deno.env.get('AGENT_WEBHOOK_SECRET') ?? '';
 const MAX_AGENTS_PER_USER = 3;
 const MAX_REPLY = 4000;
-const MAX_MEDIA = 15 * 1024 * 1024;
+const MAX_MEDIA = 50 * 1024 * 1024;
+const MAX_FILES = 5;
+const MAX_FILES_BYTES = 8 * 1024 * 1024;
 const MEDIA_KINDS = new Set(['image', 'audio', 'voice', 'video', 'document']);
 
 const db = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
@@ -97,6 +99,33 @@ async function post(chatId: string, agentProfile: string, body: string, clientId
   if (error && error.code !== '23505') console.error('agent reply insert failed', error);  // 23505 = webhook retry
 }
 
+// Files the agent returns are stored like any chat upload, under this chat's folder.
+async function postFiles(chatId: string, agentProfile: string, files: any[], msgId: string) {
+  let total = 0;
+  for (const [i, f] of files.slice(0, MAX_FILES).entries()) {
+    const name = String(f?.name ?? 'file').split(/[\\/]/).pop()!.slice(-100) || 'file';
+    try {
+      const bytes = Uint8Array.from(atob(String(f?.data ?? '')), (c) => c.charCodeAt(0));
+      total += bytes.length;
+      if (!bytes.length || total > MAX_FILES_BYTES) throw new Error('empty or too large');
+      const mime = String(f?.mime || 'application/octet-stream');
+      // Folder per file keeps the real name on download. Videos go as documents (no poster frame).
+      const path = `${chatId}/${crypto.randomUUID()}/${name.replace(/[^\w.-]+/g, '_')}`;
+      const { error: upErr } = await db.storage.from('media').upload(path, bytes, { contentType: mime });
+      if (upErr) throw upErr;
+      const kind = /^image\/(png|jpe?g|gif|webp)$/.test(mime) ? 'image' : mime.startsWith('audio/') ? 'audio' : 'document';
+      const { error } = await db.from('messages').insert({
+        chat_id: chatId, sender_id: agentProfile, kind, client_id: `agent-${msgId}-f${i}`, meta: { agent: true },
+        attachment: { bucket: 'media', path, name, mime, size: bytes.length },
+      });
+      if (error && error.code !== '23505') throw error;
+    } catch (e) {
+      console.error('agent file failed', e);
+      await post(chatId, agentProfile, `Couldn't send the file "${name}".`, `agent-err-${msgId}-f${i}`);
+    }
+  }
+}
+
 async function handleMessage(m: any) {
   if (!m?.chat_id || !m.sender_id || m.deleted_all) return;
   const isMedia = MEDIA_KINDS.has(m.kind) && !!m.attachment?.path;
@@ -124,7 +153,7 @@ async function handleMessage(m: any) {
   if (isMedia) {
     const a = m.attachment;
     if ((a.size ?? 0) > MAX_MEDIA) {
-      text += `\n[Attachment "${a.name ?? 'file'}" is too large to read (limit 15 MB).]`;
+      text += `\n[Attachment "${a.name ?? 'file'}" is too large to read (limit 50 MB).]`;
     } else {
       const { data: s } = await db.storage.from(a.bucket || 'media').createSignedUrl(a.path, 600);
       if (s?.signedUrl) attachment = { url: s.signedUrl, name: a.name, mime: a.mime, size: a.size, kind: m.kind };
@@ -144,9 +173,11 @@ async function handleMessage(m: any) {
     if (!r.ok) throw new Error(`agent returned ${r.status}`);
     const out = await r.json();
     let reply = typeof out?.reply === 'string' ? out.reply.trim() : '';
-    if (!reply) reply = '(no reply)';
+    const files = Array.isArray(out?.files) ? out.files : [];
+    if (!reply && !files.length) reply = '(no reply)';
     if (reply.length > MAX_REPLY) reply = reply.slice(0, MAX_REPLY - 1) + '…';
-    await post(m.chat_id, agent.profile_id, reply, `agent-${m.id}`);
+    if (reply) await post(m.chat_id, agent.profile_id, reply, `agent-${m.id}`);
+    await postFiles(m.chat_id, agent.profile_id, files, m.id);
   } catch (e) {
     console.error('agent call failed', e);
     await post(m.chat_id, agent.profile_id, `Couldn't reach ${agent.name} right now. Is it running?`, `agent-err-${m.id}`);

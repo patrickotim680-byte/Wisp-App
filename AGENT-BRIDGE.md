@@ -16,6 +16,8 @@ Content-Type: application/json
 { "message": "text", "chat_id": "uuid", "user_id": "uuid", "message_id": "uuid", "agent_id": "uuid" }
 ```
 Respond within 120 s with `200 { "reply": "text" }`. Replies are cut at 4000 characters.
+Incoming files (up to 50 MB) arrive as `attachment: { url, name, mime, size, kind }` (link valid 10 minutes).
+To send files back, add `"files": [{ "name", "mime", "data": "<base64>" }]` (up to 5 files, 8 MB total).
 Keep your own memory, keyed by `chat_id` or `user_id`. Jojo's existing `src/server.js` `/chat` already matches this
 (it ignores the extra fields).
 
