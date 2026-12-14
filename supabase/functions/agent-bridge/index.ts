@@ -1,0 +1,150 @@
+// Connects external AI agents to STAY chats. See AGENT-BRIDGE.md.
+//
+//  1. Registration: the app calls this with { action: 'register', name, endpoint, token }
+//     and the user's JWT. Creates a locked agent account and a DM with the owner.
+//  2. Replies: a Database Webhook on public.messages INSERT calls this with header
+//     `x-webhook-secret`. If the message is in an agent's DM, from its owner, and not
+//     end-to-end encrypted, it is forwarded to the agent and the reply is posted back.
+//
+// Deploy:  supabase functions deploy agent-bridge --no-verify-jwt
+// Secrets: SERVICE_ROLE_KEY, AGENT_WEBHOOK_SECRET  (SUPABASE_URL / SUPABASE_ANON_KEY are built in)
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
+const SERVICE_ROLE = Deno.env.get('SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const WEBHOOK_SECRET = Deno.env.get('AGENT_WEBHOOK_SECRET') ?? '';
+const MAX_AGENTS_PER_USER = 3;
+const MAX_REPLY = 4000;
+
+const db = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
+};
+const json = (o: unknown, status = 200) =>
+  new Response(JSON.stringify(o), { status, headers: { ...CORS, 'content-type': 'application/json' } });
+
+// https only, hostname only (no IP literals / localhost / internal names).
+function safeEndpoint(raw: string): URL | null {
+  let u: URL;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.protocol !== 'https:') return null;
+  const h = u.hostname.toLowerCase();
+  if (h.startsWith('[') || /^[\d.]+$/.test(h)) return null;
+  if (h === 'localhost' || !h.includes('.') || h.endsWith('.local') || h.endsWith('.internal')) return null;
+  return u;
+}
+
+/* ── registration ─────────────────────────────────────────────────────────── */
+async function register(req: Request, body: any) {
+  const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: u } = await db.auth.getUser(jwt);
+  const owner = u?.user?.id;
+  if (!owner) return json({ error: 'Please sign in again.' }, 401);
+
+  const name = String(body.name ?? '').trim();
+  const token = String(body.token ?? '');
+  const url = safeEndpoint(String(body.endpoint ?? '').trim());
+  if (!name || name.length > 40) return json({ error: 'Give the agent a name (up to 40 characters).' }, 400);
+  if (!url) return json({ error: 'The agent URL must be a public https:// address.' }, 400);
+  if (token.length < 8) return json({ error: 'The access token looks too short.' }, 400);
+
+  const { count } = await db.from('agents').select('id', { count: 'exact', head: true }).eq('owner_id', owner);
+  if ((count ?? 0) >= MAX_AGENTS_PER_USER) return json({ error: `You can connect up to ${MAX_AGENTS_PER_USER} agents.` }, 400);
+
+  // Locked account: random password, unreachable address, banned from sign-in.
+  const { data: created, error: cErr } = await db.auth.admin.createUser({
+    email: `agent-${crypto.randomUUID()}@agents.stay.invalid`,
+    password: crypto.randomUUID() + crypto.randomUUID(),
+    email_confirm: true,
+    user_metadata: { display_name: name },
+    ban_duration: '876000h',
+  });
+  if (cErr || !created?.user) { console.error(cErr); return json({ error: 'Could not create the agent account.' }, 500); }
+  const profileId = created.user.id;
+  const undo = () => db.auth.admin.deleteUser(profileId);   // cascades to profile / agents rows
+
+  const { data: agent, error: aErr } = await db.from('agents')
+    .insert({ owner_id: owner, profile_id: profileId, name, endpoint: url.toString() })
+    .select('id').single();
+  if (aErr || !agent) { console.error(aErr); await undo(); return json({ error: 'Could not save the agent.' }, 500); }
+  const { error: sErr } = await db.from('agent_secrets').insert({ agent_id: agent.id, token });
+  if (sErr) { console.error(sErr); await undo(); return json({ error: 'Could not save the agent.' }, 500); }
+
+  // Create the DM as the owner so the existing block/DM rules apply.
+  const asOwner = createClient(SUPABASE_URL, ANON, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false },
+  });
+  const { data: chatId, error: dErr } = await asOwner.rpc('get_or_create_dm', { p_other: profileId });
+  if (dErr) { console.error(dErr); await undo(); return json({ error: 'Could not open the chat.' }, 500); }
+
+  return json({ chat_id: chatId, agent_id: agent.id });
+}
+
+/* ── replies ──────────────────────────────────────────────────────────────── */
+async function post(chatId: string, agentProfile: string, body: string, clientId: string) {
+  const { error } = await db.from('messages').insert({
+    chat_id: chatId, sender_id: agentProfile, kind: 'text', body, client_id: clientId, meta: { agent: true },
+  });
+  if (error && error.code !== '23505') console.error('agent reply insert failed', error);  // 23505 = webhook retry
+}
+
+async function handleMessage(m: any) {
+  if (!m?.chat_id || !m.sender_id || m.kind !== 'text' || !m.body || m.deleted_all) return;
+
+  const { data: chat } = await db.from('chats').select('type, e2ee').eq('id', m.chat_id).maybeSingle();
+  if (!chat || chat.type !== 'dm' || chat.e2ee) return;           // never touch E2EE chats
+
+  const { data: members } = await db.from('chat_members').select('user_id').eq('chat_id', m.chat_id);
+  const ids = (members ?? []).map((x: any) => x.user_id);
+  const { data: agents } = await db.from('agents').select('id, owner_id, profile_id, name, endpoint')
+    .in('profile_id', ids).eq('enabled', true);
+  const agent = agents?.[0];
+  if (!agent) return;
+  if (m.sender_id === agent.profile_id) return;                   // our own reply: no loops
+  if (m.sender_id !== agent.owner_id) return;                     // owner-only for now
+
+  const url = safeEndpoint(agent.endpoint);
+  const { data: secret } = await db.from('agent_secrets').select('token').eq('agent_id', agent.id).maybeSingle();
+  if (!url || !secret) return post(m.chat_id, agent.profile_id, `${agent.name} isn't configured correctly.`, `agent-err-${m.id}`);
+
+  const typing = { chat_id: m.chat_id, user_id: agent.profile_id };
+  await db.from('typing').upsert({ ...typing, updated_at: new Date().toISOString() }).then(() => {}, () => {});
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${secret.token}` },
+      body: JSON.stringify({ message: m.body, chat_id: m.chat_id, user_id: m.sender_id, message_id: m.id, agent_id: agent.id }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!r.ok) throw new Error(`agent returned ${r.status}`);
+    const out = await r.json();
+    let reply = typeof out?.reply === 'string' ? out.reply.trim() : '';
+    if (!reply) reply = '(no reply)';
+    if (reply.length > MAX_REPLY) reply = reply.slice(0, MAX_REPLY - 1) + '…';
+    await post(m.chat_id, agent.profile_id, reply, `agent-${m.id}`);
+  } catch (e) {
+    console.error('agent call failed', e);
+    await post(m.chat_id, agent.profile_id, `Couldn't reach ${agent.name} right now. Is it running?`, `agent-err-${m.id}`);
+  } finally {
+    await db.from('typing').delete().match(typing).then(() => {}, () => {});
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  let body: any;
+  try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
+
+  if (body?.action === 'register') return register(req, body);
+
+  if (!WEBHOOK_SECRET || req.headers.get('x-webhook-secret') !== WEBHOOK_SECRET) return json({ error: 'unauthorized' }, 401);
+  // Answer the webhook immediately; the agent may take a while.
+  // @ts-ignore EdgeRuntime is provided by Supabase
+  EdgeRuntime.waitUntil(handleMessage(body.record ?? body.new ?? body).catch((e: unknown) => console.error(e)));
+  return json({ ok: true });
+});

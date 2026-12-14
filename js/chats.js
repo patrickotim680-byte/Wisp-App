@@ -1,5 +1,5 @@
 import { pushLayer, popLayer } from './nav.js';
-import { rpc, sel, upd, del, ins, channel, drop } from './db.js';
+import { sb, rpc, sel, upd, del, ins, channel, drop } from './db.js';
 import { S, person, emit } from './state.js';
 import { $, h, clear, toast, oops, modal, closeModal, confirmBox, promptBox, popMenu, longPress, shortWhen, initials, lastSeenText, debounce, setActiveNav, avatarData, clearToasts, iconEl } from './util.js';
 import { applyChatStyle, applyWallpaper, applySettings, rememberChatStyle } from './theme.js';
@@ -489,7 +489,41 @@ export function newChatSheet() {
     onOpen: userId => { closeModal(); startDm(userId).catch(oops); },
   });
   modal(view.el);
+  view.el.append(h('button', {
+    class: 'btn ghost', onclick: () => { closeModal(); connectAgentSheet(); },
+  }, 'Connect an AI agent'));
   view.input.focus();
+}
+
+// Registers an external agent (see AGENT-BRIDGE.md) and opens its chat.
+function connectAgentSheet() {
+  const nameIn = h('input', { placeholder: 'Jojo', maxlength: 40 });
+  const urlIn = h('input', { placeholder: 'https://your-agent.example.com/chat', inputmode: 'url', autocapitalize: 'off' });
+  const tokenIn = h('input', { type: 'password', placeholder: 'Access token', autocomplete: 'off' });
+  const go = h('button', { class: 'btn primary' }, 'Connect');
+  go.onclick = async () => {
+    go.disabled = true;
+    try {
+      const { data, error } = await sb.functions.invoke('agent-bridge', {
+        body: { action: 'register', name: nameIn.value, endpoint: urlIn.value, token: tokenIn.value },
+      });
+      if (error) {
+        let msg = error.message;
+        try { msg = (await error.context.json()).error || msg; } catch { /* keep default */ }
+        throw new Error(msg);
+      }
+      closeModal(); await loadChats(); openChat(data.chat_id);
+    } catch (e) { go.disabled = false; oops(e); }
+  };
+  modal(
+    h('h3', { class: 'display' }, 'Connect an AI agent'),
+    h('p', { class: 'hint' }, 'Chats with an agent are not end-to-end encrypted: your messages are sent to the agent you connect.'),
+    h('label', {}, 'Name', nameIn),
+    h('label', {}, 'Agent URL', urlIn),
+    h('label', {}, 'Access token', tokenIn),
+    h('div', { class: 'modal-actions' },
+      h('button', { class: 'btn ghost', onclick: closeModal }, 'Cancel'), go));
+  nameIn.focus();
 }
 
 export async function newGroupFlow(type = 'group') {
