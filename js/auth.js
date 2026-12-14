@@ -5,6 +5,7 @@ import { showLock, localLock, saveLocalPin, clearLock } from './lock.js';
 import { applySettings } from './theme.js';
 import { unlockIdentity, createIdentity, forgetKeys } from './crypto.js';
 import { shake } from './motion.js';
+import { mountPhoneAuth, identity, askCode, resendCode } from './phone.js';
 
 const msg = (t, ok = false) => {
   const el = $('#auth-msg');
@@ -57,6 +58,7 @@ const AUTH_COPY = {
 };
 
 export function mountAuthUI() {
+  mountPhoneAuth();
   document.querySelectorAll('[data-authtab]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-authtab]').forEach(x => {
       const on = x === b;
@@ -87,9 +89,17 @@ export function mountAuthUI() {
     flagField(e.target);
     const f = new FormData(e.target);
     msg('');
-    const { error } = await sb.auth.signInWithPassword({
-      email: f.get('email').trim(), password: f.get('password') });
+    const id = identity(e.target);
+    if ('phone' in id && !id.phone) { flagField(e.target, 'phone'); return msg('Enter a valid phone number.'); }
+    sessionStorage.setItem('wisp.pw', f.get('password'));   // must be set before the app boots
+    const { error } = await sb.auth.signInWithPassword({ ...id, password: f.get('password') });
     if (error) {
+      sessionStorage.removeItem('wisp.pw');
+      if (id.phone && /confirm/i.test(error.message)) {
+        sessionStorage.setItem('wisp.pw', f.get('password'));
+        await resendCode(id.phone);
+        return askCode(id.phone);
+      }
       // Supabase returns one opaque "Invalid login credentials" for a wrong
       // email and a wrong password alike, so there is no honest way to know
       // which is at fault. The password is the field people mistype and the
@@ -99,7 +109,6 @@ export function mountAuthUI() {
       flagField(e.target, unconfirmed ? 'email' : 'password');
       return msg(error.message);
     }
-    sessionStorage.setItem('wisp.pw', f.get('password'));   // kept in memory for key unwrap only
     msg('');
   });
 
@@ -108,8 +117,11 @@ export function mountAuthUI() {
     flagField(e.target);
     const f = new FormData(e.target);
     msg('');
+    const id = identity(e.target);
+    if ('phone' in id && !id.phone) { flagField(e.target, 'phone'); return msg('Enter a valid phone number.'); }
+    sessionStorage.setItem('wisp.pw', f.get('password'));
     const { data, error } = await sb.auth.signUp({
-      email: f.get('email').trim(), password: f.get('password'),
+      ...id, password: f.get('password'),
       options: { data: { display_name: f.get('display_name') }, emailRedirectTo: location.origin },
     });
     if (error) {
@@ -117,11 +129,12 @@ export function mountAuthUI() {
       // rejections at the password, everything else (taken/invalid address)
       // at the email.
       const pw = /password/i.test(error.message);
-      flagField(e.target, pw ? 'password' : 'email');
+      flagField(e.target, pw ? 'password' : id.phone ? 'phone' : 'email');
       return msg(error.message);
     }
-    sessionStorage.setItem('wisp.pw', f.get('password'));
-    if (!data.session) msg('Check your inbox to verify the address, then sign in.', true);
+    if (data.session) return;
+    if (id.phone) askCode(id.phone);
+    else msg('Check your inbox to verify the address, then sign in.', true);
   });
 
   $('#link-forgot').onclick = async () => {
@@ -151,12 +164,13 @@ export async function loadMe() {
   if (!user) return null;
   let [profile] = await sel('profiles', { eq: { id: user.id } });
   if (!profile) {   // handles the rare case where the signup trigger ran late
-    await sb.from('profiles').insert({ id: user.id, email: user.email, display_name: user.email.split('@')[0] });
+    await sb.from('profiles').insert({ id: user.id, email: user.email || null, display_name: user.user_metadata?.display_name || user.email?.split('@')[0] || 'New user' });
     [profile] = await sel('profiles', { eq: { id: user.id } });
   }
   let [settings] = await sel('user_settings', { eq: { user_id: user.id } });
   if (!settings) { await sb.from('user_settings').insert({ user_id: user.id }); [settings] = await sel('user_settings', { eq: { user_id: user.id } }); }
   S.me = profile; S.settings = settings;
+  S.phone = user.phone ? '+' + user.phone : null;   // private: kept out of profiles
   applySettings();
   return profile;
 }

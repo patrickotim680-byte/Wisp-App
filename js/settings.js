@@ -128,7 +128,7 @@ function profileHero() {
       h('span', { class: 'hero-cam' }, iconEl('camera', 15))),
     h('b', { class: 'display' }, me.display_name),
     h('small', { class: 'hint' }, me.about || 'No about yet'),
-    h('small', { class: 'hint' }, me.email),
+    h('small', { class: 'hint' }, me.email || S.phone || ''),
     h('div', { class: 'hero-acts' },
       h('button', { class: 'btn', onclick: changePhoto }, iconEl('x-camera', 17), 'Photo'),
       h('button', {
@@ -470,7 +470,7 @@ async function securitySection() {
           S.settings.two_step_pin = 'set';
           await saveLocalPin(pin);
         }
-        await enableFingerprint(S.me.email);
+        await enableFingerprint(S.me.email || S.phone);
         toast('Fingerprint on');
         openSettings();
       } catch (e) { oops(e); }

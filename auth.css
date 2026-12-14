@@ -227,3 +227,9 @@
   box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.18);
 }
 #auth .field input[aria-invalid="true"]:focus { border-color: oklch(0.8 0.15 25); }
+
+/* Phone sign-in: country picker above the number. */
+#auth .phone-row { display: grid; gap: 8px; }
+#auth .phone-row select { width: 100%; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #fff6; background: oklch(0.32 0.03 255); color: #fff; font: inherit; font-size: 16px; }
+#auth .phone-row .field input { padding-left: 20px; }
+#auth label[hidden] { display: none; }
