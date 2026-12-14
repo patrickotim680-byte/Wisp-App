@@ -42,6 +42,22 @@ function safeEndpoint(raw: string): URL | null {
   return u;
 }
 
+// Says what actually went wrong, so "it didn't answer" can be fixed. Only the owner sees it.
+function failure(name: string, e: any): string {
+  const status: number = e?.status ?? 0;
+  const detail = String(e?.detail ?? '');
+  if (e?.name === 'TimeoutError') return `${name} took longer than 2 minutes to answer. Try a smaller request.`;
+  if (/429|quota|RESOURCE_EXHAUSTED/i.test(detail)) return `${name} has hit the AI usage limit. Try again later.`;
+  if (status === 401) return `${name}'s server rejected the access token. Check that both sides use the same one.`;
+  if ([502, 503, 504].includes(status)) return `${name}'s server is waking up or restarting. Try again in a minute.`;
+  if (status) {
+    const safe = detail.replace(/[\w-]{24,}/g, '…').slice(0, 160);        // never echo keys
+    return `${name} hit an error (${status})${safe ? `: ${safe}` : '. Check the server logs.'}`;
+  }
+  if (e instanceof SyntaxError) return `${name} sent back an unreadable reply. Check the server logs.`;
+  return `Couldn't reach ${name} right now. Is it running?`;
+}
+
 /* ── registration ─────────────────────────────────────────────────────────── */
 async function register(req: Request, body: any) {
   const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
@@ -170,7 +186,10 @@ async function handleMessage(m: any) {
       body: JSON.stringify({ message: text, attachment, chat_id: m.chat_id, user_id: m.sender_id, message_id: m.id, agent_id: agent.id }),
       signal: AbortSignal.timeout(120_000),
     });
-    if (!r.ok) throw new Error(`agent returned ${r.status}`);
+    if (!r.ok) {
+      const detail = await r.json().then((o) => o?.error, () => '');
+      throw Object.assign(new Error(`agent returned ${r.status}`), { status: r.status, detail });
+    }
     const out = await r.json();
     let reply = typeof out?.reply === 'string' ? out.reply.trim() : '';
     const files = Array.isArray(out?.files) ? out.files : [];
@@ -180,7 +199,7 @@ async function handleMessage(m: any) {
     await postFiles(m.chat_id, agent.profile_id, files, m.id);
   } catch (e) {
     console.error('agent call failed', e);
-    await post(m.chat_id, agent.profile_id, `Couldn't reach ${agent.name} right now. Is it running?`, `agent-err-${m.id}`);
+    await post(m.chat_id, agent.profile_id, failure(agent.name, e), `agent-err-${m.id}`);
   } finally {
     await db.from('typing').delete().match(typing).then(() => {}, () => {});
   }
