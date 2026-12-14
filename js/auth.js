@@ -105,6 +105,8 @@ export function mountAuthUI() {
       // which is at fault. The password is the field people mistype and the
       // one they can retry without consequence, so that is where the caret
       // goes; an unconfirmed address is the other common case, named plainly.
+      // A suspended or banned account (see supabase/migrations/20261218_moderation.sql).
+      if (/banned/i.test(error.message)) return msg('This account has been suspended. Contact STAY support if you think this is a mistake.');
       const unconfirmed = /confirm|verify/i.test(error.message);
       flagField(e.target, unconfirmed ? 'email' : 'password');
       return msg(error.message);

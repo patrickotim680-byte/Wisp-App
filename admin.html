@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<title>STAY Moderation</title>
+<link rel="icon" href="/assets/favicon-32.png">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">STAY <span>Moderation</span></div>
+  <div class="who" id="who" hidden></div>
+</header>
+
+<main id="gate" class="gate"><p>Loading…</p></main>
+
+<div id="console" hidden>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <section id="view" class="view"></section>
+</div>
+
+<dialog id="sheet"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script type="module" src="/js/admin.js"></script>
+</body>
+</html>

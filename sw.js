@@ -50,7 +50,9 @@
 // v52: Back button / gesture steps out of chat, panels, menus and viewers (js/nav.js).
 // v53/v54: rebrand Wisp -> STAY (new logo/icons). Old 'wisp-*' and 'zoviq-*' caches are dropped by activate.
 // v55: new-chat sheet redesigned (sheets.css + js/chats.js newChatSheet).
-const CACHE_VERSION = 'stay-shell-v78';
+// v79: suspended accounts get a clear sign-in message (js/auth.js). The staff console
+// (admin.html, admin.css, js/admin.js) is deliberately not precached.
+const CACHE_VERSION = 'stay-shell-v79';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/fluid-motion.css', '/js/fluid-motion.js', '/manifest.webmanifest',
