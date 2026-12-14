@@ -74,6 +74,9 @@ async function register(req: Request, body: any) {
   const { error: sErr } = await db.from('agent_secrets').insert({ agent_id: agent.id, token });
   if (sErr) { console.error(sErr); await undo(); return json({ error: 'Could not save the agent.' }, 500); }
 
+  // Agents never sign in, so keep them permanently "online" instead of a stale last-seen.
+  await db.from('presence').upsert({ user_id: profileId, is_online: true, last_seen: new Date().toISOString() }).then(() => {}, () => {});
+
   // Create the DM as the owner so the existing block/DM rules apply.
   const asOwner = createClient(SUPABASE_URL, ANON, {
     global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false },

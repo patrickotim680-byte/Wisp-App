@@ -601,6 +601,12 @@ export const uuid = () => crypto.randomUUID();
 export const linkify = txt => esc(txt).replace(/(https?:\/\/[^\s<]+)/g,
   u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
   .replace(/(^|\s)@([\w]+)/g, '$1<b>@$2</b>');
+// Agent replies only: **bold**, *italic*, `code` and ``` blocks. Built on linkify, so it is already escaped.
+export const mdLite = txt => linkify(txt)
+  .replace(/```(?:\w+\n)?([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+  .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+  .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+  .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<i>$2</i>');
 export const firstUrl = txt => (txt || '').match(/https?:\/\/[^\s]+/)?.[0] || null;
 
 export const avatarData = name => {

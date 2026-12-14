@@ -2,7 +2,7 @@ import { audio, playTrack, isCurrent, watch, RING, setRing } from './player.js';
 import { pushLayer, popLayer } from './nav.js';
 import { sb, rpc, ins, del } from './db.js';
 import { person, S, nameOf } from './state.js';
-import { avatarData, $, h, clear, linkify, firstUrl, clock, dayLabel, dur, bytes, initials, toast, oops, modal, closeModal, confirmBox, promptBox, iconEl, debounce } from './util.js';
+import { avatarData, $, h, clear, linkify, mdLite, firstUrl, clock, dayLabel, dur, bytes, initials, toast, oops, modal, closeModal, confirmBox, promptBox, iconEl, debounce } from './util.js';
 import { attUrl, thumbUrl } from './media.js';
 import { openMediaViewer } from './gallery.js';
 import { openBody } from './crypto.js';
@@ -501,7 +501,7 @@ function renderBody(m, bub) {
       bub.append(row);
       break;
     }
-    default: bub.append(h('div', { html: linkify(m.body || '') }));
+    default: bub.append(h('div', { html: (m.meta?.agent ? mdLite : linkify)(m.body || '') }));
   }
 }
 
