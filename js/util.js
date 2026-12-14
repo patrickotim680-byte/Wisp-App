@@ -601,12 +601,17 @@ export const uuid = () => crypto.randomUUID();
 export const linkify = txt => esc(txt).replace(/(https?:\/\/[^\s<]+)/g,
   u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
   .replace(/(^|\s)@([\w]+)/g, '$1<b>@$2</b>');
-// Agent replies only: **bold**, *italic*, `code` and ``` blocks. Built on linkify, so it is already escaped.
-export const mdLite = txt => linkify(txt)
-  .replace(/```(?:\w+\n)?([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
-  .replace(/`([^`\n]+)`/g, '<code>$1</code>')
-  .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
-  .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<i>$2</i>');
+// Agent replies only: headings, bullets, ---, **bold**, *italic*, `code` and ``` blocks.
+// Built on linkify, so the text is already escaped. Code blocks are left untouched.
+export const mdLite = txt => linkify(txt).split(/(```[\s\S]*?```)/g).map((seg, i) => i % 2
+  ? seg.replace(/```(?:\w+\n)?([\s\S]*?)```/, '<pre><code>$1</code></pre>')
+  : seg
+    .replace(/^#{1,6}[ \t]+(.+)$/gm, '<b>$1</b>')
+    .replace(/^[ \t]*([-*_])\1{2,}[ \t]*$/gm, '')
+    .replace(/^([ \t]*)[*-][ \t]+/gm, '$1\u2022 ')
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<i>$2</i>')).join('');
 export const firstUrl = txt => (txt || '').match(/https?:\/\/[^\s]+/)?.[0] || null;
 
 export const avatarData = name => {

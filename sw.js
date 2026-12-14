@@ -53,7 +53,7 @@
 // v79: suspended accounts get a clear sign-in message (js/auth.js). The staff console
 // (admin.html, admin.css, js/admin.js) is deliberately not precached.
 // v80: "Connect an AI agent" in the new-chat sheet (js/chats.js).
-const CACHE_VERSION = 'stay-shell-v81';
+const CACHE_VERSION = 'stay-shell-v82';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/fluid-motion.css', '/js/fluid-motion.js', '/manifest.webmanifest',
