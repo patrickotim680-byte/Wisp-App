@@ -192,3 +192,8 @@ body.has-np #app .list-head { padding-top: 20px }
 /* Dialog fields: no resize grip; readable select in light theme. */
 dialog#modal textarea { resize: none }
 :root[data-theme="light"] dialog#modal :is(select, textarea) { color: #111216 }
+
+/* Readability: stronger secondary text everywhere, one size for helper text. */
+.settings-screen, dialog#modal, .pop-menu { --ink-2: #ffffffe6; --ink-3: #ffffffc2 }
+:root[data-theme="light"] :is(.settings-screen, dialog#modal, .pop-menu) { --ink-2: #111216e6; --ink-3: #111216b8 }
+:is(.settings-screen, dialog#modal) :is(.hint, .set-note) { font-size: max(13px, 0.86em); font-weight: 500; line-height: 1.45; color: var(--ink-2) }

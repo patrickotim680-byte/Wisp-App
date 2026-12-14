@@ -191,7 +191,7 @@ export async function unlockKeysInteractive() {
   const pw = await new Promise(res => {
     const i = h('input', { type: 'password' });
     modal(h('h3', { class: 'display' }, 'Unlock encryption key'),
-      h('p', { class: 'hint' }, 'Your private key is wrapped with your password. It never leaves this device unwrapped.'),
+      h('p', { class: 'hint' }, 'Your password locks your encryption key, so it never leaves this device unprotected.'),
       h('label', {}, 'Account password', i),
       h('div', { class: 'modal-actions' },
         h('button', { class: 'btn ghost', onclick: () => { closeModal(); res(null); } }, 'Cancel'),

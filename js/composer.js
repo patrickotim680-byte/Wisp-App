@@ -810,7 +810,7 @@ export function scheduleDialog() {
     h('option', { value: 'weekdays' }, 'Weekdays'), h('option', { value: 'weekly' }, 'Weekly'));
   const body = h('textarea', { rows: 3 }); body.value = text;
   modal(h('h3', { class: 'display' }, 'Schedule this message'),
-    h('p', { class: 'hint' }, 'Row lives in scheduled_messages, which RLS hides from the recipient until the dispatcher sends it.'),
+    h('p', { class: 'hint' }, 'Only you can see this message until it is sent.'),
     h('label', {}, 'Message', body), h('label', {}, 'Send at', when), h('label', {}, 'Repeat', rep),
     h('div', { class: 'modal-actions' },
       h('button', { class: 'btn ghost', onclick: closeModal }, 'Cancel'),

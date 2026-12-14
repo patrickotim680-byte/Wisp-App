@@ -483,7 +483,7 @@ async function securitySection() {
       row('Unlock with fingerprint', fingerBtn)),
     group('sec-enc', 'Encryption', keys ? 'Key created' : 'No key',
       row('Encryption identity', h('small', { class: 'hint' }, keys ? 'created ' + shortWhen(keys.created_at) : 'not created')),
-      h('p', { class: 'set-note' }, 'Encryption is per chat: an AES-256-GCM chat key wrapped to each member\u2019s RSA key. No forward secrecy, no safety numbers. Encrypted chats are excluded from server-side search and digests.')),
+      h('p', { class: 'set-note' }, 'Encryption is turned on per chat. It has no forward secrecy or safety numbers. Encrypted chats are left out of search across chats and summaries.')),
     group('sec-dev', 'Devices', String(devices.length),
       ...devices.map(d => h('div', { class: 'member' },
         h('div', {}, h('div', {}, d.platform), h('small', { class: 'hint' }, (d.label || '').slice(0, 44)),

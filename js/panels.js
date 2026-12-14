@@ -389,7 +389,7 @@ export async function openDigest(hours = 12) {
           h('div', { class: 'stack' }, d.links.slice(0, 8).map(u => h('a', { href: u, target: '_blank', rel: 'noopener', class: 'hint' }, u.slice(0, 70))))) : null,
         d.files?.length ? h('div', {}, h('b', {}, 'Files'),
           h('div', { class: 'stack' }, d.files.slice(0, 8).map(f => h('small', { class: 'hint' }, `${f.name || f.kind} · ${shortWhen(f.at)}`)))) : null),
-      h('p', { class: 'hint' }, 'Computed in SQL over the window, no model involved. Encrypted chats cannot be summarised server-side.'),
+      h('p', { class: 'hint' }, 'A summary of recent activity. Encrypted chats cannot be summarised.'),
       h('div', { class: 'modal-actions' }, h('button', { class: 'btn ghost', onclick: closeModal }, 'Close')));
   } catch (e) { oops(e); }
 }
@@ -630,7 +630,7 @@ export const runSearch = debounce(async q => {
       people.forEach(p => body.append(personRow(p)));
     }
     body.append(h('div', { class: 'list-sep' }, `Messages (${msgs.length})`));
-    if (!msgs.length) body.append(h('p', { class: 'hint', style: { padding: '0 16px' } }, 'No message matches. Encrypted chats are not searchable server-side.'));
+    if (!msgs.length) body.append(h('p', { class: 'hint', style: { padding: '0 16px' } }, 'No message matches. Encrypted chats cannot be searched here.'));
     msgs.forEach(m => {
       const hl = (m.body || '').replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig'), '<mark>$1</mark>');
       body.append(h('button', {
