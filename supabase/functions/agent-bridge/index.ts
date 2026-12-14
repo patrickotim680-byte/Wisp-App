@@ -17,6 +17,8 @@ const SERVICE_ROLE = Deno.env.get('SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_
 const WEBHOOK_SECRET = Deno.env.get('AGENT_WEBHOOK_SECRET') ?? '';
 const MAX_AGENTS_PER_USER = 3;
 const MAX_REPLY = 4000;
+const MAX_MEDIA = 15 * 1024 * 1024;
+const MEDIA_KINDS = new Set(['image', 'audio', 'voice', 'video', 'document']);
 
 const db = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
 
@@ -96,7 +98,9 @@ async function post(chatId: string, agentProfile: string, body: string, clientId
 }
 
 async function handleMessage(m: any) {
-  if (!m?.chat_id || !m.sender_id || m.kind !== 'text' || !m.body || m.deleted_all) return;
+  if (!m?.chat_id || !m.sender_id || m.deleted_all) return;
+  const isMedia = MEDIA_KINDS.has(m.kind) && !!m.attachment?.path;
+  if (!(m.kind === 'text' && m.body) && !isMedia) return;
 
   const { data: chat } = await db.from('chats').select('type, e2ee').eq('id', m.chat_id).maybeSingle();
   if (!chat || chat.type !== 'dm' || chat.e2ee) return;           // never touch E2EE chats
@@ -114,13 +118,27 @@ async function handleMessage(m: any) {
   const { data: secret } = await db.from('agent_secrets').select('token').eq('agent_id', agent.id).maybeSingle();
   if (!url || !secret) return post(m.chat_id, agent.profile_id, `${agent.name} isn't configured correctly.`, `agent-err-${m.id}`);
 
+  // Files: hand the agent a short-lived signed link (never the file itself).
+  let text: string = m.body ?? '';
+  let attachment: Record<string, unknown> | undefined;
+  if (isMedia) {
+    const a = m.attachment;
+    if ((a.size ?? 0) > MAX_MEDIA) {
+      text += `\n[Attachment "${a.name ?? 'file'}" is too large to read (limit 15 MB).]`;
+    } else {
+      const { data: s } = await db.storage.from(a.bucket || 'media').createSignedUrl(a.path, 600);
+      if (s?.signedUrl) attachment = { url: s.signedUrl, name: a.name, mime: a.mime, size: a.size, kind: m.kind };
+      else text += `\n[Attachment "${a.name ?? 'file'}" could not be opened.]`;
+    }
+  }
+
   const typing = { chat_id: m.chat_id, user_id: agent.profile_id };
   await db.from('typing').upsert({ ...typing, updated_at: new Date().toISOString() }).then(() => {}, () => {});
   try {
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${secret.token}` },
-      body: JSON.stringify({ message: m.body, chat_id: m.chat_id, user_id: m.sender_id, message_id: m.id, agent_id: agent.id }),
+      body: JSON.stringify({ message: text, attachment, chat_id: m.chat_id, user_id: m.sender_id, message_id: m.id, agent_id: agent.id }),
       signal: AbortSignal.timeout(120_000),
     });
     if (!r.ok) throw new Error(`agent returned ${r.status}`);
