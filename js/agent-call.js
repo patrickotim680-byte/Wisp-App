@@ -6,6 +6,7 @@ import { S } from './state.js';
 
 const WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=';
 const IN_RATE = 16000, OUT_RATE = 24000;
+const BARGE_RMS = 0.15;      // only a clearly loud voice may cut Jojo off while he is talking
 
 /** Create inside the tap that starts the call: phones only allow audio after a user gesture. */
 // Running the context at the voice's own 24 kHz means playback needs no per-chunk resampling (that crackles).
@@ -153,9 +154,18 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
     node = ctx.createScriptProcessor(4096, 1, 1);
     const quiet = ctx.createGain(); quiet.gain.value = 0;
     srcNode.connect(node); node.connect(quiet); quiet.connect(ctx.destination);
+    let loud = 0;
     node.onaudioprocess = e => {
       if (closed || ws.readyState !== 1) return;
-      const pcm = downsample(e.inputBuffer.getChannelData(0), ctx.sampleRate, IN_RATE);
+      const raw = e.inputBuffer.getChannelData(0);
+      let pcm = downsample(raw, ctx.sampleRate, IN_RATE);
+      // While Jojo is talking (and a moment after) his own voice leaks from the speaker into the mic and
+      // would sound like me. Send silence instead, unless I'm clearly speaking over him (two loud chunks).
+      if (ctx.currentTime < playAt + 0.4) {
+        let sum = 0; for (let i = 0; i < raw.length; i++) sum += raw[i] * raw[i];
+        loud = Math.sqrt(sum / raw.length) > BARGE_RMS ? loud + 1 : 0;
+        if (loud < 2) pcm = new Float32Array(pcm.length);
+      } else loud = 0;
       ws.send(JSON.stringify({ realtimeInput: { audio: { data: toBase64Pcm16(pcm), mimeType: `audio/pcm;rate=${IN_RATE}` } } }));
     };
     return { stream: mic, close };

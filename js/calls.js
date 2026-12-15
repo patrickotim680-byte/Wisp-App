@@ -774,7 +774,7 @@ export async function hangup(reason = 'ended') {
           // call.kind travels in meta now (not just baked into the body text)
           // so the bubble's tap handler can rebuild a proper call-details view
           // — voice vs video, call back, etc. — without parsing the string.
-          meta: { call_id: id, state, duration, kind: c.kind },
+          meta: { call_id: id, state, duration, kind: c.kind, ...(c.agent && { caller_id: c.callerId }) },   // so a call Jojo placed shows on his side
         });
       }
     } catch {}

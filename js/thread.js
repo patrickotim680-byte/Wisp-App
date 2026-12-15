@@ -320,7 +320,7 @@ function attachSwipeReply(wrap, m) {
 }
 
 function bubble(m, showAuthor) {
-  const out = m.sender_id === S.me.id;
+  const out = (m.kind === 'call' && m.meta?.caller_id ? m.meta.caller_id : m.sender_id) === S.me.id;
   const selected = S.selection.has(m.id);
   const wrap = h('div', {
     class: `msg ${out ? 'out' : 'in'}${selected ? ' sel' : ''}`,
