@@ -54,7 +54,7 @@
 // (admin.html, admin.css, js/admin.js) is deliberately not precached.
 // v80: "Connect an AI agent" in the new-chat sheet (js/chats.js).
 // v83: live voice calls with agents.
-const CACHE_VERSION = 'stay-shell-v85';
+const CACHE_VERSION = 'stay-shell-v86';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/fluid-motion.css', '/js/fluid-motion.js', '/manifest.webmanifest',

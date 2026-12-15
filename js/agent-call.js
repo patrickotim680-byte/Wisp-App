@@ -8,7 +8,13 @@ const WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelangu
 const IN_RATE = 16000, OUT_RATE = 24000;
 
 /** Create inside the tap that starts the call: phones only allow audio after a user gesture. */
-export const prepareAgentAudio = () => new (window.AudioContext || window.webkitAudioContext)();
+// Running the context at the voice's own 24 kHz means playback needs no per-chunk resampling (that crackles).
+// Firefox can't wire a mic of another rate into it, so it keeps the default.
+export const prepareAgentAudio = () => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (/firefox/i.test(navigator.userAgent)) return new AC();
+  try { return new AC({ sampleRate: OUT_RATE, latencyHint: 'balanced' }); } catch { return new AC(); }
+};
 
 async function fetchSession(chatId, callId) {
   const recent = S.chat?.chat_id === chatId
@@ -47,7 +53,7 @@ function toBase64Pcm16(f32) {
  * onState(text) updates the call screen; onEnd('ended' | 'error') fires if the line drops by itself.
  */
 export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, callId, onState = () => {}, onEnd = () => {} }) {
-  let closed = false, mic = null, ws = null, node = null, srcNode = null, playAt = 0;
+  let closed = false, mic = null, ws = null, node = null, srcNode = null, playAt = 0, hanging = false;
   const playing = new Set();
   // Words said on the call, so the agent can save what matters once it ends (Gemini transcribes both sides).
   const lines = [];
@@ -78,11 +84,25 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
     await ctx.resume?.();
 
     const stopPlayback = () => { for (const s of playing) { try { s.stop(); } catch { /* ended */ } } playing.clear(); playAt = 0; };
+    // He asked Jojo to hang up: let the goodbye finish playing, then drop the line.
+    const hangUp = () => {
+      if (hanging) return; hanging = true;
+      const t0 = Date.now(); let lastAudio = t0;
+      const iv = setInterval(() => {
+        if (closed) return clearInterval(iv);
+        if (ctx.currentTime < playAt) lastAudio = Date.now();
+        else if (Date.now() - lastAudio < 1200 && Date.now() - t0 < 10000) return;
+        clearInterval(iv); close(); onEnd('ended');
+      }, 250);
+    };
     const play = b64 => {
       const bin = atob(b64), n = bin.length >> 1, buf = ctx.createBuffer(1, n, OUT_RATE), ch = buf.getChannelData(0);
       for (let i = 0; i < n; i++) { const v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); ch[i] = (v > 32767 ? v - 65536 : v) / 32768; }
       const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
-      playAt = Math.max(playAt, ctx.currentTime + 0.05); src.start(playAt); playAt += buf.duration;
+      // Keep a small cushion ahead of the speaker. If the queue ran dry (network hiccup) rebuild it, so
+      // later chunks play back to back instead of with a gap after every one.
+      if (playAt < ctx.currentTime + 0.02) playAt = ctx.currentTime + 0.15;
+      src.start(playAt); playAt += buf.duration;
       playing.add(src);
       src.onended = () => { playing.delete(src); if (!playing.size && !closed) onState('Listening…'); };
       onState('Speaking…');
@@ -97,6 +117,9 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
         model: `models/${cfg.model}`,
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } } },
         systemInstruction: { parts: [{ text: cfg.instruction }] },
+        // Less eager to treat room noise or Jojo's own voice leaking from the speaker as him talking.
+        realtimeInputConfig: { automaticActivityDetection: { startOfSpeechSensitivity: 'START_SENSITIVITY_LOW', endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', prefixPaddingMs: 120, silenceDurationMs: 700 } },
+        tools: [{ functionDeclarations: [{ name: 'end_call', description: 'Hang up the call. Call it after a short goodbye when he asks you to hang up or end the call, or says goodbye and is done.' }] }],
         inputAudioTranscription: {}, outputAudioTranscription: {},
       } }));
       ws.onerror = () => { if (!ready) { clearTimeout(timer); fail('Could not reach the voice service.'); } };
@@ -111,6 +134,10 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
           ready = true; clearTimeout(timer); resolve();
           ws.send(JSON.stringify({ realtimeInput: { text: cfg.greet } }));      // makes the agent speak first
           return;
+        }
+        for (const fc of msg.toolCall?.functionCalls || []) {
+          if (fc.name === 'end_call') hangUp();
+          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: 'ok' } }] } }));
         }
         const sc = msg.serverContent;
         if (sc?.interrupted) stopPlayback();

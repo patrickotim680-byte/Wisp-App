@@ -293,7 +293,8 @@ async function handleMessage(m: any) {
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${secret.token}` },
-      body: JSON.stringify({ message: text, attachment, chat_id: m.chat_id, user_id: m.sender_id, message_id: m.id, agent_id: agent.id }),
+      body: JSON.stringify({ message: text, attachment, chat_id: m.chat_id, user_id: m.sender_id, message_id: m.id, agent_id: agent.id,
+        bridge_url: `${SUPABASE_URL}/functions/v1/agent-bridge` }),   // lets the agent push (calls, reminders) with no env setup
       signal: AbortSignal.timeout(120_000),
     });
     if (!r.ok) {

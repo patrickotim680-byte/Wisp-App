@@ -13,7 +13,7 @@ POST <your https URL>
 Authorization: Bearer <token you gave STAY>
 Content-Type: application/json
 
-{ "message": "text", "chat_id": "uuid", "user_id": "uuid", "message_id": "uuid", "agent_id": "uuid" }
+{ "message": "text", "chat_id": "uuid", "user_id": "uuid", "message_id": "uuid", "agent_id": "uuid", "bridge_url": "https://…/functions/v1/agent-bridge" }
 ```
 Respond within 120 s with `200 { "reply": "text" }`. Replies are cut at 4000 characters.
 Pushing (agent talks first): POST this function with `Authorization: Bearer <agent token>` and
