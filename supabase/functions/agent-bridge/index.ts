@@ -129,10 +129,11 @@ async function postFiles(chatId: string, agentProfile: string, files: any[], msg
       const path = `${chatId}/${crypto.randomUUID()}/${name.replace(/[^\w.-]+/g, '_')}`;
       const { error: upErr } = await db.storage.from('media').upload(path, bytes, { contentType: mime });
       if (upErr) throw upErr;
-      const kind = /^image\/(png|jpe?g|gif|webp)$/.test(mime) ? 'image' : mime.startsWith('audio/') ? 'audio' : 'document';
+      const voice = f?.voice === true && mime.startsWith('audio/');
+      const kind = voice ? 'voice' : /^image\/(png|jpe?g|gif|webp)$/.test(mime) ? 'image' : mime.startsWith('audio/') ? 'audio' : 'document';
       const { error } = await db.from('messages').insert({
         chat_id: chatId, sender_id: agentProfile, kind, client_id: `agent-${msgId}-f${i}`, meta: { agent: true },
-        attachment: { bucket: 'media', path, name, mime, size: bytes.length },
+        attachment: { bucket: 'media', path, name, mime, size: bytes.length, ...(voice && { duration: Number(f.duration) || null }) },
       });
       if (error && error.code !== '23505') throw error;
     } catch (e) {

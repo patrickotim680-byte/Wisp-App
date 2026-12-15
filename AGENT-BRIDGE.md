@@ -17,7 +17,7 @@ Content-Type: application/json
 ```
 Respond within 120 s with `200 { "reply": "text" }`. Replies are cut at 4000 characters.
 Incoming files (up to 50 MB) arrive as `attachment: { url, name, mime, size, kind }` (link valid 10 minutes).
-To send files back, add `"files": [{ "name", "mime", "data": "<base64>" }]` (up to 5 files, 8 MB total).
+To send files back, add `"files": [{ "name", "mime", "data": "<base64>" }]` (up to 5 files, 8 MB total). Add `"voice": true, "duration": seconds` to an audio file to show it as a voice note.
 Keep your own memory, keyed by `chat_id` or `user_id`. Jojo's existing `src/server.js` `/chat` already matches this
 (it ignores the extra fields).
 
