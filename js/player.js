@@ -25,15 +25,22 @@ export function watch(el, fn) {
 }
 export const isCurrent = k => key === k;
 
+/* play() rejects with AbortError when a pause(), a new src or the end of the clip lands
+   while it is still starting. That is a normal race, not a failure, so it is swallowed. */
+const aborted = e => e?.name === 'AbortError' || /interrupted/i.test(e?.message || '');
+const safePlay = async () => { try { await audio.play(); } catch (e) { if (!aborted(e)) throw e; } };
+let loadId = 0;
+
 export async function playTrack(k, title, getUrl) {
-  if (key === k) return audio.paused ? audio.play() : audio.pause();
+  if (key === k && audio.src) return audio.paused ? safePlay() : audio.pause();
+  const mine = ++loadId; // a later tap supersedes this load, even for the same track
   audio.pause(); key = k;
   const url = await getUrl();
-  if (key !== k) return; // another track was tapped while this one loaded
+  if (mine !== loadId) return; // another track was tapped while this one loaded
   if (!url) { key = null; throw new Error('That file is not available.'); }
   audio.src = url;
   showBar(title);
-  await audio.play();
+  await safePlay();
 }
 function stop() {
   audio.pause(); audio.removeAttribute('src'); key = null; bar?.remove(); bar = null;
@@ -55,7 +62,7 @@ function loop() {
 }
 function showBar(title) {
   if (!bar) {
-    toggle = h('button', { class: 'np-play', type: 'button', 'aria-label': 'Play or pause', onclick: () => (audio.paused ? audio.play() : audio.pause()) });
+    toggle = h('button', { class: 'np-play', type: 'button', 'aria-label': 'Play or pause', onclick: () => (audio.paused ? safePlay().catch(() => {}) : audio.pause()) });
     toggle.innerHTML = `${RING}<span class="np-ico"></span>`;
     ico = toggle.querySelector('.np-ico'); shown = '';
     label = h('span', { class: 'np-title' });
