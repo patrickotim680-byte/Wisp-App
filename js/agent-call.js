@@ -1,0 +1,121 @@
+// Live voice call with an agent such as Jojo. The phone talks to Gemini Live directly with a one-use
+// token that the agent's server mints (asked for through the agent-bridge function), so no API key
+// reaches the app and no audio passes through a server of ours.
+import { sb } from './db.js';
+import { S } from './state.js';
+
+const WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=';
+const IN_RATE = 16000, OUT_RATE = 24000;
+
+/** Create inside the tap that starts the call: phones only allow audio after a user gesture. */
+export const prepareAgentAudio = () => new (window.AudioContext || window.webkitAudioContext)();
+
+async function fetchSession(chatId, callId) {
+  const recent = S.chat?.chat_id === chatId
+    ? S.msgs.filter(m => m.kind === 'text' && m.body && !m.deleted_all).slice(-12)
+      .map(m => ({ from: m.sender_id === S.me.id ? 'me' : 'jojo', text: String(m.body).slice(0, 300) }))
+    : [];
+  const { data, error } = await sb.functions.invoke('agent-bridge', { body: { action: 'call_session', chat_id: chatId, call_id: callId, recent } });
+  if (error) {
+    let msg = error.message;
+    try { msg = (await error.context.json()).error || msg; } catch { /* keep default */ }
+    throw new Error(msg);
+  }
+  if (!data?.token) throw new Error('The agent did not return a call token.');
+  return data;
+}
+
+function downsample(input, from, to) {
+  if (from === to) return input;
+  const ratio = from / to, n = Math.floor(input.length / ratio), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = Math.round(i * ratio), b = Math.min(input.length, Math.round((i + 1) * ratio));
+    let sum = 0; for (let j = a; j < b; j++) sum += input[j];
+    out[i] = b > a ? sum / (b - a) : 0;
+  }
+  return out;
+}
+function toBase64Pcm16(f32) {
+  const bytes = new Uint8Array(f32.length * 2), view = new DataView(bytes.buffer);
+  for (let i = 0; i < f32.length; i++) view.setInt16(i * 2, Math.max(-1, Math.min(1, f32[i])) * 32767, true);
+  let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/**
+ * Resolves once the agent is on the line. Returns { stream, close }.
+ * onState(text) updates the call screen; onEnd('ended' | 'error') fires if the line drops by itself.
+ */
+export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, callId, onState = () => {}, onEnd = () => {} }) {
+  let closed = false, mic = null, ws = null, node = null, srcNode = null, playAt = 0;
+  const playing = new Set();
+  const close = () => {
+    if (closed) return; closed = true;
+    try { ws?.close(); } catch { /* already closed */ }
+    try { node?.disconnect(); srcNode?.disconnect(); } catch { /* not connected */ }
+    for (const s of playing) { try { s.stop(); } catch { /* ended */ } }
+    playing.clear();
+    mic?.getTracks().forEach(t => t.stop());
+    ctx.close().catch(() => {});
+  };
+  try {
+    ctx.resume?.();
+    const cfg = await fetchSession(chatId, callId);
+    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    await ctx.resume?.();
+
+    const stopPlayback = () => { for (const s of playing) { try { s.stop(); } catch { /* ended */ } } playing.clear(); playAt = 0; };
+    const play = b64 => {
+      const bin = atob(b64), n = bin.length >> 1, buf = ctx.createBuffer(1, n, OUT_RATE), ch = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) { const v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); ch[i] = (v > 32767 ? v - 65536 : v) / 32768; }
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+      playAt = Math.max(playAt, ctx.currentTime + 0.05); src.start(playAt); playAt += buf.duration;
+      playing.add(src);
+      src.onended = () => { playing.delete(src); if (!playing.size && !closed) onState('Listening…'); };
+      onState('Speaking…');
+    };
+
+    await new Promise((resolve, reject) => {
+      const fail = why => { close(); reject(new Error(String(why || 'The call could not connect.').slice(0, 160))); };
+      const timer = setTimeout(() => fail('The call took too long to connect.'), 15000);
+      let ready = false, chain = Promise.resolve();
+      ws = new WebSocket(WS + cfg.token);
+      ws.onopen = () => ws.send(JSON.stringify({ setup: {
+        model: `models/${cfg.model}`,
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } } },
+        systemInstruction: { parts: [{ text: cfg.instruction }] },
+      } }));
+      ws.onerror = () => { if (!ready) { clearTimeout(timer); fail('Could not reach the voice service.'); } };
+      ws.onclose = ev => {
+        clearTimeout(timer);
+        if (!ready) return fail(ev.reason || `The voice service refused the call (${ev.code}).`);
+        if (!closed) { close(); onEnd(ev.code === 1000 ? 'ended' : 'error'); }
+      };
+      const handle = async ev => {
+        const msg = JSON.parse(typeof ev.data === 'string' ? ev.data : await ev.data.text());
+        if (msg.setupComplete && !ready) {
+          ready = true; clearTimeout(timer); resolve();
+          ws.send(JSON.stringify({ realtimeInput: { text: cfg.greet } }));      // makes the agent speak first
+          return;
+        }
+        const sc = msg.serverContent;
+        if (sc?.interrupted) stopPlayback();
+        for (const p of sc?.modelTurn?.parts || []) if (p.inlineData?.data) play(p.inlineData.data);
+        if (msg.goAway && !closed) { close(); onEnd('ended'); }
+      };
+      ws.onmessage = ev => { chain = chain.then(() => handle(ev)).catch(e => console.warn('call message', e)); };
+    });
+
+    // Microphone -> 16 kHz PCM -> agent. (ScriptProcessor still works everywhere; an AudioWorklet can replace it later.)
+    srcNode = ctx.createMediaStreamSource(mic);
+    node = ctx.createScriptProcessor(4096, 1, 1);
+    const quiet = ctx.createGain(); quiet.gain.value = 0;
+    srcNode.connect(node); node.connect(quiet); quiet.connect(ctx.destination);
+    node.onaudioprocess = e => {
+      if (closed || ws.readyState !== 1) return;
+      const pcm = downsample(e.inputBuffer.getChannelData(0), ctx.sampleRate, IN_RATE);
+      ws.send(JSON.stringify({ realtimeInput: { audio: { data: toBase64Pcm16(pcm), mimeType: `audio/pcm;rate=${IN_RATE}` } } }));
+    };
+    return { stream: mic, close };
+  } catch (e) { close(); throw e; }
+}

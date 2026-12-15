@@ -26,6 +26,7 @@ import { ins, upd, sel, channel, drop } from './db.js';
 import { S, person, nameOf } from './state.js';
 import { $, h, toast, oops, dur, iconEl, initials, swapIcon, modal, closeModal, clock, dayLabel, avatarData } from './util.js';
 import { startRing, stopRing, notifyIncomingCall } from './notify.js';
+import { prepareAgentAudio, startAgentSession } from './agent-call.js';
 import { createCallDenoiser, syncDenoiserTrack, denoiserDebug } from './call-denoiser.js';
 
 let ice = [{ urls: 'stun:stun.l.google.com:19302' }];
@@ -439,12 +440,67 @@ function resetCallState(row, extra) {
   call = { id: row.id, chat_id: row.chat_id, kind: row.kind, answered: false, joined: new Set(), seen: new Set(), queued: [], chain: Promise.resolve(), ...extra };
 }
 
+/* ── calls with an AI agent (Jojo): the phone talks to the agent's voice model directly, no WebRTC ── */
+let agentSet = { at: 0, ids: new Set() };
+async function isAgent(uid) {
+  if (agentSet.ids.has(uid)) return true;
+  if (Date.now() - agentSet.at < 60000) return false;
+  agentSet.at = Date.now();
+  try { agentSet.ids = new Set((await sel('agents', { select: 'profile_id' })).map(r => r.profile_id)); } catch { /* not an owner */ }
+  return agentSet.ids.has(uid);
+}
+
+async function runAgent(ctx) {
+  const c = call;
+  ui.state().textContent = 'Connecting…';
+  try {
+    c.live = await startAgentSession({ ctx, chatId: c.chat_id, callId: c.id,
+      onState: t => { if (call === c) ui.state().textContent = t; },
+      onEnd: why => { if (call === c) hangup(why === 'error' ? 'failed' : 'ended'); } });
+  } catch (e) { if (call === c) { oops(e); hangup('failed'); } return; }
+  if (call !== c) return c.live.close();
+  rawLocal = local = c.live.stream;            // the mute button works on this stream
+  ui.root().classList.add('connected');
+  stopRing(); startTimer();
+  ui.state().textContent = 'Listening…';
+}
+
+async function startAgentCall() {
+  const ctx = prepareAgentAudio();             // must be made synchronously inside the tap
+  const chat = S.chat;
+  if (call) { ctx.close(); return toast('You are already in a call.', true); }
+  try {
+    const [row] = await ins('calls', { chat_id: chat.chat_id, caller_id: S.me.id, kind: 'audio', state: 'ringing' });
+    resetCallState(row, { role: 'caller', callerId: S.me.id, group: false, gate: false, agent: true, answered: true });
+    await upd('calls', { state: 'accepted', answered_at: new Date().toISOString() }, { id: row.id });
+    ui.who().textContent = chat.name || 'Call';
+    setPeerVisual(chat.name, chat.icon_url);
+    resetControls();
+    show(true);
+    await runAgent(ctx);
+  } catch (e) { ctx.close(); oops(e); hangup('failed'); }
+}
+
+async function acceptAgent() {
+  const ctx = prepareAgentAudio();             // still inside the tap that pressed Accept
+  clearTimeout(call.ringTimer); stopRing();
+  call.answered = true; call.gate = false;
+  try { await upd('calls', { state: 'accepted', answered_at: new Date().toISOString() }, { id: call.id }); } catch (e) { console.warn(e); }
+  show(true);
+  await runAgent(ctx);
+}
+
 export async function startCall(kind) {
   const chat = S.chat;
   if (!chat) return;
   if (call) return toast('You are already in a call.', true);
   const others = S.members.filter(m => m.user_id !== S.me.id).map(m => m.user_id);
   if (!others.length) return toast('Nobody to call.', true);
+  if (chat.type === 'dm' && agentSet.ids.has(others[0])) {
+    if (kind === 'video') return toast('Agents take voice calls only.', true);
+    return startAgentCall();
+  }
+  if (chat.type === 'dm') isAgent(others[0]);   // warm the cache for next time
   if (others.length > MAX_REMOTE) return toast(`Group calls hold up to 4 people. This chat has ${others.length + 1}. More needs an SFU (LiveKit), which STAY does not ship yet.`, true);
   try {
     const [row] = await ins('calls', { chat_id: chat.chat_id, caller_id: S.me.id, kind, state: 'ringing' });
@@ -478,8 +534,10 @@ export async function startCall(kind) {
 export async function incoming(row) {
   if (call) return;                        // already busy
   if (row.caller_id === S.me.id) return;
+  const agent = await isAgent(row.caller_id);
+  if (call) return;
   const chat = S.chats.find(c => c.chat_id === row.chat_id);
-  resetCallState(row, { role: 'callee', callerId: row.caller_id, group: !!chat && chat.type !== 'dm', gate: true });
+  resetCallState(row, { role: 'callee', callerId: row.caller_id, group: !!chat && chat.type !== 'dm', gate: true, agent });
   const who = chat?.name || nameOf(row.caller_id);
   ui.who().textContent = who;
   ui.state().textContent = `Incoming ${row.kind} call`;
@@ -497,6 +555,7 @@ export async function incoming(row) {
 
 async function accept() {
   if (!call) return;
+  if (call.agent) return acceptAgent();
   clearTimeout(call.ringTimer);
   stopRing();
   call.answered = true;
@@ -681,10 +740,11 @@ export async function hangup(reason = 'ended') {
   const c = call;
   const id = c.id, t0 = c.t0;
   clearTimeout(c.ringTimer); clearTimeout(c.missTimer);
+  try { c.live?.close(); } catch { /* already closed */ }
   clearInterval(c.timer); clearInterval(statsTimer); stopMeters(); stopRing();
   // 'cancelled' = we are only dropping a ring that the caller already ended, so
   // there is nothing to announce and nothing for us to record.
-  if (reason !== 'cancelled') { try { await signal({ type: 'bye' }); } catch {} }
+  if (reason !== 'cancelled' && !c.agent) { try { await signal({ type: 'bye' }); } catch {} }
   peers.forEach(p => { clearTimeout(p.iceTimer); clearTimeout(p.failTimer); try { p.pc.close(); } catch {} });
   peers.clear(); earlyIce.clear();
   local?.getTracks().forEach(t => t.stop());
@@ -703,7 +763,7 @@ export async function hangup(reason = 'ended') {
   // A 1:1 callee only writes when it genuinely declined (never answered): if it
   // had accepted, the caller owns the final row, otherwise a callee leaving
   // mid-connect overwrote the caller's "ended" with "declined".
-  const records = reason !== 'cancelled' && (c.role === 'caller' || (!c.group && !c.answered));
+  const records = reason !== 'cancelled' && (c.role === 'caller' || (!c.group && !c.answered) || (c.agent && c.answered));
   if (records) {
     try {
       await upd('calls', { state, ended_at: new Date().toISOString(), duration }, { id });
@@ -824,6 +884,7 @@ async function toggleSpeaker(btn) {
 }
 
 export function mountCalls() {
+  isAgent(null);                                  // learn which contacts are agents before the first call
   { const b = $('#call-denoise'); if (b) b.onclick = () => applyDenoise(!denoiseOn); }
   $('#btn-call-audio').onclick = () => startCall('audio');
   $('#btn-call-video').onclick = () => startCall('video');

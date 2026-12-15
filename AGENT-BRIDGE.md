@@ -16,6 +16,10 @@ Content-Type: application/json
 { "message": "text", "chat_id": "uuid", "user_id": "uuid", "message_id": "uuid", "agent_id": "uuid" }
 ```
 Respond within 120 s with `200 { "reply": "text" }`. Replies are cut at 4000 characters.
+Pushing (agent talks first): POST this function with `Authorization: Bearer <agent token>` and
+`{ "action": "push", "text"?, "files"?, "call": { "reason" }? }`. `call` rings the owner's app; answering opens a live voice
+call straight to Gemini Live, using a one-use token from your server's `POST /live-token` (Bearer token; returns
+`{ token, model, voice, instruction, greet }`).
 Incoming files (up to 50 MB) arrive as `attachment: { url, name, mime, size, kind }` (link valid 10 minutes).
 To send files back, add `"files": [{ "name", "mime", "data": "<base64>" }]` (up to 5 files, 8 MB total). Add `"voice": true, "duration": seconds` to an audio file to show it as a voice note.
 Keep your own memory, keyed by `chat_id` or `user_id`. Jojo's existing `src/server.js` `/chat` already matches this

@@ -143,6 +143,97 @@ async function postFiles(chatId: string, agentProfile: string, files: any[], msg
   }
 }
 
+/* ── agent-initiated pushes and live calls ───────────────────────────────── */
+async function agentByToken(req: Request) {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (token.length < 8) return null;
+  const { data: s } = await db.from('agent_secrets').select('agent_id').eq('token', token).maybeSingle();
+  if (!s) return null;
+  const { data: a } = await db.from('agents').select('id, owner_id, profile_id, name, endpoint').eq('id', s.agent_id).eq('enabled', true).maybeSingle();
+  return a ?? null;
+}
+
+// The agent's plain (non-encrypted) DM with its owner.
+async function dmWith(agent: any, other = agent.owner_id): Promise<string | null> {
+  const [a, b] = await Promise.all([
+    db.from('chat_members').select('chat_id').eq('user_id', other),
+    db.from('chat_members').select('chat_id').eq('user_id', agent.profile_id),
+  ]);
+  const mine = new Set((b.data ?? []).map((x: any) => x.chat_id));
+  const ids = (a.data ?? []).map((x: any) => x.chat_id).filter((id: string) => mine.has(id));
+  if (!ids.length) return null;
+  const { data } = await db.from('chats').select('id').in('id', ids).eq('type', 'dm').eq('e2ee', false).limit(1);
+  return data?.[0]?.id ?? null;
+}
+
+async function missIfUnanswered(callId: string) {
+  await new Promise((r) => setTimeout(r, 50_000));
+  const { data } = await db.from('calls').select('state').eq('id', callId).maybeSingle();
+  if (data?.state === 'ringing') await db.from('calls').update({ state: 'missed', ended_at: new Date().toISOString() }).eq('id', callId);
+}
+
+// The agent's server calls this (Bearer = its access token) to message, send files, or ring its owner.
+async function push(req: Request, body: any) {
+  const agent = await agentByToken(req);
+  if (!agent) return json({ error: 'unauthorized' }, 401);
+  const chatId = await dmWith(agent);
+  if (!chatId) return json({ error: 'no chat with the owner' }, 404);
+  const key = crypto.randomUUID();
+  let callId: string | null = null;
+  if (body.call) {
+    const reason = String(body.call.reason ?? '').trim().slice(0, 300);
+    const { data: row, error } = await db.from('calls')
+      .insert({ chat_id: chatId, caller_id: agent.profile_id, kind: 'audio', state: 'ringing' }).select('id').single();
+    if (error || !row) { console.error(error); return json({ error: 'could not start the call' }, 500); }
+    callId = row.id;
+    // The message is what a closed app gets notified about; the calls row is what makes an open app ring.
+    await post(chatId, agent.profile_id, `📞 ${agent.name} is calling you${reason ? `: ${reason}` : ''}`, `agent-call-${callId}`);
+    // @ts-ignore EdgeRuntime is provided by Supabase
+    EdgeRuntime.waitUntil(missIfUnanswered(callId!).catch((e: unknown) => console.error(e)));
+  }
+  const text = String(body.text ?? '').trim().slice(0, MAX_REPLY);
+  if (text) await post(chatId, agent.profile_id, text, `agent-push-${key}`);
+  if (Array.isArray(body.files) && body.files.length) await postFiles(chatId, agent.profile_id, body.files, `push-${key}`);
+  return json({ ok: true, call_id: callId });
+}
+
+// The app calls this (user JWT) when a voice call with an agent starts: it asks the agent's server
+// for a one-use token so the phone can talk to Gemini Live directly.
+async function callSession(req: Request, body: any) {
+  const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: u } = await db.auth.getUser(jwt);
+  const owner = u?.user?.id;
+  if (!owner) return json({ error: 'Please sign in again.' }, 401);
+
+  const chatId = String(body.chat_id ?? '');
+  const { data: members } = await db.from('chat_members').select('user_id').eq('chat_id', chatId);
+  const ids = (members ?? []).map((x: any) => x.user_id);
+  const { data: agent } = await db.from('agents').select('id, owner_id, profile_id, name, endpoint')
+    .eq('owner_id', owner).eq('enabled', true).in('profile_id', ids).maybeSingle();
+  if (!agent || !ids.includes(owner)) return json({ error: 'This chat has no agent you own.' }, 404);
+  const base = safeEndpoint(agent.endpoint);
+  const { data: secret } = await db.from('agent_secrets').select('token').eq('agent_id', agent.id).maybeSingle();
+  if (!base || !secret) return json({ error: `${agent.name} isn't configured correctly.` }, 500);
+
+  const recent = (Array.isArray(body.recent) ? body.recent : []).slice(-12)
+    .map((m: any) => ({ from: m?.from === 'jojo' ? 'jojo' : 'me', text: String(m?.text ?? '').slice(0, 300) }));
+  try {
+    const r = await fetch(new URL('/live-token', base), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${secret.token}` },
+      body: JSON.stringify({ call_id: String(body.call_id ?? ''), recent }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(`agent returned ${r.status}`), { status: r.status, detail: out?.error });
+    return json({ token: out.token, model: out.model, voice: out.voice, instruction: out.instruction, greet: out.greet });
+  } catch (e: any) {
+    console.error('call session failed', e);
+    const msg = e?.name === 'TimeoutError' ? `${agent.name}'s server is waking up. Try the call again in a minute.` : failure(agent.name, e);
+    return json({ error: msg }, 502);
+  }
+}
+
 async function handleMessage(m: any) {
   if (!m?.chat_id || !m.sender_id || m.deleted_all) return;
   const isMedia = MEDIA_KINDS.has(m.kind) && !!m.attachment?.path;
@@ -213,6 +304,8 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
 
   if (body?.action === 'register') return register(req, body);
+  if (body?.action === 'call_session') return callSession(req, body);
+  if (body?.action === 'push') return push(req, body);
 
   if (!WEBHOOK_SECRET || req.headers.get('x-webhook-secret') !== WEBHOOK_SECRET) return json({ error: 'unauthorized' }, 401);
   // Answer the webhook immediately; the agent may take a while.
