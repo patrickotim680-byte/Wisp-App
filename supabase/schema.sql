@@ -1706,9 +1706,11 @@ create table if not exists agents (
   profile_id  uuid not null unique references auth.users(id) on delete cascade,
   name        text not null check (char_length(name) between 1 and 40),
   endpoint    text not null,
+  fallback_endpoint text,                 -- migrations/20261221_agent_fallback.sql
   enabled     boolean not null default true,
   created_at  timestamptz not null default now()
 );
+alter table agents add column if not exists fallback_endpoint text;
 create index if not exists agents_owner_idx on agents (owner_id);
 
 -- Bearer tokens live apart from agents so they can never be selected by a client.

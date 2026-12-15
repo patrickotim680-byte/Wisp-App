@@ -32,6 +32,25 @@ const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 
 // https only, hostname only (no IP literals / localhost / internal names).
+// Failover: an agent may have a backup address (agents.fallback_endpoint). We only switch on
+// fast "nobody home" failures (connection error, 404/502/503/504), never on a slow or 500
+// reply, so one message is never processed twice.
+const DOWN = new Set([404, 502, 503, 504]);
+async function fetchFailover(urls: URL[], mk: (u: URL) => RequestInit, timeoutMs: number) {
+  let last: unknown;
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const r = await fetch(urls[i], { ...mk(urls[i]), signal: AbortSignal.timeout(timeoutMs) });
+      if (DOWN.has(r.status) && i < urls.length - 1) { last = new Error(`agent returned ${r.status}`); continue; }
+      return r;
+    } catch (e: any) {
+      if (e?.name === 'TimeoutError' || i === urls.length - 1) throw e;
+      last = e;
+    }
+  }
+  throw last;
+}
+
 function safeEndpoint(raw: string): URL | null {
   let u: URL;
   try { u = new URL(raw); } catch { return null; }
@@ -208,7 +227,7 @@ async function callSession(req: Request, body: any) {
   const chatId = String(body.chat_id ?? '');
   const { data: members } = await db.from('chat_members').select('user_id').eq('chat_id', chatId);
   const ids = (members ?? []).map((x: any) => x.user_id);
-  const { data: agent } = await db.from('agents').select('id, owner_id, profile_id, name, endpoint')
+  const { data: agent } = await db.from('agents').select('id, owner_id, profile_id, name, endpoint, fallback_endpoint')
     .eq('owner_id', owner).eq('enabled', true).in('profile_id', ids).maybeSingle();
   if (!agent || !ids.includes(owner)) return json({ error: 'This chat has no agent you own.' }, 404);
   const base = safeEndpoint(agent.endpoint);
@@ -218,12 +237,12 @@ async function callSession(req: Request, body: any) {
   const recent = (Array.isArray(body.recent) ? body.recent : []).slice(-12)
     .map((m: any) => ({ from: m?.from === 'jojo' ? 'jojo' : 'me', text: String(m?.text ?? '').slice(0, 300) }));
   try {
-    const r = await fetch(new URL('/live-token', base), {
+    const bases = [base, safeEndpoint(agent.fallback_endpoint ?? '')].filter(Boolean) as URL[];
+    const r = await fetchFailover(bases.map((b) => new URL('/live-token', b)), () => ({
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${secret.token}` },
       body: JSON.stringify({ call_id: String(body.call_id ?? ''), recent }),
-      signal: AbortSignal.timeout(60_000),
-    });
+    }), 60_000);
     const out = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(`agent returned ${r.status}`), { status: r.status, detail: out?.error });
     return json({ token: out.token, model: out.model, voice: out.voice, instruction: out.instruction, greet: out.greet });
@@ -262,7 +281,7 @@ async function handleMessage(m: any) {
 
   const { data: members } = await db.from('chat_members').select('user_id').eq('chat_id', m.chat_id);
   const ids = (members ?? []).map((x: any) => x.user_id);
-  const { data: agents } = await db.from('agents').select('id, owner_id, profile_id, name, endpoint')
+  const { data: agents } = await db.from('agents').select('id, owner_id, profile_id, name, endpoint, fallback_endpoint')
     .in('profile_id', ids).eq('enabled', true);
   const agent = agents?.[0];
   if (!agent) return;
@@ -290,13 +309,13 @@ async function handleMessage(m: any) {
   const typing = { chat_id: m.chat_id, user_id: agent.profile_id };
   await db.from('typing').upsert({ ...typing, updated_at: new Date().toISOString() }).then(() => {}, () => {});
   try {
-    const r = await fetch(url, {
+    const urls = [url, safeEndpoint(agent.fallback_endpoint ?? '')].filter(Boolean) as URL[];
+    const r = await fetchFailover(urls, () => ({
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${secret.token}` },
       body: JSON.stringify({ message: text, attachment, chat_id: m.chat_id, user_id: m.sender_id, message_id: m.id, agent_id: agent.id,
         bridge_url: `${SUPABASE_URL}/functions/v1/agent-bridge` }),   // lets the agent push (calls, reminders) with no env setup
-      signal: AbortSignal.timeout(120_000),
-    });
+    }), 120_000);
     if (!r.ok) {
       const detail = await r.json().then((o) => o?.error, () => '');
       throw Object.assign(new Error(`agent returned ${r.status}`), { status: r.status, detail });
