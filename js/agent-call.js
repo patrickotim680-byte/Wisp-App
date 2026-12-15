@@ -49,8 +49,21 @@ function toBase64Pcm16(f32) {
 export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, callId, onState = () => {}, onEnd = () => {} }) {
   let closed = false, mic = null, ws = null, node = null, srcNode = null, playAt = 0;
   const playing = new Set();
+  // Words said on the call, so the agent can save what matters once it ends (Gemini transcribes both sides).
+  const lines = [];
+  const hear = (who, text) => {
+    if (!text) return;
+    const last = lines[lines.length - 1];
+    if (last?.who === who) last.text += text; else lines.push({ who, text });
+  };
+  const sendTranscript = () => {
+    if (!lines.some(l => l.who === 'Him' && l.text.trim())) return;   // he never spoke: nothing to keep
+    const transcript = lines.map(l => `${l.who}: ${l.text.trim()}`).join('\n').slice(-12000);
+    sb.functions.invoke('agent-bridge', { body: { action: 'call_ended', chat_id: chatId, call_id: callId, transcript } }).catch(() => {});
+  };
   const close = () => {
     if (closed) return; closed = true;
+    sendTranscript();
     try { ws?.close(); } catch { /* already closed */ }
     try { node?.disconnect(); srcNode?.disconnect(); } catch { /* not connected */ }
     for (const s of playing) { try { s.stop(); } catch { /* ended */ } }
@@ -84,6 +97,7 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
         model: `models/${cfg.model}`,
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } } },
         systemInstruction: { parts: [{ text: cfg.instruction }] },
+        inputAudioTranscription: {}, outputAudioTranscription: {},
       } }));
       ws.onerror = () => { if (!ready) { clearTimeout(timer); fail('Could not reach the voice service.'); } };
       ws.onclose = ev => {
@@ -100,6 +114,7 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
         }
         const sc = msg.serverContent;
         if (sc?.interrupted) stopPlayback();
+        hear('Him', sc?.inputTranscription?.text); hear('Jojo', sc?.outputTranscription?.text);
         for (const p of sc?.modelTurn?.parts || []) if (p.inlineData?.data) play(p.inlineData.data);
         if (msg.goAway && !closed) { close(); onEnd('ended'); }
       };
