@@ -218,27 +218,49 @@ async function push(req: Request, body: any) {
   return json({ ok: true, call_id: callId });
 }
 
-// The agent shows what it is doing: one JPEG frame, kept as the newest file in this chat's folder (members only).
-// With open:true it also posts the flagged message that makes the app open the live viewer.
-async function screenFrame(req: Request, body: any) {
+// The agent wants him to watch: post the flagged message that opens the live viewer in the app.
+// (Older agent servers also send frames without open:true; those are ignored.)
+async function screenOpen(req: Request, body: any) {
   const agent = await agentByToken(req);
   if (!agent) return json({ error: 'unauthorized' }, 401);
+  if (!body.open) return json({ ok: true });
   const chatId = await dmWith(agent);
   if (!chatId) return json({ error: 'no chat with the owner' }, 404);
-  let bytes: Uint8Array;
-  try { const bin = atob(String(body.frame ?? '')); bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k); }
-  catch { return json({ error: 'bad frame' }, 400); }
-  if (!bytes.length || bytes.length > 400 * 1024) return json({ error: 'bad frame size' }, 400);
-  const { error } = await db.storage.from('media').upload(`${chatId}/_screen/latest.jpg`, bytes, { contentType: 'image/jpeg', upsert: true, cacheControl: '1' });
-  if (error) { console.error('screen frame failed', error); return json({ error: 'upload failed' }, 500); }
-  if (body.open) {
-    const { error: mErr } = await db.from('messages').insert({
-      chat_id: chatId, sender_id: agent.profile_id, kind: 'text', body: '👁 Live view is open: you can watch my screen at the top.',
-      client_id: `agent-screen-${crypto.randomUUID()}`, meta: { agent: true, screen: true },
-    });
-    if (mErr) console.error('screen message failed', mErr);
-  }
+  const { error } = await db.from('messages').insert({
+    chat_id: chatId, sender_id: agent.profile_id, kind: 'text', body: '👁 Live view is open. Tap here to watch.',
+    client_id: `agent-screen-${crypto.randomUUID()}`, meta: { agent: true, screen: true },
+  });
+  if (error) { console.error('screen message failed', error); return json({ error: 'could not open' }, 500); }
   return json({ ok: true });
+}
+
+// The app calls this (user JWT) to watch: returns where to pull live pictures from, with a short-lived token.
+async function screenSession(req: Request, body: any) {
+  const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: u } = await db.auth.getUser(jwt);
+  const owner = u?.user?.id;
+  if (!owner) return json({ error: 'Please sign in again.' }, 401);
+  const { data: members } = await db.from('chat_members').select('user_id').eq('chat_id', String(body.chat_id ?? ''));
+  const ids = (members ?? []).map((x: any) => x.user_id);
+  const { data: agent } = await db.from('agents').select('id, name, endpoint, fallback_endpoint')
+    .eq('owner_id', owner).eq('enabled', true).in('profile_id', ids).maybeSingle();
+  if (!agent || !ids.includes(owner)) return json({ error: 'This chat has no agent you own.' }, 404);
+  const base = safeEndpoint(agent.endpoint);
+  const { data: secret } = await db.from('agent_secrets').select('token').eq('agent_id', agent.id).maybeSingle();
+  if (!base || !secret) return json({ error: `${agent.name} isn't configured correctly.` }, 500);
+  try {
+    const bases = [base, safeEndpoint(agent.fallback_endpoint ?? '')].filter(Boolean) as URL[];
+    const r = await fetchFailover(bases.map((b) => new URL('/screen-token', b)), () => ({
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${secret.token}` }, body: '{}',
+    }), 60_000);
+    if (r.status === 404) return json({ error: `Update ${agent.name}'s server to watch live.` }, 502);
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) return json({ error: String(out?.error ?? `${agent.name} returned ${r.status}`).slice(0, 160) }, 502);
+    return json({ url: new URL('/screen', r.url).href, token: out.token });
+  } catch (e: any) {
+    console.error('screen session failed', e);
+    return json({ error: failure(agent.name, e) }, 502);
+  }
 }
 
 // The app calls this (user JWT) when a voice call with an agent starts: it asks the agent's server
@@ -393,7 +415,8 @@ Deno.serve(async (req) => {
   if (body?.action === 'call_ended') return callEnded(req, body);
   if (body?.action === 'call_task') return callTask(req, body);
   if (body?.action === 'push') return push(req, body);
-  if (body?.action === 'screen_frame') return screenFrame(req, body);
+  if (body?.action === 'screen_frame') return screenOpen(req, body);
+  if (body?.action === 'screen_session') return screenSession(req, body);
 
   if (!WEBHOOK_SECRET || req.headers.get('x-webhook-secret') !== WEBHOOK_SECRET) return json({ error: 'unauthorized' }, 401);
   // Answer the webhook immediately; the agent may take a while.

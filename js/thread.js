@@ -1,4 +1,5 @@
 import { audio, playTrack, isCurrent, watch, RING, setRing } from './player.js';
+import { openAgentScreen } from './agent-screen.js';
 import { pushLayer, popLayer } from './nav.js';
 import { sb, rpc, ins, del } from './db.js';
 import { person, S, nameOf } from './state.js';
@@ -501,7 +502,14 @@ function renderBody(m, bub) {
       bub.append(row);
       break;
     }
-    default: bub.append(h('div', { html: (m.meta?.agent ? mdLite : linkify)(m.body || '') }));
+    default: {
+      const text = h('div', { html: (m.meta?.agent ? mdLite : linkify)(m.body || '') });
+      if (m.meta?.agent && m.meta.screen) {                 // tap an agent's live-view message to watch again
+        text.style.cursor = 'pointer';
+        text.onclick = e => { e.stopPropagation(); openAgentScreen(m.chat_id); };
+      }
+      bub.append(text);
+    }
   }
 }
 
