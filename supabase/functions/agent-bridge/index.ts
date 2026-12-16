@@ -218,6 +218,29 @@ async function push(req: Request, body: any) {
   return json({ ok: true, call_id: callId });
 }
 
+// The agent shows what it is doing: one JPEG frame, kept as the newest file in this chat's folder (members only).
+// With open:true it also posts the flagged message that makes the app open the live viewer.
+async function screenFrame(req: Request, body: any) {
+  const agent = await agentByToken(req);
+  if (!agent) return json({ error: 'unauthorized' }, 401);
+  const chatId = await dmWith(agent);
+  if (!chatId) return json({ error: 'no chat with the owner' }, 404);
+  let bytes: Uint8Array;
+  try { const bin = atob(String(body.frame ?? '')); bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k); }
+  catch { return json({ error: 'bad frame' }, 400); }
+  if (!bytes.length || bytes.length > 400 * 1024) return json({ error: 'bad frame size' }, 400);
+  const { error } = await db.storage.from('media').upload(`${chatId}/_screen/latest.jpg`, bytes, { contentType: 'image/jpeg', upsert: true, cacheControl: '1' });
+  if (error) { console.error('screen frame failed', error); return json({ error: 'upload failed' }, 500); }
+  if (body.open) {
+    const { error: mErr } = await db.from('messages').insert({
+      chat_id: chatId, sender_id: agent.profile_id, kind: 'text', body: '👁 Live view is open: you can watch my screen at the top.',
+      client_id: `agent-screen-${crypto.randomUUID()}`, meta: { agent: true, screen: true },
+    });
+    if (mErr) console.error('screen message failed', mErr);
+  }
+  return json({ ok: true });
+}
+
 // The app calls this (user JWT) when a voice call with an agent starts: it asks the agent's server
 // for a one-use token so the phone can talk to Gemini Live directly.
 async function callSession(req: Request, body: any) {
@@ -370,6 +393,7 @@ Deno.serve(async (req) => {
   if (body?.action === 'call_ended') return callEnded(req, body);
   if (body?.action === 'call_task') return callTask(req, body);
   if (body?.action === 'push') return push(req, body);
+  if (body?.action === 'screen_frame') return screenFrame(req, body);
 
   if (!WEBHOOK_SECRET || req.headers.get('x-webhook-secret') !== WEBHOOK_SECRET) return json({ error: 'unauthorized' }, 401);
   // Answer the webhook immediately; the agent may take a while.

@@ -15,6 +15,7 @@ import { mountThread } from './thread.js';
 import { mountHighlights } from './highlights.js';
 import { mountComposer } from './composer.js';
 import { mountCalls, setIceServers } from './calls.js';
+import { initAgentScreen } from './agent-screen.js';
 import { openChatInfo, searchInChat, runSearch, viewPeople, viewCalls, viewSaved, openSide, convMenu, openPhotoViewer, openProfileCard } from './panels.js';
 import { openSettings } from './settings.js';
 import { registerDevice, askPermission } from './notify.js';
@@ -200,6 +201,7 @@ async function start() {
     await chatsP;
     saveSnap();
     subscribeGlobal();
+    initAgentScreen();       // opens a live view when an agent such as Jojo shares its screen
     // Resumes any message still sitting in the outbox from before this
     // session existed (a send that failed, or was still queued, when the
     // tab was last closed/killed) — needs a live, signed-in client to
