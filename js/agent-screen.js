@@ -13,6 +13,9 @@ const CSS = `
 .agscr-img{display:block;width:100%;max-height:38vh;object-fit:contain;background:#000;min-height:90px}
 .agscr.full{inset:0;max-width:none;border-radius:0;margin:0;top:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 .agscr.full .agscr-img{max-height:none;flex:1;min-height:0}
+.agscr.full.zoom{display:block;overflow:auto}
+.agscr.full.zoom .agscr-bar{position:sticky;top:0;left:0;background:#0b0d12}
+.agscr.full.zoom .agscr-img{width:1024px;max-width:none}
 @keyframes agscr-p{50%{opacity:.3}}`;
 
 let ch = null, box = null, timer = null, shownAt = 0;
@@ -37,7 +40,11 @@ export function openAgentScreen(chatId) {
   const img = document.createElement('img'); img.className = 'agscr-img'; img.alt = '';
   bar.append(dot, title, state, x); box.append(bar, img); document.body.append(box);
   x.onclick = closeAgentScreen;
-  img.onclick = () => box?.classList.toggle('full');   // tap the picture to go full screen and back
+  img.onclick = () => {   // taps go: small → full screen → zoomed (drag to look around) → small
+    if (!box) return;
+    if (box.classList.contains('zoom')) box.classList.remove('full', 'zoom');
+    else box.classList.add(box.classList.contains('full') ? 'zoom' : 'full');
+  };
 
   const path = `${chatId}/_screen/latest.jpg`;
   let url = '', urlAt = 0, busy = false;
