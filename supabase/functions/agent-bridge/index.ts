@@ -19,7 +19,7 @@ const MAX_AGENTS_PER_USER = 3;
 const MAX_REPLY = 4000;
 const MAX_MEDIA = 50 * 1024 * 1024;
 const MAX_FILES = 5;
-const MAX_FILES_BYTES = 8 * 1024 * 1024;
+const MAX_FILES_BYTES = 20 * 1024 * 1024;   // keep equal to JOJO_MAX_SEND_MB on the agent (default 20)
 const MEDIA_KINDS = new Set(['image', 'audio', 'voice', 'video', 'document']);
 
 const db = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
@@ -140,7 +140,9 @@ async function postFiles(chatId: string, agentProfile: string, files: any[], msg
   for (const [i, f] of files.slice(0, MAX_FILES).entries()) {
     const name = String(f?.name ?? 'file').split(/[\\/]/).pop()!.slice(-100) || 'file';
     try {
-      const bytes = Uint8Array.from(atob(String(f?.data ?? '')), (c) => c.charCodeAt(0));
+      const bin = atob(String(f?.data ?? ''));   // plain loop: far cheaper than Uint8Array.from(map) on 20 MB
+      const bytes = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
       total += bytes.length;
       if (!bytes.length || total > MAX_FILES_BYTES) throw new Error('empty or too large');
       const mime = String(f?.mime || 'application/octet-stream');
