@@ -170,8 +170,61 @@ export function openAgentScreen(chatId) {
       } finally { clearTimeout(timer); w.aborts.delete(stop); }
     }
   };
+  // Smooth path: one open connection, frames pushed as [4-byte length][JPEG]. Needs the updated agent server;
+  // if it can't stream, fall back to asking for one picture at a time.
+  let bad = 0;
+  const live = async () => {
+    while (win === w) {
+      if (Date.now() - w.touched > IDLE_MS) return closeAgentScreen();
+      if (document.hidden) { await wait(500); continue; }
+      const stop = new AbortController();
+      w.aborts.add(stop);
+      const link = w.link ||= session();
+      let dog;
+      const arm = () => { clearTimeout(dog); dog = setTimeout(() => stop.abort(), 15_000); };   // server beats every 4 s
+      try {
+        const { url, token } = await link;
+        if (win !== w) return;
+        arm();
+        const r = await fetch(url, { method: 'POST', body: `s:${token}`, signal: stop.signal });
+        if (r.status === 410) return closeAgentScreen();
+        if (r.status === 401) { if (w.link === link) w.link = null; if (++bad > 2) return false; await wait(1000); continue; }
+        if (!r.ok || !r.body) return false;
+        const rd = r.body.getReader();
+        let buf = new Uint8Array(0), latest = null, busy = false;
+        const paint = async () => {
+          if (busy) return;
+          busy = true;
+          while (latest) { const b = latest; latest = null; await show(new Blob([b], { type: 'image/jpeg' }), ++w.seq).catch(() => {}); }
+          busy = false;
+        };
+        for (;;) {
+          const { done, value } = await rd.read();
+          if (done || win !== w) break;
+          arm(); bad = 0;
+          if (document.hidden || Date.now() - w.touched > IDLE_MS) { stop.abort(); break; }
+          const joined = new Uint8Array(buf.length + value.length);
+          joined.set(buf); joined.set(value, buf.length); buf = joined;
+          for (;;) {
+            if (buf.length < 4) break;
+            const n = new DataView(buf.buffer, buf.byteOffset).getUint32(0);
+            if (buf.length < 4 + n) break;
+            if (n) latest = buf.slice(4, 4 + n);              // keep only the newest; older ones are skipped
+            buf = buf.subarray(4 + n);
+          }
+          paint();
+        }
+        await wait(300);
+      } catch (e) {
+        if (win !== w) return;
+        state.textContent = e.name === 'AbortError' || e.name === 'TypeError' ? 'reconnecting…' : e.message;
+        if (w.link === link) w.link = null;
+        await wait(2000);
+      } finally { clearTimeout(dog); w.aborts.delete(stop); }
+    }
+  };
   place();
-  pull(); pull();   // two requests in the air: about twice the frame rate on a far-away server
+  live().then(ok => { if (ok === false && win === w) { pull(); pull(); } });
 }
 
 /** Call once when signed in. Opens the viewer when an agent in one of my chats shares its screen. */
