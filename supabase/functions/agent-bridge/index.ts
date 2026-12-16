@@ -255,6 +255,27 @@ async function callSession(req: Request, body: any) {
   }
 }
 
+// A job he asked for during a live call: start the agent on it NOW, while the call goes on. Its reply
+// (and any files) land in the chat like any other, and the call screen reads the reply out to him.
+async function callTask(req: Request, body: any) {
+  const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: u } = await db.auth.getUser(jwt);
+  const owner = u?.user?.id;
+  if (!owner) return json({ error: 'Please sign in again.' }, 401);
+  const chatId = String(body.chat_id ?? ''), callId = String(body.call_id ?? '').replace(/[^\w-]/g, '').slice(0, 80);
+  const task = String(body.task ?? '').trim().slice(0, 2000);
+  if (!chatId || !callId || !task) return json({ error: 'nothing to do' }, 400);
+  const { data: me } = await db.from('chat_members').select('user_id').eq('chat_id', chatId).eq('user_id', owner).maybeSingle();
+  if (!me) return json({ error: 'not in this chat' }, 403);
+  const id = `calltask-${callId}-${crypto.randomUUID().slice(0, 8)}`;
+  const text = `[He just asked for this during a live phone call and is still on the line. Start it now and do it for real. ` +
+    `If it will take more than a minute, start it with run_background and reply that it is running. ` +
+    `Reply in one or two short lines saying what you did or what failed. His words:]\n${task}`;
+  // @ts-ignore EdgeRuntime is provided by Supabase
+  EdgeRuntime.waitUntil(handleMessage({ id, chat_id: chatId, sender_id: owner, kind: 'text', body: text }).catch((e: unknown) => console.error(e)));
+  return json({ ok: true, id });
+}
+
 // The call is over: hand the transcript to the agent as a normal chat turn, so it can save what
 // matters and do anything it was asked to do "after the call". Its reply lands in the chat.
 async function callEnded(req: Request, body: any) {
@@ -347,6 +368,7 @@ Deno.serve(async (req) => {
   if (body?.action === 'register') return register(req, body);
   if (body?.action === 'call_session') return callSession(req, body);
   if (body?.action === 'call_ended') return callEnded(req, body);
+  if (body?.action === 'call_task') return callTask(req, body);
   if (body?.action === 'push') return push(req, body);
 
   if (!WEBHOOK_SECRET || req.headers.get('x-webhook-secret') !== WEBHOOK_SECRET) return json({ error: 'unauthorized' }, 401);
