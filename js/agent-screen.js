@@ -189,6 +189,7 @@ export function openAgentScreen(chatId) {
         const r = await fetch(url, { method: 'POST', body: `s:${token}`, signal: stop.signal });
         if (r.status === 410) return closeAgentScreen();
         if (r.status === 401) { if (w.link === link) w.link = null; if (++bad > 2) return false; await wait(1000); continue; }
+        if (r.status >= 500 || r.status === 429) throw new Error('reconnecting…');
         if (!r.ok || !r.body) return false;
         const rd = r.body.getReader();
         let buf = new Uint8Array(0), latest = null, busy = false;

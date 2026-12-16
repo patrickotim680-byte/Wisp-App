@@ -503,7 +503,8 @@ function renderBody(m, bub) {
       break;
     }
     default: {
-      const text = h('div', { html: (m.meta?.agent ? mdLite : linkify)(m.body || '') });
+      const body = m.meta?.screen ? (m.body || '').replace(/^👁\s*/u, '') : m.body || '';   // older live-view messages had an eye
+      const text = h('div', { html: (m.meta?.agent ? mdLite : linkify)(body) });
       if (m.meta?.agent && m.meta.screen) {                 // tap an agent's live-view message to watch again
         text.style.cursor = 'pointer';
         text.onclick = e => { e.stopPropagation(); openAgentScreen(m.chat_id); };

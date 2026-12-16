@@ -227,7 +227,7 @@ async function screenOpen(req: Request, body: any) {
   const chatId = await dmWith(agent);
   if (!chatId) return json({ error: 'no chat with the owner' }, 404);
   const { error } = await db.from('messages').insert({
-    chat_id: chatId, sender_id: agent.profile_id, kind: 'text', body: '👁 Live view is open. Tap here to watch.',
+    chat_id: chatId, sender_id: agent.profile_id, kind: 'text', body: 'Live view is open. Tap here to watch.',
     client_id: `agent-screen-${crypto.randomUUID()}`, meta: { agent: true, screen: true },
   });
   if (error) { console.error('screen message failed', error); return json({ error: 'could not open' }, 500); }
