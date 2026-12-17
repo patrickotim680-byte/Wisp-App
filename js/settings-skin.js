@@ -21,7 +21,7 @@ const CSS = `
   --surface:inherit;--bg:inherit;--sunken:inherit;--ink:inherit;--ink-2:inherit;--ink-3:inherit;--line:inherit;--line-soft:inherit;
   --accent:inherit;--accent-strong:inherit;--accent-quiet:inherit;--on-accent:inherit;--danger:inherit;
   container-type:inline-size;--u:calc(100cqw/942);max-width:520px;margin:0 auto;padding:0;min-height:100%;
-  color:var(--ss-ink);font-family:var(--r-font,"Figtree",system-ui,sans-serif)}
+  color:var(--ss-ink);font-family:var(--r-font,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif)}
 
 /* controls inside an opened category */
 #side .settings-screen :is(.btn,input,select,textarea){border:1.5px solid var(--ss-line);border-radius:16px;

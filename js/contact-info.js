@@ -46,7 +46,7 @@ const CSS = `
 .cx{--cx-bg:#fff;--cx-ink:#0b0b0b;--cx-sub:#666;--cx-label:#555;--cx-line:#e5e5e5;--cx-fill:#f2f2f2;--cx-soft:#f7f7f7;
   --cx-track:#e4e4e4;--cx-on:#06c167;--cx-online:#0f8a1f;
   container-type:inline-size;min-height:100%;background:var(--cx-bg);color:var(--cx-ink);
-  font-family:var(--r-font,"Figtree",system-ui,sans-serif);-webkit-tap-highlight-color:transparent}
+  font-family:var(--r-font,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);-webkit-tap-highlight-color:transparent}
 [data-theme="dark"] .cx{--cx-bg:#000;--cx-ink:#f5f5f5;--cx-sub:#a3a3a3;--cx-label:#b3b3b3;--cx-line:#2a2a2a;--cx-fill:#1a1a1a;
   --cx-soft:#0f0f0f;--cx-track:#333;--cx-online:#3ddc84}
 .cx-page{--u:calc(min(100cqw,480px)/942);box-sizing:border-box;width:100%;max-width:480px;margin:0 auto;

@@ -63,22 +63,7 @@
    surface rather than flat fills. Two large radial pools, extremely low alpha,
    pinned to the viewport and NEVER animated (large-surface paint stays cheap).
    ────────────────────────────────────────────────────────────────────────── */
-body {
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(130% 110% at 100% 0%,
-      color-mix(in oklab, var(--accent) 7%, transparent) 0%, transparent 46%),
-    radial-gradient(120% 120% at 0% 100%,
-      color-mix(in oklab, var(--accent) 5%, transparent) 0%, transparent 42%);
-  background-attachment: fixed;
-}
-[data-theme="dark"] body {
-  background-image:
-    radial-gradient(130% 110% at 100% 0%,
-      color-mix(in oklab, var(--accent) 12%, transparent) 0%, transparent 48%),
-    radial-gradient(120% 120% at 0% 100%,
-      color-mix(in oklab, var(--accent) 9%, transparent) 0%, transparent 44%);
-}
+body { background-color: var(--bg); }
 
 /* The chat list and conversation sit on the ambient ground as distinct cards
    on wide screens: inset, rounded, lifted. On a phone (single column) they go
@@ -106,10 +91,6 @@ body {
 .list-head h2 {
   font-weight: 680;
   letter-spacing: -0.028em;
-  background: linear-gradient(180deg,
-    var(--ink) 0%, color-mix(in oklab, var(--ink) 82%, var(--accent)) 140%);
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 .display { letter-spacing: -0.03em; }
 .list-sep { letter-spacing: 0.08em; }
@@ -118,67 +99,39 @@ body {
    3 · Buttons & controls — crisper fills, a real pressed state, focus sheen
    ────────────────────────────────────────────────────────────────────────── */
 .btn {
-  border-radius: 13px;
+  border-radius: 10px;
   font-weight: 600;
-  letter-spacing: -0.006em;
-  box-shadow: var(--sk-shadow-1), var(--sk-sheen);
+  box-shadow: none;
   transition:
     transform var(--sk-fast) var(--sk-ease),
     background var(--sk-fast) var(--sk-ease),
     border-color var(--sk-fast) var(--sk-ease),
     box-shadow var(--sk-fast) var(--sk-ease);
 }
-.btn.primary {
-  background:
-    linear-gradient(180deg,
-      color-mix(in oklab, var(--accent) 92%, white) 0%,
-      var(--accent) 60%,
-      var(--accent-strong) 100%);
-  box-shadow:
-    0 1px 0 color-mix(in oklab, white 22%, transparent) inset,
-    0 6px 18px -8px color-mix(in oklab, var(--accent) 70%, transparent);
-}
-.btn.primary:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    0 1px 0 color-mix(in oklab, white 26%, transparent) inset,
-    0 10px 26px -8px color-mix(in oklab, var(--accent) 76%, transparent);
-}
+.btn.primary { background: var(--accent); box-shadow: none; }
+.btn.primary:hover { background: var(--accent-strong); transform: none; box-shadow: none; }
 .btn.ghost { box-shadow: none; }
 .btn:active { transform: translateY(1px) scale(0.985); }
 
-.icon-btn { border-radius: 13px; }
-.icon-btn.send, .icon-btn.rec {
-  background:
-    radial-gradient(120% 120% at 30% 20%,
-      color-mix(in oklab, var(--accent) 88%, white) 0%,
-      var(--accent) 55%, var(--accent-strong) 100%);
-  box-shadow:
-    0 1px 0 color-mix(in oklab, white 30%, transparent) inset,
-    0 6px 16px -6px color-mix(in oklab, var(--accent) 72%, transparent);
-}
-.icon-btn.send:hover, .icon-btn.rec:hover { transform: translateY(-1px) scale(1.04); }
+.icon-btn { border-radius: 10px; }
+.icon-btn.send, .icon-btn.rec { background: var(--accent); box-shadow: none; }
 .icon-btn.send:active, .icon-btn.rec:active { transform: scale(0.92); }
 
 /* Inputs — a soft inner recess so fields read as carved-in, not drawn-on. */
 input, textarea, select {
-  border-radius: 13px;
-  box-shadow: inset 0 1px 2px oklch(0.24 0.02 var(--hue-n) / 0.05);
+  border-radius: 10px;
+  box-shadow: none;
   transition: border-color var(--sk-fast) var(--sk-ease),
               box-shadow var(--sk-fast) var(--sk-ease);
 }
 input:focus, textarea:focus, select:focus {
-  box-shadow:
-    inset 0 1px 2px oklch(0.24 0.02 var(--hue-n) / 0.04),
-    0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 35%, transparent);
 }
 
 /* Folder chips — the active one lifts off its accent, the rest stay quiet. */
 .chip { border-radius: 999px; font-weight: 560; }
 .chip.is-on {
-  background: linear-gradient(180deg,
-    color-mix(in oklab, var(--ink) 92%, var(--accent)) 0%, var(--ink) 100%);
-  box-shadow: 0 4px 12px -6px oklch(0.24 0.02 var(--hue-n) / 0.4);
+  background: var(--ink);
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -187,20 +140,11 @@ input:focus, textarea:focus, select:focus {
 .rail-nav {
   border-radius: 28px;
   background: color-mix(in oklab, var(--surface) 68%, transparent);
-  box-shadow:
-    var(--sk-sheen),
-    0 0 0 1px color-mix(in oklab, var(--line) 55%, transparent),
-    0 10px 30px -14px oklch(0.24 0.02 var(--hue-n) / 0.40),
-    0 22px 48px -24px oklch(0.24 0.02 var(--hue-n) / 0.30);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .rail-glow {
-  background:
-    linear-gradient(180deg,
-      color-mix(in oklab, var(--accent-quiet) 96%, white) 0%,
-      var(--accent-quiet) 100%);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--accent-line) 60%, transparent),
-    0 4px 12px -6px color-mix(in oklab, var(--accent) 45%, transparent);
+  background: var(--accent-quiet);
+  box-shadow: none;
   transition: transform calc(0.44s / var(--speed)) var(--sk-ease-firm);
 }
 .rail-btn.is-on .ico { transform: translateY(-1px); }
@@ -212,84 +156,50 @@ input:focus, textarea:focus, select:focus {
 .row { border-radius: 14px; margin: 1px 8px; padding-inline: 10px; }
 .row + .row::before, .row + .result::before { left: 68px; right: 10px; }
 
-.row .av, .row img.av {
-  box-shadow:
-    0 0 0 2px color-mix(in oklab, var(--surface) 90%, transparent),
-    0 0 0 3px color-mix(in oklab, var(--line) 50%, transparent),
-    var(--sk-shadow-1);
-}
 .row.is-on {
   background: color-mix(in oklab, var(--accent-quiet) 80%, var(--surface));
 }
 .row.is-on::after {
   content: ""; position: absolute; left: 2px; top: 14px; bottom: 14px;
   width: 3px; border-radius: 999px;
-  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-strong) 100%);
+  background: var(--accent);
 }
 .row-name { font-weight: 600; }
-.pill {
-  background: linear-gradient(180deg,
-    color-mix(in oklab, var(--accent) 90%, white) 0%, var(--accent) 100%);
-  box-shadow: 0 2px 6px -2px color-mix(in oklab, var(--accent) 60%, transparent);
-}
-.online-dot {
-  box-shadow: 0 0 0 2px var(--surface),
-              0 0 7px color-mix(in oklab, var(--good) 70%, transparent);
-}
+.pill { background: var(--accent); box-shadow: none; }
+.online-dot { box-shadow: 0 0 0 2px var(--surface); }
 
 /* ──────────────────────────────────────────────────────────────────────────
    6 · Conversation header — a cleaner glass bar, avatar presence
    ────────────────────────────────────────────────────────────────────────── */
-.conv-head {
-  background: color-mix(in oklab, var(--surface) 82%, transparent);
-  border-bottom: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
-  box-shadow: 0 1px 0 color-mix(in oklab, white 30%, transparent) inset;
-}
-[data-theme="dark"] .conv-head {
-  box-shadow: 0 1px 0 color-mix(in oklab, white 5%, transparent) inset;
-}
-.conv-face {
-  box-shadow:
-    0 0 0 2px var(--surface),
-    0 0 0 3px color-mix(in oklab, var(--accent) 35%, transparent),
-    var(--sk-shadow-1);
-}
+.conv-head { background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: none; }
 
 /* ──────────────────────────────────────────────────────────────────────────
    7 · Thread — day separators and bubbles
    ────────────────────────────────────────────────────────────────────────── */
 .day-sep {
-  background: color-mix(in oklab, var(--surface) 78%, transparent);
-  border: 1px solid color-mix(in oklab, var(--line-soft) 80%, transparent);
-  box-shadow: var(--sk-shadow-1);
+  background: var(--sunken);
+  border: 0;
+  box-shadow: none;
   font-weight: 600;
 }
 
 /* Incoming bubbles — lift gently off the wallpaper. */
 .bub {
-  border-radius: 18px;
-  box-shadow: var(--sk-shadow-1);
-  transition: box-shadow var(--sk-fast) var(--sk-ease);
+  border-radius: 12px;
+  box-shadow: none;
 }
 .in .bub {
   background: color-mix(in oklab, var(--surface) 96%, var(--bg));
   border-color: color-mix(in oklab, var(--line) 70%, transparent);
-  border-bottom-left-radius: 6px;
+  border-bottom-left-radius: 4px;
 }
 /* Sent bubbles — a single quiet top-down sheen over the accent, text stays
    --on-accent. One gradient, local, no animation: cheap and legible. */
 .out .bub {
-  background:
-    linear-gradient(180deg,
-      color-mix(in oklab, var(--accent) 88%, white) 0%,
-      var(--accent) 48%,
-      var(--accent-strong) 100%);
-  border-bottom-right-radius: 6px;
-  box-shadow:
-    0 1px 0 color-mix(in oklab, white 18%, transparent) inset,
-    0 6px 16px -10px color-mix(in oklab, var(--accent) 65%, transparent);
+  background: var(--accent);
+  border-bottom-right-radius: 4px;
+  box-shadow: none;
 }
-.msg:hover .bub { box-shadow: var(--sk-shadow-2); }
 
 /* Consecutive bubbles from the same side tuck closer and square their shared
    corner, so a burst of messages reads as one run, not a stack of cards.
@@ -299,7 +209,7 @@ input:focus, textarea:focus, select:focus {
 
 .msg-author { font-weight: 650; letter-spacing: -0.01em; }
 .react {
-  box-shadow: var(--sk-shadow-1);
+  box-shadow: none;
   border-radius: 999px;
 }
 .react.mine {
@@ -309,58 +219,27 @@ input:focus, textarea:focus, select:focus {
 /* Floating message toolbar — deeper glass, clearer separation. */
 .msg-tools {
   background: color-mix(in oklab, var(--surface) 86%, transparent);
-  box-shadow: var(--sk-shadow-3), var(--sk-hairline);
-  border-color: color-mix(in oklab, var(--line) 60%, transparent);
+  box-shadow: 0 2px 10px oklch(0 0 0 / 0.12);
+  border-color: var(--line);
 }
 
 /* Jump-to-latest pill — matches the accent system now. */
-.jump-new {
-  background: linear-gradient(180deg,
-    color-mix(in oklab, var(--ink) 94%, var(--accent)) 0%, var(--ink) 100%);
-  box-shadow: var(--sk-shadow-2);
-}
+.jump-new { background: var(--ink); box-shadow: none; }
 
 /* ──────────────────────────────────────────────────────────────────────────
    8 · Composer — a raised glass tray with a soft top light
    ────────────────────────────────────────────────────────────────────────── */
-.composer {
-  background: color-mix(in oklab, var(--surface) 86%, transparent);
-  border-top: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
-  box-shadow: 0 -1px 0 color-mix(in oklab, white 26%, transparent) inset,
-              0 -12px 30px -24px oklch(0.24 0.02 var(--hue-n) / 0.3);
-}
-[data-theme="dark"] .composer {
-  box-shadow: 0 -1px 0 color-mix(in oklab, white 5%, transparent) inset;
-}
+.composer { background: var(--surface); border-top: 1px solid var(--line); box-shadow: none; }
 
 /* ──────────────────────────────────────────────────────────────────────────
    9 · Auth & boot — give the entry screen presence
    ────────────────────────────────────────────────────────────────────────── */
 .auth-panel {
-  border-radius: 26px;
-  box-shadow: var(--sk-shadow-3), var(--sk-sheen);
+  border-radius: 16px;
+  box-shadow: none;
   border-color: color-mix(in oklab, var(--line) 70%, transparent);
 }
-.auth-word {
-  background: linear-gradient(135deg,
-    var(--ink) 0%, color-mix(in oklab, var(--ink) 70%, var(--accent)) 100%);
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.tab.is-on { box-shadow: var(--sk-shadow-1); }
-.boot-mark {
-  background: linear-gradient(90deg,
-    var(--ink-3) 0%, var(--accent) 50%, var(--ink-3) 100%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: sk-boot-sheen calc(2.4s / var(--speed)) ease-in-out infinite,
-             pulse 1.6s ease-in-out infinite;
-}
-@keyframes sk-boot-sheen {
-  0% { background-position: 150% 0; }
-  100% { background-position: -50% 0; }
-}
+.tab.is-on { box-shadow: none; }
 
 /* ──────────────────────────────────────────────────────────────────────────
    10 · Overlays — sheets, modals, menus, popovers

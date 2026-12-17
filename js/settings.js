@@ -255,7 +255,7 @@ function appearanceSection() {
       h('div', { class: 'stack' }, swatches, colorPicker())),
 
     group('text', 'Text & layout', `${Math.round((s.text_scale || 1) * 100)}%`,
-      row('Typeface', selectBox([['sans', 'Instrument Sans'], ['neo', 'Inter'], ['serif', 'Newsreader'], ['mono', 'JetBrains Mono']], s.font_family, v => saveSettings({ font_family: v }))),
+      row('Typeface', selectBox([['sans', 'System'], ['serif', 'Serif'], ['mono', 'Mono']], s.font_family, v => saveSettings({ font_family: v }))),
       row('Text size', slider(0.85, 1.4, 0.05, s.text_scale, v => saveSettings({ text_scale: v }), v => Math.round(v * 100) + '%')),
       row('Density', segment([['compact', 'Compact'], ['comfortable', 'Comfy'], ['spacious', 'Roomy']], s.density, v => saveSettings({ density: v })))),
 

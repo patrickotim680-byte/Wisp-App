@@ -24,7 +24,7 @@ dialog#modal:has(> #modal-body > :is(.fw, .cd, .nc)) {
 }
 dialog#modal :is(.fw, .cd, .nc) {
   display: grid; gap: 16px; min-width: 0; color: var(--sh-ink);
-  font-family: var(--r-font, "Figtree", system-ui, sans-serif); letter-spacing: -.005em;
+  font-family: var(--r-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif); letter-spacing: -.005em;
 }
 dialog#modal :is(.fw, .cd, .nc) * { box-sizing: border-box }
 dialog#modal :is(.fw, .cd, .nc) :is(button, label) { -webkit-tap-highlight-color: transparent }
@@ -37,7 +37,7 @@ dialog#modal :is(.fw, .cd, .nc) svg { fill: none }
 dialog#modal :is(.cd-primary, .fw-send) {
   display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; margin: 0; padding: 0 20px;
   border: 0; border-radius: 16px; background: var(--sh-ink); color: var(--sh-bg); box-shadow: none;
-  font: 650 16.5px/1 var(--r-font, "Figtree", system-ui, sans-serif); letter-spacing: -.01em; cursor: pointer;
+  font: 650 16.5px/1 var(--r-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif); letter-spacing: -.01em; cursor: pointer;
   transition: transform .15s ease, opacity .15s ease, background-color .15s ease;
 }
 dialog#modal :is(.cd-primary, .fw-send):active { transform: scale(.985); background: rgb(244 244 241 / .86) }
@@ -48,7 +48,7 @@ dialog#modal :is(.cd-primary, .fw-send) svg { stroke-width: 1.9 }
 dialog#modal :is(.fw-cancel, .cd-close) {
   display: grid; place-items: center; margin: 0; padding: 0 18px; height: 54px; border: 1px solid var(--sh-line); border-radius: 16px;
   background: transparent; color: var(--sh-ink); box-shadow: none;
-  font: 560 16px/1 var(--r-font, "Figtree", system-ui, sans-serif); cursor: pointer;
+  font: 560 16px/1 var(--r-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif); cursor: pointer;
   transition: background-color .15s ease, transform .15s ease;
 }
 dialog#modal :is(.fw-cancel, .cd-close):active { background: var(--sh-wash); transform: scale(.985) }
@@ -74,7 +74,7 @@ dialog#modal .fw-tray[hidden] { display: none }
 dialog#modal .fw-chip {
   flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; margin: 0; padding: 0 12px 0 5px;
   border: 1px solid var(--sh-line); border-radius: 99px; background: var(--sh-wash); color: var(--sh-ink); cursor: pointer;
-  font: 540 14px/1 var(--r-font, "Figtree", system-ui, sans-serif); box-shadow: none;
+  font: 540 14px/1 var(--r-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif); box-shadow: none;
   animation: fw-chip-in .22s cubic-bezier(.2, .8, .2, 1) both;
 }
 dialog#modal .fw-chip:active { background: rgb(244 244 241 / .12) }
@@ -213,7 +213,7 @@ dialog#modal .cd-keys { display: grid; grid-auto-flow: column; grid-auto-columns
 dialog#modal .cd-key {
   display: grid; justify-items: center; align-content: center; gap: 8px; height: 78px; margin: 0; padding: 0 6px;
   border: 1px solid var(--sh-line); border-radius: 18px; background: transparent; color: var(--sh-ink); box-shadow: none;
-  font: 540 13.5px/1 var(--r-font, "Figtree", system-ui, sans-serif); cursor: pointer;
+  font: 540 13.5px/1 var(--r-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif); cursor: pointer;
   transition: background-color .15s ease, transform .15s ease;
 }
 dialog#modal .cd-key:active { background: var(--sh-wash); transform: scale(.98) }

@@ -21,13 +21,12 @@ export const ACCENTS = {
   ink:    { l: 0.33, c: 0.03, h: 70,  label: 'Ink' },
 };
 export const FONTS = {
-  sans:  '"Instrument Sans", system-ui, sans-serif',
-  neo:   'Inter, system-ui, sans-serif',
-  serif: 'Newsreader, Georgia, serif',
-  mono:  '"JetBrains Mono", ui-monospace, monospace',
+  sans:  'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  serif: 'Charter, "Iowan Old Style", Georgia, serif',
+  mono:  'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
 };
 export const FONT_LABELS = {
-  sans: 'Instrument Sans', neo: 'Inter', serif: 'Newsreader', mono: 'JetBrains Mono',
+  sans: 'System', serif: 'Serif', mono: 'Mono',
 };
 
 /* ── app-wide theme packs ──────────────────────────────────────────────────

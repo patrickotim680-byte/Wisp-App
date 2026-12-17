@@ -41,7 +41,7 @@ const CSS = `
 .md{--md-bg:#fff;--md-top:#f0f0f0;--md-ink:#111;--md-sub:#6b6b6b;--md-line:#ebebeb;--md-fill:#ececec;--md-blue:#1565f5;--md-tab:#5c5c5c;
   container-type:inline-size;min-height:100%;color:var(--md-ink);
   background:linear-gradient(180deg,var(--md-top),var(--md-bg) 320px);
-  font-family:var(--r-font,"Figtree",system-ui,sans-serif);-webkit-tap-highlight-color:transparent}
+  font-family:var(--r-font,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);-webkit-tap-highlight-color:transparent}
 [data-theme="dark"] .md{--md-bg:#000;--md-top:#121212;--md-ink:#f5f5f5;--md-sub:#a3a3a3;--md-line:#2a2a2a;--md-fill:#1c1c1c;--md-blue:#7c9cff;--md-tab:#b3b3b3}
 :where(.md) button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
 .md-page{--u:calc(min(100cqw,520px)/852);box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;
