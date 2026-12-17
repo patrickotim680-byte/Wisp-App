@@ -193,6 +193,32 @@ async function missIfUnanswered(callId: string) {
   if (data?.state === 'ringing') await db.from('calls').update({ state: 'missed', ended_at: new Date().toISOString() }).eq('id', callId);
 }
 
+// What the agent may know about its owner: online/offline, last seen, and whether its last messages were read.
+// read_at is only written when the owner has read receipts ON, so null there means "unknown", not "unread".
+async function ownerStatus(agent: any, chatId: string | null) {
+  const { data: pr } = await db.from('presence').select('is_online, last_seen').eq('user_id', agent.owner_id).maybeSingle();
+  const stale = pr?.last_seen ? Date.now() - Date.parse(pr.last_seen) > 90_000 : true;   // app heartbeats; no beat for 90 s = gone
+  const out: Record<string, unknown> = { online: !!pr?.is_online && !stale, last_seen: pr?.last_seen ?? null, last_message: null };
+  if (!chatId) return out;
+  const { data: msgs } = await db.from('messages').select('id, created_at, body, kind').eq('chat_id', chatId)
+    .eq('sender_id', agent.profile_id).order('created_at', { ascending: false }).limit(1);
+  const last = msgs?.[0];
+  if (!last) return out;
+  const [{ data: st }, { data: me }] = await Promise.all([
+    db.from('message_status').select('delivered_at, read_at').eq('message_id', last.id).eq('user_id', agent.owner_id).maybeSingle(),
+    db.from('user_settings').select('read_receipts').eq('user_id', agent.owner_id).maybeSingle(),
+  ]);
+  out.last_message = { sent_at: last.created_at, preview: String(last.body ?? '').slice(0, 60), delivered_at: st?.delivered_at ?? null,
+    read_at: st?.read_at ?? null, receipts_off: me?.read_receipts === false };
+  return out;
+}
+
+async function status(req: Request) {
+  const agent = await agentByToken(req);
+  if (!agent) return json({ error: 'unauthorized' }, 401);
+  return json(await ownerStatus(agent, await dmWith(agent)));
+}
+
 // The agent's server calls this (Bearer = its access token) to message, send files, or ring its owner.
 async function push(req: Request, body: any) {
   const agent = await agentByToken(req);
@@ -374,6 +400,7 @@ async function handleMessage(m: any) {
     }
   }
 
+  const owner = await ownerStatus(agent, m.chat_id).catch(() => null);
   const typing = { chat_id: m.chat_id, user_id: agent.profile_id };
   await db.from('typing').upsert({ ...typing, updated_at: new Date().toISOString() }).then(() => {}, () => {});
   try {
@@ -381,7 +408,7 @@ async function handleMessage(m: any) {
     const r = await fetchFailover(urls, () => ({
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${secret.token}` },
-      body: JSON.stringify({ message: text, attachment, chat_id: m.chat_id, user_id: m.sender_id, message_id: m.id, agent_id: agent.id,
+      body: JSON.stringify({ message: text, attachment, chat_id: m.chat_id, user_id: m.sender_id, message_id: m.id, agent_id: agent.id, owner,
         bridge_url: `${SUPABASE_URL}/functions/v1/agent-bridge` }),   // lets the agent push (calls, reminders) with no env setup
     }), 120_000);
     if (!r.ok) {
@@ -415,6 +442,7 @@ Deno.serve(async (req) => {
   if (body?.action === 'call_ended') return callEnded(req, body);
   if (body?.action === 'call_task') return callTask(req, body);
   if (body?.action === 'push') return push(req, body);
+  if (body?.action === 'status') return status(req);
   if (body?.action === 'screen_frame') return screenOpen(req, body);
   if (body?.action === 'screen_session') return screenSession(req, body);
 
