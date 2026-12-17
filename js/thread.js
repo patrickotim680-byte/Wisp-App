@@ -7,9 +7,9 @@ import { avatarData, $, h, clear, linkify, mdLite, firstUrl, clock, dayLabel, du
 import { attUrl, thumbUrl } from './media.js';
 import { openMediaViewer } from './gallery.js';
 import { openBody } from './crypto.js';
-import { getCachedThread, setCachedThread } from './cache.js';
+import { getCachedThread, setCachedThread, getMemThread } from './cache.js';
 import { openCallDetails } from './calls.js';
-import { isSlowNetwork } from './net.js';
+import { isSlowNetwork, isOnline } from './net.js';
 
 // Smaller history pages on a slow/metered connection: the point of opening a
 // chat is to see the last few texts right away, not to pull 80 rows
@@ -48,6 +48,9 @@ export function resetJumpPill() { unseenBelow = 0; paintJumpPill(); }
 export function applyCachedThread(payload) {
   if (!payload) return false;
   S.msgs = payload.msgs;
+  // Saved chat context, used only while nothing fresher has arrived.
+  if (payload.members?.length && !S.members.length) S.members = payload.members;
+  (payload.people || []).forEach(p => { if (!S.people.has(p.id)) S.people.set(p.id, p); });
   mergeRows(S.status, payload.status, (a, b) => a.user_id === b.user_id);
   mergeRows(S.reacts, payload.reacts, (a, b) => a.user_id === b.user_id && a.emoji === b.emoji);
   S.msgsReady = true;
@@ -208,10 +211,18 @@ const saveCache = debounce(() => {
   if (!c) return;
   const real = S.msgs.filter(m => !String(m.id).startsWith('tmp-'));
   const ids = real.map(m => m.id);
+  // Members, their profiles and stars are saved with the thread so an
+  // offline open still shows names and avatars. Until this chat's own context
+  // has loaded, keep what was saved before instead of overwriting it with [].
+  const prev = getMemThread(c.chat_id), ctx = S.members.length > 0;
   setCachedThread(c.chat_id, {
     msgs: real,
     status: ids.flatMap(id => S.status.get(id) || []),
     reacts: ids.flatMap(id => S.reacts.get(id) || []),
+    members: ctx ? S.members : prev?.members || [],
+    people: ctx ? S.members.map(m => S.people.get(m.user_id)).filter(Boolean) : prev?.people || [],
+    starred: ctx ? ids.filter(id => S.starred.has(id)) : prev?.starred || [],
+    bookmarked: ctx ? ids.filter(id => S.bookmarked.has(id)) : prev?.bookmarked || [],
     at: Date.now(),
   });
 }, 350);
@@ -423,7 +434,7 @@ function renderBody(m, bub) {
       bub.append(box);
       box.dataset.mediaId = m.id;
       const open = ev => { ev.stopPropagation(); openChatMedia(m); };
-      thumbUrl(a).then(u => {
+      thumbUrl(a).catch(() => null).then(u => {
         if (!u) { box.classList.remove('is-loading'); box.classList.add('is-empty'); return; }
         const img = h('img', { src: u, alt: isVid ? 'Video' : 'Photo', loading: 'lazy', decoding: 'async', onclick: open });
         const ready = () => { box.classList.remove('is-loading'); box.classList.add('is-ready'); };
@@ -438,7 +449,10 @@ function renderBody(m, bub) {
       if (m.body) bub.append(h('div', { class: 'cap', html: linkify(m.body) }));
       break;
     }
-    case 'voice': case 'audio': voicePlayer(m, bub); break;
+    case 'voice': case 'audio':
+      // Save the note on this device while there is a connection, so it plays offline later.
+      if (a?.path && isOnline() && !isSlowNetwork() && (a.size || 0) <= 5 * 1048576) attUrl(a).catch(() => {});
+      voicePlayer(m, bub); break;
     case 'document': {
       const ext = (a.name?.split('.').pop() || 'file').slice(0, 4).toUpperCase();
       const row = h('div', { class: 'doc-row', role: 'button', tabindex: '0', title: a.name },
@@ -447,7 +461,8 @@ function renderBody(m, bub) {
         h('span', { class: 'doc-dl', 'aria-hidden': 'true' }, iconEl('download', 16)));
       const openDoc = async e => {
         e.stopPropagation();
-        const url = await attUrl(a);
+        const url = await attUrl(a).catch(() => null);
+        if (!url) return toast(isOnline() ? 'That file is not available.' : 'Not downloaded yet. Connect to the internet to open this.');
         if (a.mime === 'application/pdf') {
           modal(h('h3', { class: 'display' }, a.name),
             h('iframe', { src: url, style: { width: '100%', height: '62vh', border: '0', borderRadius: '12px' } }),
@@ -520,7 +535,8 @@ function renderBody(m, bub) {
 const fullMemo = new Map(), thumbMemo = new Map();
 const memo = (cache, fn) => r => {
   const k = r.id;
-  if (!cache.has(k)) cache.set(k, Promise.resolve().then(() => fn(r.attachment)).catch(() => null));
+  if (!cache.has(k)) cache.set(k, Promise.resolve().then(() => fn(r.attachment)).catch(() => null)
+    .then(u => { if (!u) cache.delete(k); return u; })); // offline answer must not stick
   return cache.get(k);
 };
 const chatFull = memo(fullMemo, attUrl), chatThumb = memo(thumbMemo, thumbUrl);

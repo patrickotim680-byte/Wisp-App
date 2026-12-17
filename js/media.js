@@ -8,6 +8,8 @@
 // instant a file is attached rather than waiting for the person to hit send.
 // By the time they do, the upload may already be partially or fully done.
 import { upload, signedUrl } from './db.js';
+import { getLocalMedia, keepMedia, seedMedia } from './media-store.js';
+import { isNetworkError, isOnline } from './net.js';
 import { enqueueUpload, attachExtra } from './upload.js';
 import { S } from './state.js';
 import { uuid, bytes, toast } from './util.js';
@@ -111,7 +113,9 @@ export async function uploadStaged(chatId, item, extra) {
   // thumbUrl() already falls back to the full attachment if `thumb` ends up
   // missing (e.g. the tab died between the main upload finishing and this
   // one starting), so the UI degrades gracefully rather than breaking.
-  if (item.poster) { thumb = `${item.base}.poster.webp`; await upload(item.bucket, thumb, item.poster, 'image/webp'); }
+  if (item.poster) { thumb = `${item.base}.poster.webp`; await upload(item.bucket, thumb, item.poster, 'image/webp'); seedMedia(item.bucket, thumb, item.poster, 'image/webp'); }
+  // The sender already has the bytes: keep them so their own media opens offline.
+  seedMedia(item.bucket, item.path, item.blob, item.blob.type);
   return {
     bucket: item.bucket, path: item.path, thumb, name: item.name, mime: item.blob.type || 'application/octet-stream',
     size: item.blob.size, w: item.w || null, h: item.h || null,
@@ -120,5 +124,27 @@ export async function uploadStaged(chatId, item, extra) {
   };
 }
 
-export const attUrl = a => a?.path ? signedUrl(a.bucket || 'media', a.path) : Promise.resolve(null);
-export const thumbUrl = a => a?.thumb ? signedUrl(a.bucket || 'media', a.thumb) : attUrl(a);
+/* Saved copy first (works offline), otherwise a signed URL. Pictures are
+   downloaded once into the device store and shown from there; audio, video and
+   documents stream from the signed URL while a copy is saved in the background.
+   Resolves null (never throws) when the file isn't on this device and there is
+   no connection. */
+async function resolve(bucket, path, meta) {
+  const local = await getLocalMedia(bucket, path);
+  if (local) return local;
+  let url;
+  try { url = await signedUrl(bucket, path); }
+  catch (e) { if (isNetworkError(e) || !isOnline()) return null; throw e; }
+  if (meta.eager) {
+    await keepMedia(bucket, path, url, meta);
+    const saved = await getLocalMedia(bucket, path);
+    if (saved) return saved;
+  } else keepMedia(bucket, path, url, meta);
+  return url;
+}
+export const attUrl = a => a?.path
+  ? resolve(a.bucket || 'media', a.path, { size: a.size || 0, mime: a.mime || '', eager: /^image\//.test(a.mime || '') })
+  : Promise.resolve(null);
+export const thumbUrl = a => a?.thumb
+  ? resolve(a.bucket || 'media', a.thumb, { size: 0, mime: 'image/webp', eager: true })
+  : attUrl(a);

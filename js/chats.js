@@ -8,6 +8,7 @@ import { renderAttachRow } from './composer.js';
 import { newChatView } from './new-chat.js';
 import { notify } from './notify.js';
 import { getMemThread, warmCache } from './cache.js';
+import { isNetworkError } from './net.js';
 import { mergeIntoThread } from './outbox.js';
 import './popmenu-skin.js';
 import { rememberUnread, refreshHighlightsBanner, hideHighlightsBanner } from './highlights.js';
@@ -247,7 +248,9 @@ export async function openChat(chatId) {
     const pin = await promptBox('Locked chat', { label: 'PIN', type: 'password' });
     if (myToken !== S.chatToken) return;
     if (!pin) return;
-    if (!await rpc('verify_chat_lock', { p_chat: chatId, p_pin: pin })) return toast('Wrong PIN.', true);
+    let pinOk;
+    try { pinOk = await rpc('verify_chat_lock', { p_chat: chatId, p_pin: pin }); } catch (e) { return oops(e); }
+    if (!pinOk) return toast('Wrong PIN.', true);
     if (myToken !== S.chatToken) return;
     S.unlocked.add(chatId);
   }
@@ -299,20 +302,29 @@ export async function openChat(chatId) {
     // around it a beat later rather than gating the whole thread on itself.
     const messagesP = loadMessages();
 
-    S.members = await sel('chat_members', { select: '*', eq: { chat_id: chatId } });
-    if (myToken !== S.chatToken) return;
-    // Remember when this chat was last read *before* mark_read below overwrites it: Highlights' "since you left".
-    rememberUnread(chatId, S.members.find(x => x.user_id === S.me.id)?.last_read_at, c.unread);
-    rememberChatStyle();
-    applyChatStyle();
-    await loadPeople(S.members.map(m => m.user_id));
-    const [stars, marks] = await Promise.all([
-      sel('stars', { eq: { user_id: S.me.id } }),
-      sel('bookmarks', { eq: { user_id: S.me.id } }),
-    ]);
-    if (myToken !== S.chatToken) return;
-    S.starred = new Set(stars.map(s => s.message_id));
-    S.bookmarked = new Set(marks.map(s => s.message_id));
+    try {
+      S.members = await sel('chat_members', { select: '*', eq: { chat_id: chatId } });
+      if (myToken !== S.chatToken) return;
+      // Remember when this chat was last read *before* mark_read below overwrites it: Highlights' "since you left".
+      rememberUnread(chatId, S.members.find(x => x.user_id === S.me.id)?.last_read_at, c.unread);
+      rememberChatStyle();
+      applyChatStyle();
+      await loadPeople(S.members.map(m => m.user_id));
+      const [stars, marks] = await Promise.all([
+        sel('stars', { eq: { user_id: S.me.id } }),
+        sel('bookmarks', { eq: { user_id: S.me.id } }),
+      ]);
+      if (myToken !== S.chatToken) return;
+      S.starred = new Set(stars.map(s => s.message_id));
+      S.bookmarked = new Set(marks.map(s => s.message_id));
+    } catch (e) {
+      // Offline: carry on with the members, profiles and stars saved with this chat.
+      if (!isNetworkError(e) && navigator.onLine !== false) throw e;
+      if (myToken !== S.chatToken) return;
+      const saved = getMemThread(chatId);
+      if (saved?.starred) S.starred = new Set(saved.starred);
+      if (saved?.bookmarked) S.bookmarked = new Set(saved.bookmarked);
+    }
 
     renderConvHeader();
     await messagesP;

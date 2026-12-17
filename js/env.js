@@ -51,7 +51,11 @@ export function saveMapsKeyLocally(v) {
 
 export async function loadEnv() {
   try {
-    const r = await fetch('/api/config', { cache: 'no-store' });
+    // With a saved copy of the config, don't wait on a connection that never answers.
+    const saved = localStorage.getItem(KEYS.url) && localStorage.getItem(KEYS.key);
+    const ctl = new AbortController();
+    const t = saved ? setTimeout(() => ctl.abort(), 4000) : 0;
+    const r = await fetch('/api/config', { cache: 'no-store', signal: ctl.signal }).finally(() => clearTimeout(t));
     if (r.ok) {
       const j = await r.json();
       const url = normalizeUrl(j.url), anonKey = normalizeKey(j.anonKey);

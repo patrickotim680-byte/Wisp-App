@@ -37,7 +37,13 @@ export async function playTrack(k, title, getUrl) {
   audio.pause(); key = k;
   const url = await getUrl();
   if (mine !== loadId) return; // another track was tapped while this one loaded
-  if (!url) { key = null; throw new Error('That file is not available.'); }
+  if (!url) {
+    key = null;
+    const off = navigator.onLine === false;
+    const err = new Error(off ? 'Not downloaded yet. Connect to the internet to play this.' : 'That file is not available.');
+    if (off) err.name = 'OfflineError';
+    throw err;
+  }
   audio.src = url;
   showBar(title);
   await safePlay();

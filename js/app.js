@@ -9,6 +9,7 @@ import { prefetchTabs } from './tabdata.js';
 import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal, newGroupFlow, newChatSheet, chatPhoto } from './chats.js';
 import { localLock, showLock, clearLock } from './lock.js';
 import { warmAllCached } from './cache.js';
+import { warmVendorCache, clearOfflineData } from './offline.js';
 import { initOutbox } from './outbox.js';
 import { resumePendingUploads } from './upload.js';
 import { mountThread } from './thread.js';
@@ -135,7 +136,7 @@ async function main() {
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && !S.me) start();
     if (S.me && session?.user?.id && session.user.id !== S.me.id) location.reload();
-    if (event === 'SIGNED_OUT') { clearLock(); localStorage.removeItem(SNAP); location.reload(); }
+    if (event === 'SIGNED_OUT') { clearLock(); localStorage.removeItem(SNAP); clearOfflineData(); location.reload(); }
   });
 
   // A dead connection can leave this waiting for a long time.
@@ -222,6 +223,7 @@ async function start() {
     askPermission();
     routeHash();
     registerServiceWorker();
+    setTimeout(warmVendorCache, 4000); // lets the very first session work offline from the next open
   } catch (e) {
     // Anything thrown before $('#app') was revealed (a failed profile load, a
     // rejected first query) used to leave the splash up with only a toast

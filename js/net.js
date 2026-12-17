@@ -24,6 +24,16 @@ export function isSlowNetwork() {
 
 export const isOnline = () => navigator.onLine !== false;
 
+/** True for the errors a dropped or missing connection produces (fetch
+ *  failures from Supabase, storage and auth), so callers can stay quiet or
+ *  say "offline" instead of showing a red error. */
+export function isNetworkError(e) {
+  if (!e) return false;
+  const msg = String(e.message || e.details || e);
+  if (/failed to fetch|networkerror|network request failed|load failed|fetch failed|connection was lost|appears to be offline|ERR_INTERNET_DISCONNECTED|AuthRetryableFetchError/i.test(msg)) return true;
+  return e.name === 'AuthRetryableFetchError' || (e.name === 'TypeError' && !isOnline());
+}
+
 /** Fires fn on any signal that the network situation may have changed:
  *  effectiveType/downlink change, or the browser flipping online/offline.
  *  Returns an unsubscribe function. */

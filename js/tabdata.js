@@ -38,11 +38,21 @@ const cache = new Map();      // key -> { data, json }
 const inflight = new Map();   // key -> Promise, so a tap during a prefetch joins it
 
 /* What is already known, or undefined if nothing has landed yet. */
-export const peek = key => cache.get(key)?.data;
+const saved = k => `stay.tab.${S.me?.id}.${k}`;
+export const peek = key => {
+  const hit = cache.get(key);
+  if (hit) return hit.data;
+  // Last copy kept on this device, so People, Calls and Saved still open offline.
+  try {
+    const raw = S.me && localStorage.getItem(saved(key));
+    if (raw) { const data = JSON.parse(raw); cache.set(key, { data, json: raw }); return data; }
+  } catch { /* unreadable copy: behave as if there were none */ }
+  return undefined;
+};
 
 /* Forget one entry: for the moment an edit makes the stored copy wrong, so the
    next open waits for the truth instead of flashing the old rows first. */
-export const drop = key => { cache.delete(key); };
+export const drop = key => { cache.delete(key); try { localStorage.removeItem(saved(key)); } catch { /* ignore */ } };
 
 /* Always asks the server. Resolves { data, changed }: changed is false when the
    answer is identical to what was already cached, so callers can skip a redraw. */
@@ -52,6 +62,7 @@ export function load(key) {
   const p = loaders[key]().then(data => {
     const json = JSON.stringify(data);
     cache.set(key, { data, json });
+    try { localStorage.setItem(saved(key), json); } catch { /* storage full: memory copy still works */ }
     return { data, changed: json !== before };
   }).finally(() => inflight.delete(key));
   inflight.set(key, p);

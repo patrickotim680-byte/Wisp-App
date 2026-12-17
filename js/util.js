@@ -1,5 +1,6 @@
 // DOM + formatting helpers, icons, toasts, modals, context menus.
 import { pushLayer, popLayer } from './nav.js';
+import { isNetworkError } from './net.js';
 
 export const $  = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -330,7 +331,17 @@ function friendlyMessage(e) {
   if (e?.name === 'NotReadableError') return 'Another app is holding the camera or microphone. Close it and try again.';
   return e?.message || String(e);
 }
-export const oops = e => { console.error(e); toast(friendlyMessage(e), true); };
+export const oops = e => {
+  console.error(e);
+  // No connection is not a failure to shout about: one calm note, not a red toast per request.
+  if (e?.name === 'OfflineError' || isNetworkError(e)) {
+    if ($('#toasts .toast.offline')) return;
+    toast(e?.name === 'OfflineError' ? e.message : 'You are offline. This will work once you are back online.');
+    $('#toasts').lastElementChild?.classList.add('offline');
+    return;
+  }
+  toast(friendlyMessage(e), true);
+};
 
 /* Clipboard, with the fallbacks the async API needs on mobile: it is absent
    on older WebKit and rejects outright inside some in-app browsers, and a

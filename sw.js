@@ -54,14 +54,15 @@
 // (admin.html, admin.css, js/admin.js) is deliberately not precached.
 // v80: "Connect an AI agent" in the new-chat sheet (js/chats.js).
 // v83: live voice calls with agents.
-const CACHE_VERSION = 'stay-shell-v97';
+// v98: offline media (js/media-store.js, js/offline.js); avatars and sounds from Supabase public storage are cached at runtime.
+const CACHE_VERSION = 'stay-shell-v98';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/fluid-motion.css', '/js/fluid-motion.js', '/manifest.webmanifest',
   '/js/app.js', '/js/nav.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/agent-call.js', '/js/agent-screen.js', '/js/call-denoiser.js', '/js/chats.js', '/js/composer.js',
   '/js/crypto.js', '/js/gallery.js', '/js/spring.js', '/js/media-browser.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/motion.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/phone.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
-  '/js/thread.js', '/js/tabdata.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/new-chat.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
+  '/js/thread.js', '/js/tabdata.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/media-store.js', '/js/offline.js', '/js/new-chat.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/stay-mark.png', '/assets/favicon-32.png', '/assets/apple-touch-icon.png',
   '/assets/auth-mountain.jpg', '/assets/wallpapers/sunset-bird.jpg', '/assets/softronics.png',
 ];
@@ -80,7 +81,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter(n => n !== CACHE_VERSION && n !== 'stay-vendor').map(n => caches.delete(n)));
+    await Promise.all(names.filter(n => n !== CACHE_VERSION && n !== 'stay-vendor' && n !== 'stay-media' && n !== 'stay-public').map(n => caches.delete(n)));
     await self.clients.claim();
   })());
 });
@@ -109,6 +110,24 @@ self.addEventListener('fetch', event => {
       const res = await fetch(event.request);
       if (res.ok) c.put(event.request, res.clone());
       return res;
+    }));
+    return;
+  }
+  // Avatars, sounds and wallpapers in Supabase's public storage: cached as they
+  // are seen (cache-first, refreshed in the background) so they show offline.
+  // Opaque responses are kept too, since <img> loads them without CORS.
+  if (url.pathname.includes('/storage/v1/object/public/')) {
+    event.respondWith(caches.open('stay-public').then(async c => {
+      const hit = await c.match(event.request);
+      const net = fetch(event.request).then(res => {
+        if (res && (res.ok || res.type === 'opaque')) {
+          c.put(event.request, res.clone()).then(() => c.keys()).then(keys => {
+            if (keys.length > 300) c.delete(keys[0]);
+          }).catch(() => {});
+        }
+        return res;
+      }).catch(() => null);
+      return hit || (await net) || new Response('', { status: 504 });
     }));
     return;
   }

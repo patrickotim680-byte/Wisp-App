@@ -46,7 +46,8 @@ export async function createIdentity(password) {
 
 export async function unlockIdentity(password) {
   const cached = sessionStorage.getItem('wisp.priv');
-  const { data } = await sb.from('user_keys').select('*').eq('user_id', S.me.id).maybeSingle();
+  const { data, error } = await sb.from('user_keys').select('*').eq('user_id', S.me.id).maybeSingle();
+  if (error) return false; // a failed read (offline) must never look like "no identity yet"
   if (!data) { if (password) await createIdentity(password); return !!S.keys; }
   const pub = await crypto.subtle.importKey('jwk', data.public_jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, true, ['encrypt']);
   let privJwk = cached ? JSON.parse(cached) : null;
@@ -67,8 +68,9 @@ export async function unlockIdentity(password) {
 
 export async function chatKey(chatId, memberIds) {
   if (S.chatKeys.has(chatId)) return S.chatKeys.get(chatId);
-  const { data: mine } = await sb.from('chat_keys').select('wrapped_key').eq('chat_id', chatId)
+  const { data: mine, error: keyErr } = await sb.from('chat_keys').select('wrapped_key').eq('chat_id', chatId)
     .eq('user_id', S.me.id).maybeSingle();
+  if (keyErr) throw keyErr; // offline: never mint a new key because the lookup failed
   if (mine && S.keys?.priv) {
     const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, S.keys.priv, unb64(mine.wrapped_key));
     const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', true, ['encrypt', 'decrypt']);
