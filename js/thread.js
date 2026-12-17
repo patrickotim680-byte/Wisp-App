@@ -25,7 +25,7 @@ const pageSize = () => isSlowNetwork() ? 25 : 80;
 // forever. It's never read anywhere in this file (or anywhere client-side:
 // search goes through the server-side `search_tsv` index, not a client
 // copy). Naming columns explicitly instead of '*' is the fix.
-const MSG_COLS = 'id, chat_id, sender_id, kind, body, cipher, iv, attachment, meta, reply_to, ' +
+export const MSG_COLS = 'id, chat_id, sender_id, kind, body, cipher, iv, attachment, meta, reply_to, ' +
   'forwarded_from, client_id, view_once, edited_at, deleted_all, pinned_at, pinned_by, expires_at, created_at';
 
 let atBottom = true;

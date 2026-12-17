@@ -6,7 +6,7 @@ import { sealBody } from './crypto.js';
 import { renderThread } from './thread.js';
 import { unlockKeysInteractive } from './auth.js';
 import { enqueue } from './outbox.js';
-import { isSlowNetwork } from './net.js';
+import { isSlowNetwork, isNetworkError, isOnline } from './net.js';
 import { buildVoiceGraph, getVoiceProfile, setVoiceProfile, VOICE_PROFILES } from './voice-dsp.js';
 
 const input = () => $('#input');
@@ -51,7 +51,7 @@ export async function send() {
           w: item.w || null, h: item.h || null, duration: item.duration || null,
           waveform: item.waveform || null, noise_level: item.noiseLevel || null,
         };
-        return uploadStaged(chat.chat_id, item, { msgBase, attachmentMeta })
+        return uploadStaged(chat.chat_id, item, { msgBase, attachmentMeta, chatId: chat.chat_id })
           .then(att => pushMessage({ ...msgBase, attachment: att }));
       }));
     } else {
@@ -90,7 +90,14 @@ export async function pushMessage(base, targetChat = S.chat) {
     if (!inView) throw new Error('Open this encrypted chat to send to it.');
     if (!S.keys && !await unlockKeysInteractive()) return toast('Encryption key locked, message not sent.', true);
     const memberIds = S.members.map(m => m.user_id);
-    const { cipher, iv } = await sealBody(chat.chat_id, memberIds, row.body);
+    let sealed;
+    try { sealed = await sealBody(chat.chat_id, memberIds, row.body); }
+    catch (e) {
+      if (!isNetworkError(e) && isOnline()) throw e;
+      if (!input().value) { input().value = base.body; autosize(); syncComposer(); } // don't lose the text
+      return toast('Offline: your encrypted message is still in the box. Send it when you reconnect.', true);
+    }
+    const { cipher, iv } = sealed;
     row = { ...row, cipher, iv, body: null };
   }
 
@@ -135,7 +142,8 @@ export async function pushMessage(base, targetChat = S.chat) {
     // payload) retries the same way and will keep failing — the person
     // still sees it as failed, just without an extra popup for something
     // that may well resolve itself in a few seconds.
-    temp.pendingSend = false; temp.failed = true;
+    // No network is not a failure: keep the clock until it goes out.
+    temp.pendingSend = isNetworkError(e); temp.failed = !temp.pendingSend;
     if (inView && S.chat?.chat_id === chat.chat_id) renderThread(false);
     enqueue(temp.id, base.body, row);
   }
@@ -740,7 +748,11 @@ async function stopRec(sendIt, { instant = false } = {}) {
   const targetChat = S.chats.find(c => c.chat_id === chatId) || (S.chat?.chat_id === chatId ? S.chat : null);
   if (!targetChat) return toast('That chat is no longer available. Voice note discarded.', true);
   try {
-    const att = await uploadStaged(chatId, { kind: 'voice', blob, name: 'voice.webm', duration, waveform: wave, noiseLevel });
+    const item = { kind: 'voice', blob, name: 'voice.webm', duration, waveform: wave, noiseLevel };
+    const att = await uploadStaged(chatId, item, {
+      chatId, msgBase: { kind: 'voice' },
+      attachmentMeta: { bucket: 'voice', name: item.name, mime: blob.type, size: blob.size, duration, waveform: wave, noise_level: noiseLevel },
+    });
     await pushMessage({ kind: 'voice', attachment: att }, targetChat);
   } catch (e) { oops(e); }
 }

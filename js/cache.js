@@ -79,6 +79,19 @@ export async function setCachedThread(chatId, payload) {
   });
 }
 
+/** Sign-out: no saved conversations stay on the device. */
+export function clearThreads() {
+  mem.clear();
+  return openDb().then(db => new Promise(resolve => {
+    if (!db) return resolve();
+    try {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).clear();
+      tx.oncomplete = tx.onerror = () => resolve();
+    } catch { resolve(); }
+  }));
+}
+
 /**
  * Fire-and-forget prefetch of every chat's disk cache into `mem`. Call this
  * once the chat list is known (right after login, and after every

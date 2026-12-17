@@ -22,6 +22,8 @@
 // IndexedDB first — the same durability move outbox.js makes for message
 // text — so resumePendingUploads() can finish the job after a full tab kill
 // and reload, not just after a network blip while the tab stayed alive.
+import { isOnline } from './net.js';
+import { toast } from './util.js';
 import * as tus from 'https://esm.sh/tus-js-client@4.2.2';
 import { sb } from './db.js';
 import { loadEnv } from './env.js';
@@ -169,6 +171,13 @@ function runTus({ bucket, path, blob, contentType, onProgress }) {
   return promise;
 }
 
+/* Resolves when the browser reports a connection, or after 15s to try anyway. */
+const reconnect = () => new Promise(resolve => {
+  const go = () => { clearTimeout(t); removeEventListener('online', go); resolve(); };
+  const t = setTimeout(go, 15000);
+  addEventListener('online', go);
+});
+
 /**
  * Upload one blob to Supabase Storage, resumably and in parallel chunks.
  * Returns immediately with a handle; call `.done` to await completion.
@@ -185,7 +194,15 @@ export function enqueueUpload(bucket, path, blob, contentType, { onProgress, ext
     await diskPut({ id, bucket, path, blob, contentType, extra: extra || null, createdAt: Date.now() });
     await acquireSlot();
     try {
-      await runTus({ bucket, path, blob, contentType, onProgress });
+      for (let told = false; ;) {
+        try { await runTus({ bucket, path, blob, contentType, onProgress }); break; }
+        catch (e) {
+          const offline = !isOnline() || (/^tus:/.test(e?.message) && !e.originalResponse?.getStatus?.());
+          if (!offline) throw e;
+          if (!told) { told = true; toast('No connection. It will send when you are back online.'); }
+          await reconnect();
+        }
+      }
       await diskDelete(id);
       resolveDone(path);
     } catch (e) {
@@ -217,8 +234,8 @@ function enqueueResumed(row, onFinish) {
     await acquireSlot();
     try {
       await runTus({ bucket: row.bucket, path: row.path, blob: row.blob, contentType: row.contentType });
-      await diskDelete(row.id);
       if (row.extra) await onFinish?.(row.extra, row.path);
+      await diskDelete(row.id);
     } catch {
       // Still on disk; the next boot (or a future live retry loop) tries again.
     } finally { releaseSlot(); }

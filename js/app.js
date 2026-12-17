@@ -8,7 +8,10 @@ import { preloadWallpapers, warmMemberWallpapers, paintBrowserChrome } from './t
 import { prefetchTabs } from './tabdata.js';
 import { loadChats, loadFolders, renderChatList, openChat, closeChat, subscribeGlobal, newGroupFlow, newChatSheet, chatPhoto } from './chats.js';
 import { localLock, showLock, clearLock } from './lock.js';
-import { warmAllCached } from './cache.js';
+import { warmAllCached, clearThreads } from './cache.js';
+import { syncChats } from './sync.js';
+import { isNetworkError } from './net.js';
+import { loadMessages } from './thread.js';
 import { warmVendorCache, clearOfflineData } from './offline.js';
 import { initOutbox } from './outbox.js';
 import { resumePendingUploads } from './upload.js';
@@ -39,6 +42,21 @@ if (!('Notification' in window)) {
 }
 
 const boot = $('#boot');
+
+/* Size the app to what is really visible, so opening the keyboard never leaves
+   a blank strip under the composer or the sign-in form. */
+(function fitToKeyboard() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const fit = () => {
+    if (Math.abs(vv.scale - 1) > 0.01) return; // pinch zoom: leave the layout alone
+    document.documentElement.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    if (window.scrollY) window.scrollTo(0, 0);
+  };
+  vv.addEventListener('resize', fit);
+  vv.addEventListener('scroll', fit);
+  fit();
+})();
 
 /* Boot used to be able to hang forever: the splash is a fixed, full-screen
    layer, so anything that threw (or simply never resolved) between main()
@@ -136,7 +154,7 @@ async function main() {
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && !S.me) start();
     if (S.me && session?.user?.id && session.user.id !== S.me.id) location.reload();
-    if (event === 'SIGNED_OUT') { clearLock(); localStorage.removeItem(SNAP); clearOfflineData(); location.reload(); }
+    if (event === 'SIGNED_OUT') { clearLock(); localStorage.removeItem(SNAP); clearOfflineData(); clearThreads().finally(() => location.reload()); }
   });
 
   // A dead connection can leave this waiting for a long time.
@@ -169,6 +187,22 @@ async function startOffline(snap) {
   hideBoot();
   toast('You are offline. Showing saved chats.');
   addEventListener('online', () => location.reload(), { once: true });
+  // "Online" with no data never fires that event, so also check quietly.
+  const retry = setInterval(async () => {
+    if (!navigator.onLine || $('#input')?.value.trim()) return;
+    const answer = await Promise.race([sb.auth.getUser().catch(() => null), new Promise(r => setTimeout(r, 5000))]);
+    if (answer?.data?.user) { clearInterval(retry); location.reload(); }
+  }, 20000);
+}
+
+/* Back online: fetch whatever arrived while the connection was gone. */
+async function catchUp() {
+  try {
+    await loadChats();
+    if (S.chat) await loadMessages();
+    await syncChats();
+    saveSnap();
+  } catch (e) { if (!isNetworkError(e)) oops(e); }
 }
 
 let starting = false;
@@ -178,7 +212,13 @@ async function start() {
   starting = true;
   try {
     $('#auth').hidden = true;
-    await loadMe();
+    // Online on paper but no data getting through: open the saved chats instead.
+    const snap = readSnap();
+    if (snap) {
+      const slow = new Promise(r => setTimeout(r, 8000, null));
+      const me = await Promise.race([loadMe(), slow]).catch(e => { if (isNetworkError(e)) return null; throw e; });
+      if (!me) { starting = false; return startOffline(snap); }
+    } else await loadMe();
     paintRailAvatar(S.me);
     // Only when the PIN screen is really coming: otherwise the splash stays up
     // and lifts once the chat list is ready, below.
@@ -201,7 +241,10 @@ async function start() {
     warmMemberWallpapers();
     await chatsP;
     saveSnap();
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.me) saveSnap(); });
     subscribeGlobal();
+    syncChats().then(saveSnap);
+    addEventListener('online', catchUp);
     initAgentScreen();       // opens a live view when an agent such as Jojo shares its screen
     // Resumes any message still sitting in the outbox from before this
     // session existed (a send that failed, or was still queued, when the
@@ -213,9 +256,11 @@ async function start() {
     // upload whose blob survived a tab kill in IndexedDB but never
     // completed, then sends the chat message it was waiting on — see
     // upload.js and media.js/composer.js's `extra` plumbing.
-    resumePendingUploads(async ({ msgBase, attachmentMeta }, path) => {
+    resumePendingUploads(async ({ msgBase, attachmentMeta, chatId }, path) => {
+      const chat = S.chats.find(c => c.chat_id === chatId);
+      if (!chat) throw new Error('chat unavailable'); // stays saved for next time
       const { pushMessage } = await import('./composer.js');
-      await pushMessage({ ...msgBase, attachment: { ...attachmentMeta, path, thumb: null } });
+      await pushMessage({ ...msgBase, attachment: { ...attachmentMeta, path, thumb: null } }, chat);
     });
     startPresence();
     initIdentity();

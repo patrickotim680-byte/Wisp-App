@@ -35,6 +35,9 @@
   background: oklch(0.28 0.05 250); color: var(--on-glass);
 }
 
+/* stop at the top of the keyboard (--vvh is set in js/app.js) */
+#auth.pane-center:not([hidden]) { bottom: auto; height: var(--vvh, 100dvh); }
+
 /* backdrop */
 .auth-bg { position: fixed; inset: 0; overflow: hidden; z-index: 0; }
 .auth-bg img {
@@ -213,7 +216,7 @@
 #auth.pane-center:not([hidden]) { background: #06124a; }
 
 /* ── full-bleed: photo + top scrim span the whole screen, only the form stays in the phone-width column ── */
-.auth-photo { position: fixed; left: 0; top: 0; right: 0; width: 100vw; height: 100%; max-width: none; object-fit: cover; object-position: 50% 0; z-index: 0; }
+.auth-photo { position: fixed; left: 0; top: 0; right: 0; width: 100vw; height: 100lvh; max-width: none; object-fit: cover; object-position: 50% 0; z-index: 0; }
 .auth-stage::before { position: fixed; left: 0; right: 0; top: 0; }
 @media (min-width: 700px) and (min-height: 900px) {
   .auth-stage { margin: 0 auto; min-height: 100%; border-radius: 0; overflow: visible; box-shadow: none; background: none; }

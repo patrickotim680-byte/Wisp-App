@@ -55,14 +55,15 @@
 // v80: "Connect an AI agent" in the new-chat sheet (js/chats.js).
 // v83: live voice calls with agents.
 // v98: offline media (js/media-store.js, js/offline.js); avatars and sounds from Supabase public storage are cached at runtime.
-const CACHE_VERSION = 'stay-shell-v98';
+// v99: keyboard gap fix, offline sync (js/sync.js); upload, contact-info, settings-skin were missing from the precache.
+const CACHE_VERSION = 'stay-shell-v99';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/fluid-motion.css', '/js/fluid-motion.js', '/manifest.webmanifest',
   '/js/app.js', '/js/nav.js', '/js/auth.js', '/js/cache.js', '/js/calls.js', '/js/agent-call.js', '/js/agent-screen.js', '/js/call-denoiser.js', '/js/chats.js', '/js/composer.js',
   '/js/crypto.js', '/js/gallery.js', '/js/spring.js', '/js/media-browser.js', '/js/db.js', '/js/env.js', '/js/media.js', '/js/motion.js', '/js/net.js', '/js/notify.js',
   '/js/outbox.js', '/js/phone.js', '/js/player.js', '/js/popmenu-skin.js', '/js/lock.js', '/js/panels.js', '/js/settings.js', '/js/state.js', '/js/theme.js',
-  '/js/thread.js', '/js/tabdata.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/media-store.js', '/js/offline.js', '/js/new-chat.js', '/js/voice-dsp.js', '/js/voice-worklet.js',
+  '/js/thread.js', '/js/tabdata.js', '/js/highlights.js', '/js/highlights-core.js', '/js/util.js', '/js/media-store.js', '/js/offline.js', '/js/new-chat.js', '/js/voice-dsp.js', '/js/voice-worklet.js', '/js/sync.js', '/js/upload.js', '/js/contact-info.js', '/js/settings-skin.js',
   '/assets/icon-192.png', '/assets/icon-512.png', '/assets/stay-mark.png', '/assets/favicon-32.png', '/assets/apple-touch-icon.png',
   '/assets/auth-mountain.jpg', '/assets/wallpapers/sunset-bird.jpg', '/assets/softronics.png',
 ];
