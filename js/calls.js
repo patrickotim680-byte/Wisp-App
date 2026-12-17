@@ -102,7 +102,33 @@ function resetControls() {
   if (share) share.title = 'Share screen';
 }
 
+/* Shrinks the call to a small bar so the chats and the agent's screen stay usable. Back is only
+   swallowed while the call covers the app. */
+function setMini(on) {
+  if (ui.root().classList.contains('mini') === on) return;
+  ui.root().classList.toggle('mini', on);
+  on ? popLayer('call') : pushLayer('call', () => (call ? false : undefined));
+}
+
+/* Android lists "Speakerphone" and "Headset earpiece" as microphones, and the one in use decides where
+   call audio plays. Used where setSinkId offers no earpiece. */
+let routeStream = null;
+async function switchByMic(btn) {
+  const want = onSpeaker ? /earpiece/i : /speakerphone/i;
+  const dev = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audioinput' && want.test(d.label));
+  if (!dev) return toast('This phone or browser does not let the app switch between speaker and earpiece.', true);
+  if (call?.live) await call.live.useMic(dev.deviceId);
+  else {
+    routeStream?.getTracks().forEach(t => t.stop());
+    routeStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: dev.deviceId } } });
+  }
+  onSpeaker = !onSpeaker;
+  btn.classList.toggle('off', !onSpeaker);
+}
+
 function show(on) {
+  ui.root().classList.remove('mini');
+  if (!on) { routeStream?.getTracks().forEach(t => t.stop()); routeStream = null; }
   // Back must not hang up or leave a live call: swallow it while one is in progress.
   on ? pushLayer('call', () => (call ? false : undefined)) : popLayer('call');
   ui.root().hidden = !on;
@@ -867,10 +893,11 @@ async function toggleShare() {
    voice calls, and hidden media still plays), so all of them are sinks. */
 async function toggleSpeaker(btn) {
   const vids = [...tiles.values()].map(t => t.video);
-  if (!vids.length || typeof vids[0].setSinkId !== 'function') {
-    return toast('This browser leaves call audio to the phone — use the system output picker to move it.');
-  }
   try {
+    if (call?.live || /android/i.test(navigator.userAgent)) return await switchByMic(btn);
+    if (!vids.length || typeof vids[0].setSinkId !== 'function') {
+      return toast('This browser leaves call audio to the phone — use the system output picker to move it.');
+    }
     const outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
     const next = onSpeaker
       ? outs.find(d => /receiver|earpiece|headset|headphone|bluetooth/i.test(d.label))
@@ -889,6 +916,8 @@ export function mountCalls() {
   $('#btn-call-audio').onclick = () => startCall('audio');
   $('#btn-call-video').onclick = () => startCall('video');
   $('#call-hang').onclick = () => hangup('ended');
+  $('#call-min').onclick = e => { e.stopPropagation(); setMini(true); };
+  ui.root().addEventListener('click', e => { if (ui.root().classList.contains('mini') && !e.target.closest('button')) setMini(false); });
   $('#call-accept').onclick = accept;
   $('#call-share').onclick = toggleShare;
   $('#call-speaker').onclick = e => toggleSpeaker(e.currentTarget);

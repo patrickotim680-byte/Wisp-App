@@ -162,3 +162,15 @@
   .call-bar { gap: 6px; padding: 10px; }
   .call-bar .round { width: 52px; height: 52px; }
 }
+
+/* ---- minimize: the call becomes a small bar under the chat header ---- */
+.call-min { position: absolute; z-index: 9; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; width: 42px; height: 42px; border: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; background: oklch(0 0 0 / 0.4) }
+#call.call.mini:not([hidden]) { position: fixed; inset: calc(78px + env(safe-area-inset-top, 0px)) 12px auto 12px !important; width: auto !important; height: 62px !important; min-height: 0; border-radius: 31px; overflow: hidden; box-shadow: 0 8px 28px oklch(0 0 0 / 0.45); cursor: pointer }
+#call.mini .call-min, #call.mini .call-grid, #call.mini #call-local, #call.mini .call-audio-bg, #call.mini .quality, #call.mini .share-flag, #call.mini .call-glow-svg { visibility: hidden; pointer-events: none }
+#call.mini .call-meta { position: absolute !important; z-index: 8; top: 50% !important; bottom: auto !important; left: 20px !important; right: 132px !important; transform: translateY(-50%) !important; display: flex; flex-direction: column; align-items: flex-start; margin: 0; padding: 0; text-align: left; opacity: 1 !important }
+#call.mini .call-meta b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100% }
+#call.mini .call-bar { position: absolute !important; z-index: 9; top: 50% !important; bottom: auto !important; left: auto !important; right: 8px !important; transform: translateY(-50%) !important; display: flex; gap: 8px; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; opacity: 1 !important; width: auto; pointer-events: auto }
+#call.mini .call-bar .round { display: none }
+#call.mini .call-bar #call-mute, #call.mini .call-bar #call-hang { display: grid; width: 46px; height: 46px }
+#call.mini .call-avatar, #call.mini .quality { display: none !important }
+#call.mini .call-meta { height: auto !important; gap: 2px }

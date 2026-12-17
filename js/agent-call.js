@@ -191,6 +191,19 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
       } else loud = 0;
       ws.send(JSON.stringify({ realtimeInput: { audio: { data: toBase64Pcm16(pcm), mimeType: `audio/pcm;rate=${IN_RATE}` } } }));
     };
-    return { stream: mic, close };
+    // Swaps the microphone inside the same stream (so Mute keeps working); Android moves the sound with it.
+    const useMic = async deviceId => {
+      const old = mic.getAudioTracks()[0];
+      const enabled = old.enabled;
+      old.stop();                               // Android only re-routes once the old mic is released
+      const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+      const next = await navigator.mediaDevices.getUserMedia({ audio: { ...audio, deviceId: { exact: deviceId } } })
+        .catch(() => navigator.mediaDevices.getUserMedia({ audio }));
+      const track = next.getAudioTracks()[0];
+      track.enabled = enabled;
+      mic.removeTrack(old); mic.addTrack(track);
+      srcNode.disconnect(); srcNode = ctx.createMediaStreamSource(mic); srcNode.connect(node);
+    };
+    return { stream: mic, close, useMic };
   } catch (e) { close(); throw e; }
 }
