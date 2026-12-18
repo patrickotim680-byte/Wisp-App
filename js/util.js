@@ -451,7 +451,7 @@ export function popMenu(items, opts = {}) {
         try { await it.onclick?.(); } catch (err) { oops(err); }
       },
     });
-    b.append(it.icon ? iconEl(it.icon, 17) : h('span', { class: 'pop-gap' }));
+    b.append(it.icon ? iconEl(it.icon, 22) : h('span', { class: 'pop-gap' }));
     b.append(h('span', { class: 'pop-label', text: it.label }));
     if (it.trail) b.append(h('small', { text: it.trail }));
     menu.append(b);
@@ -486,8 +486,8 @@ function placePop(menu, { x, y, anchor }) {
   let top = py + 4;
   if (top + mh > innerHeight - pad) top = py - mh - 4;
   top = Math.min(Math.max(pad, top), Math.max(pad, innerHeight - mh - pad));
-  menu.style.left = left + 'px';
-  menu.style.top = top + 'px';
+  menu.style.left = Math.round(left) + 'px';
+  menu.style.top = Math.round(top) + 'px';
   menu.style.transformOrigin = `${Math.round(px - left)}px ${Math.round(py - top)}px`;
 }
 

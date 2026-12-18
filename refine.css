@@ -153,7 +153,7 @@ button, .row, .icon-btn, .pop-item { -webkit-tap-highlight-color: transparent; t
 .pop-menu .pop-title { padding: 8px 12px 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .pop-menu .pop-item { gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 14px; }
 .pop-menu .pop-item svg { width: 20px; height: 20px; stroke-width: 1.7; }
-.pop-menu .pop-item .pop-gap { display: block; width: 20px; height: 0; margin: 0; padding: 0; background: none; flex: none; }
+.pop-menu .pop-item .pop-gap { display: block; width: 22px; height: 0; margin: 0; padding: 0; background: none; flex: none; }
 .pop-menu .pop-item .pop-label { text-align: left; }
 .pop-menu .pop-item small { margin-left: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .pop-menu .pop-sep { height: 1px; margin: 4px 12px; }
@@ -184,3 +184,11 @@ dialog#modal { box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 32px 72px -20
 @supports (corner-shape: squircle) {
   .search-wrap input, #app .msg .bub:has(.media) { corner-shape: squircle; }
 }
+
+/* ── Menu icons: clear and smooth ──
+   22px glyphs on whole-pixel positions (the menu is placed on whole pixels
+   in util.js too), a stroke that lands near 1.6px on screen, and overflow
+   visible so round caps at the glyph edge are never clipped flat. */
+.pop-menu .pop-item svg { width: 22px; height: 22px; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  overflow: visible; shape-rendering: geometricPrecision; opacity: 1; }
+.pop-menu .pop-item.is-on svg { color: var(--accent-strong); }
