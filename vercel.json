@@ -7,7 +7,7 @@
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {
-      "source": "/(js/.*\\.js|styles\\.css|call\\.css|skin\\.css|reference-ui\\.css|ui-motion\\.css|media-gallery\\.css|fluid\\.css|sheets\\.css|fluid-motion\\.css|highlights\\.css|index\\.html|admin\\.html|admin\\.css)",
+      "source": "/(js/.*\\.js|styles\\.css|call\\.css|skin\\.css|reference-ui\\.css|ui-motion\\.css|media-gallery\\.css|fluid\\.css|sheets\\.css|fluid-motion\\.css|refine\\.css|highlights\\.css|index\\.html|admin\\.html|admin\\.css)",
       "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }]
     },
     {
@@ -16,6 +16,10 @@
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "X-Frame-Options", "value": "DENY" }
       ]
+    },
+    {
+      "source": "/assets/fonts/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
       "source": "/assets/wallpapers/(.*)",
