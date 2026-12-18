@@ -2,7 +2,7 @@
    Refinement layer. Loaded last. Visual polish only: type, radii, press
    feedback, menus, bubble details. Colours, wallpaper, themes, layout and
    behaviour stay with the sheets above. Radius scale: 8 control-inner,
-   10 buttons, 14 menus, 16 bubbles, 20 sheets.
+   10 buttons, 20 menus (items 14, concentric), 16 bubbles, 22 sheets.
    ========================================================================== */
 
 /* IBM Plex Sans, self-hosted. Weight ranges map the odd weights used across
@@ -17,7 +17,7 @@
 :root {
   --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --r-font: var(--font);
-  --rad-ctl: 10px; --rad-menu: 14px; --rad-bub: 16px; --rad-tail: 6px;
+  --rad-ctl: 10px; --rad-menu: 20px; --rad-bub: 16px; --rad-tail: 6px;
   --spring: cubic-bezier(.32, .72, 0, 1);
 }
 body { font-feature-settings: "tnum" 0, "calt" 1; text-rendering: optimizeLegibility; }
@@ -64,22 +64,50 @@ button, input, textarea, select { letter-spacing: -.003em; }
   transition: transform .25s var(--spring), background-color .15s; }
 .react:active { transform: scale(.92); }
 .msg-tools button { border-radius: 8px; }
-.bub { animation-duration: calc(.2s / var(--speed)); }
+.bub { animation-duration: calc(.2s / var(--speed)); text-wrap: pretty; }
+dialog#modal h3 { text-wrap: balance; }
 
-/* ── Menus, popovers, context menus ── */
-.pop-menu { width: 240px; padding: 5px; border-radius: var(--rad-menu);
-  backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border: .5px solid color-mix(in oklab, var(--line) 90%, transparent);
-  box-shadow: 0 12px 32px -10px oklch(0 0 0 / .28), 0 2px 6px oklch(0 0 0 / .08);
-  transform-origin: var(--pop-ox, 100% 0); transition: opacity .16s, transform .32s var(--spring); }
+/* ── Menus, popovers, context menus ──
+   reference-ui.css already makes these dark glass; this keeps that and adds a
+   specular edge, a concentric radius and a springier open. */
+.pop-menu { width: 240px; padding: 6px; border-radius: var(--rad-menu);
+  background: rgb(28 28 30 / .72);
+  backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: var(--g-edge, inset 0 1px 0 #ffffff2b), inset 1px 0 0 #ffffff0d,
+    0 24px 56px -18px rgb(0 0 0 / .55), 0 2px 8px rgb(0 0 0 / .18);
+  transform-origin: var(--pop-ox, 100% 0); transition: opacity .16s, transform .38s var(--spring); }
 .pop-title { padding: 8px 12px 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
-.pop-item { padding: 10px 12px; gap: 12px; border-radius: 9px; font-size: 15px; font-weight: 400; line-height: 1.25; }
+.pop-item { padding: 10px 12px; gap: 12px; border-radius: 14px; font-size: 15px; font-weight: 400; line-height: 1.25; }
 .pop-item svg { width: 18px; height: 18px; }
 .pop-item:active { transform: scale(.985); background-color: var(--sunken); }
-.pop-item.danger:active { background-color: color-mix(in oklab, var(--danger) 10%, transparent); }
+.pop-item.danger:active { background-color: color-mix(in oklab, var(--danger) 16%, transparent); }
 .pop-item.danger { font-weight: 500; }
 @media (hover: hover) and (pointer: fine) {
-  .pop-item.danger:hover { background: color-mix(in oklab, var(--danger) 9%, transparent); }
+  .pop-item.danger:hover { background: color-mix(in oklab, var(--danger) 14%, transparent); }
+}
+
+/* ── Liquid Glass, floating layers only ──
+   Glass is kept for what floats above content: menus, sheets, the nav bar,
+   the chat header and the composer. Content (rows, bubbles) stays solid. */
+dialog#modal { border-radius: 28px;
+  box-shadow: var(--g-edge, inset 0 1px 0 #ffffff2b), 0 32px 72px -20px rgb(0 0 0 / .6), 0 2px 8px rgb(0 0 0 / .2); }
+#app .rail-nav { background: color-mix(in oklab, var(--r-bar) 78%, transparent);
+  backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border-color: color-mix(in oklab, var(--r-raised) 70%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 26%, transparent), 0 12px 32px -14px rgb(0 0 0 / .35); }
+#app .rail-glow { background: color-mix(in oklab, var(--r-raised) 88%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 30%, transparent), 0 4px 14px -4px rgb(0 0 0 / .3); }
+#app .conv-head, #app .pin-strip { box-shadow: inset 0 1px 0 #ffffff30, inset 0 0 0 .5px #ffffff1f, 0 8px 24px -12px rgb(0 0 0 / .4); }
+#app .composer-main { box-shadow: inset 0 1px 0 #ffffff33, inset 0 0 0 .5px #ffffff1f, 0 8px 24px -12px rgb(0 0 0 / .4); }
+#app .msg.out .bub { box-shadow: inset 0 1px 0 #ffffff26; }
+#app .msg.in .bub { box-shadow: inset 0 1px 0 #ffffff14; }
+@media (prefers-reduced-transparency: reduce) {
+  .pop-menu { background: rgb(28 28 30); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #app .rail-nav { background: var(--r-bar); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pop-menu { background: rgb(28 28 30 / .96); }
+  #app .rail-nav { background: var(--r-bar); }
 }
 
 /* ── Navigation bar: same pill and glow, quieter type ── */
@@ -90,5 +118,28 @@ button, input, textarea, select { letter-spacing: -.003em; }
 #app .rail-btn .ico, #app .rail-btn svg { width: 24px; height: 24px; transition: color .2s; }
 
 /* ── Scrolling and touch ── */
-.list-body, .thread, .conv-body, .pop-menu { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.list-body, .thread, .conv-body, .pop-menu, dialog#modal, .settings-screen { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 button, .row, .icon-btn, .pop-item { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* ── Continuous corners (Apple-style squircles) ──
+   Progressive enhancement: browsers with corner-shape get smooth, continuous
+   curves on every rounded surface; others keep the plain radii above. The
+   same radius reads rounder with a squircle, so a few are nudged up. Circles
+   (avatars, round icon buttons) are left alone. */
+@supports (corner-shape: squircle) {
+  .btn, .tab, .tabs, .react, .quote, .reply-chip, .attach-row, .msg-tools button,
+  .pop-menu, .pop-item, dialog, dialog#modal, .pop-scrim .pop-menu,
+  #app .msg .bub, #app .composer-main, #app .conv-head, #app .pin-strip,
+  #app .rail-nav, #app .rail-glow, #app .search-wrap input,
+  :is(dialog, .settings-screen) :is(.btn, input, select, textarea),
+  dialog#modal :is(.cd-primary, .fw-send, .fw-cancel, .cd-close, .fw-chip, .fw-search) {
+    corner-shape: squircle;
+  }
+  .pop-menu { border-radius: 26px; }
+  .pop-item { border-radius: 17px; }
+  dialog#modal { border-radius: 34px; }
+  #app .msg .bub { border-radius: 20px; }
+  #app .msg.out .bub { border-bottom-right-radius: 10px; }
+  #app .msg.in .bub { border-bottom-left-radius: 10px; }
+  .btn { border-radius: 13px; }
+}
