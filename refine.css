@@ -143,3 +143,23 @@ button, .row, .icon-btn, .pop-item { -webkit-tap-highlight-color: transparent; t
   #app .msg.in .bub { border-bottom-left-radius: 10px; }
   .btn { border-radius: 13px; }
 }
+
+/* ── Menu layout: one grid ──
+   Rows are inset inside the card and share its centre of curvature (menu 20,
+   row 14). 44px touch rows, a 20px icon column, labels on one edge, trailing
+   text pinned right, hairline separators inset to match, a quiet Cancel row.
+   Selectors are as specific as reference-ui.css, which they refine. */
+.pop-menu { padding: 6px; }
+.pop-menu .pop-title { padding: 8px 12px 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.pop-menu .pop-item { gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 14px; }
+.pop-menu .pop-item svg { width: 20px; height: 20px; stroke-width: 1.7; }
+.pop-menu .pop-item .pop-gap { display: block; width: 20px; height: 0; margin: 0; padding: 0; background: none; flex: none; }
+.pop-menu .pop-item .pop-label { text-align: left; }
+.pop-menu .pop-item small { margin-left: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pop-menu .pop-sep { height: 1px; margin: 4px 12px; }
+.pop-menu .pop-cancel { width: 100%; min-height: 44px; margin: 4px 0 0; padding: 0 12px; border: 0; border-radius: 14px; font-weight: 500; }
+.pop-glide { border-radius: 14px; }
+@supports (corner-shape: squircle) {
+  .pop-menu .pop-item, .pop-menu .pop-cancel { corner-shape: squircle; border-radius: 18px; }
+  .pop-glide { corner-shape: squircle; border-radius: 18px; }
+}
