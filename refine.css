@@ -125,14 +125,14 @@ button, .row, .icon-btn, .pop-item { -webkit-tap-highlight-color: transparent; t
    Progressive enhancement: browsers with corner-shape get smooth, continuous
    curves on every rounded surface; others keep the plain radii above. The
    same radius reads rounder with a squircle, so a few are nudged up. Circles
-   (avatars, round icon buttons) are left alone. */
+   and capsules (avatars, icon buttons, nav bar, header, composer) stay true
+   round: a squircle would square them off. */
 @supports (corner-shape: squircle) {
   .btn, .tab, .tabs, .react, .quote, .reply-chip, .attach-row, .msg-tools button,
   .pop-menu, .pop-item, dialog, dialog#modal, .pop-scrim .pop-menu,
-  #app .msg .bub, #app .composer-main, #app .conv-head, #app .pin-strip,
-  #app .rail-nav, #app .rail-glow, #app .search-wrap input,
+  #app .msg .bub, #app .search-wrap input, .search-wrap input,
   :is(dialog, .settings-screen) :is(.btn, input, select, textarea),
-  dialog#modal :is(.cd-primary, .fw-send, .fw-cancel, .cd-close, .fw-chip, .fw-search) {
+  dialog#modal :is(.cd-primary, .fw-send, .fw-cancel, .cd-close, .fw-search) {
     corner-shape: squircle;
   }
   .pop-menu { border-radius: 26px; }
@@ -162,4 +162,25 @@ button, .row, .icon-btn, .pop-item { -webkit-tap-highlight-color: transparent; t
 @supports (corner-shape: squircle) {
   .pop-menu .pop-item, .pop-menu .pop-cancel { corner-shape: squircle; border-radius: 18px; }
   .pop-glide { corner-shape: squircle; border-radius: 18px; }
+}
+
+/* ── Smooth edges ──
+   Menus and sheets get one continuous 1px edge that is brightest where light
+   hits (top left) and fades through the middle, instead of a flat outline.
+   Drawn as a masked gradient on ::before, so it follows any radius or
+   corner-shape exactly and stays crisp on high-density screens. */
+.pop-menu, dialog#modal { --edge-a: rgb(255 255 255 / .36); --edge-b: rgb(255 255 255 / .06); --edge-c: rgb(255 255 255 / .16); }
+:root[data-theme="light"] :is(.pop-menu, dialog#modal) { --edge-a: rgb(0 0 0 / .12); --edge-b: rgb(0 0 0 / .05); --edge-c: rgb(0 0 0 / .09); }
+.pop-menu { border: 0; box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 24px 56px -18px rgb(0 0 0 / .55), 0 2px 8px rgb(0 0 0 / .18); }
+dialog#modal { box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 32px 72px -20px rgb(0 0 0 / .6), 0 2px 8px rgb(0 0 0 / .2); }
+:root[data-theme="light"] .pop-menu { box-shadow: 0 24px 56px -18px rgb(0 0 0 / .32), 0 2px 8px rgb(0 0 0 / .08); }
+.pop-menu::before, dialog#modal::before {
+  content: ""; position: absolute; inset: 0; padding: 1px; pointer-events: none; z-index: 1;
+  border-radius: inherit; corner-shape: inherit;
+  background: linear-gradient(145deg, var(--edge-a), var(--edge-b) 38%, var(--edge-b) 62%, var(--edge-c));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+@supports (corner-shape: squircle) {
+  .search-wrap input, #app .msg .bub:has(.media) { corner-shape: squircle; }
 }

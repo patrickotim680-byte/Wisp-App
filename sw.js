@@ -60,7 +60,8 @@
 // v101: refine.css adds Liquid Glass edges and concentric menu radii.
 // v102: refine.css adds continuous (squircle) corners where supported.
 // v103: refine.css menu layout (inset rows, icon column, separators, Cancel).
-const CACHE_VERSION = 'stay-shell-v103';
+// v104: refine.css smooth gradient edges on menus and sheets; capsules stay round.
+const CACHE_VERSION = 'stay-shell-v104';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/fluid-motion.css', '/refine.css', '/assets/fonts/ibm-plex-sans-latin-400-normal.woff2', '/assets/fonts/ibm-plex-sans-latin-500-normal.woff2', '/assets/fonts/ibm-plex-sans-latin-600-normal.woff2', '/js/fluid-motion.js', '/manifest.webmanifest',
