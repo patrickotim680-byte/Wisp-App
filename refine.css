@@ -192,3 +192,12 @@ dialog#modal { box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 32px 72px -20
 .pop-menu .pop-item svg { width: 22px; height: 22px; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
   overflow: visible; shape-rendering: geometricPrecision; opacity: 1; }
 .pop-menu .pop-item.is-on svg { color: var(--accent-strong); }
+
+/* ── Nav bar: press and slide (js/nav-scrub.js) ──
+   While sliding, the lens tracks the finger with no easing, grows a little,
+   and the tab under it lights up. On release it springs to the chosen tab. */
+#app .rail-nav .rail-glow { transition: transform .5s var(--g-spring, var(--spring)), scale .3s var(--spring); }
+#app .rail-nav.is-scrub .rail-glow { transition: scale .3s var(--spring); scale: 1.1; }
+#app .rail-nav.is-scrub .rail-btn:active { transform: none; }
+#app .rail-btn.is-hot { color: var(--r-ink); }
+#app .rail-btn.is-hot .rail-label { font-weight: 600; }
