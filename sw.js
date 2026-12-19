@@ -63,7 +63,8 @@
 // v104: refine.css smooth gradient edges on menus and sheets; capsules stay round.
 // v105: menu icons 22px on whole pixels (refine.css, js/util.js).
 // v106: press-and-slide on the nav bar (js/nav-scrub.js, refine.css).
-const CACHE_VERSION = 'stay-shell-v106';
+// v107: voice calls get a quick line to the desktop (js/agent-call.js).
+const CACHE_VERSION = 'stay-shell-v107';
 const PRECACHE = [
   '/', '/index.html', '/styles.css', '/call.css', '/theme-packs.css',
   '/craft-floor.css', '/craft-floor-v2.css', '/skin.css', '/reference-ui.css', '/ui-motion.css', '/media-gallery.css', '/highlights.css', '/auth.css', '/fluid.css', '/sheets.css', '/fluid-motion.css', '/refine.css', '/assets/fonts/ibm-plex-sans-latin-400-normal.woff2', '/assets/fonts/ibm-plex-sans-latin-500-normal.woff2', '/assets/fonts/ibm-plex-sans-latin-600-normal.woff2', '/js/fluid-motion.js', '/js/nav-scrub.js', '/manifest.webmanifest',

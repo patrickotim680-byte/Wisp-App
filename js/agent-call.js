@@ -121,6 +121,18 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
           () => tell('[The job could not be started. Tell him honestly that it did not start, and that he can ask again in chat.]'));
       return 'Started. Tell him in a few words that you are on it. A message starting [Task finished will arrive when it is done; do not say it is done before that.';
     };
+    // Short computer commands ("open the file manager", "search for X", "scroll down") go straight to the agent's quick
+    // line and the answer comes back in this call's own tool reply, so he can say the real result a moment later.
+    // Anything that is not a quick command comes back as NOT_QUICK and he falls back to do_task.
+    const quick = async command => {
+      command = command.trim();
+      if (!command) return 'NOT_QUICK: no command was given.';
+      try {
+        const { data, error } = await sb.functions.invoke('agent-bridge', { body: { action: 'call_quick', chat_id: chatId, call_id: callId, command } });
+        if (error || !data?.handled) return 'NOT_QUICK: that was not a quick command, so use do_task for it.';
+        return String(data.reply || 'Done.').slice(0, 400);
+      } catch { return 'NOT_QUICK: the quick line is not reachable, so use do_task for it.'; }
+    };
     const watchTasks = () => {
       taskCh = sb.channel(`calltask-${callId}`).on('postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${chatId}` }, p => {
@@ -141,7 +153,7 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
         systemInstruction: { parts: [{ text: cfg.instruction }] },
         // Less eager to treat room noise or Jojo's own voice leaking from the speaker as him talking.
         realtimeInputConfig: { automaticActivityDetection: { startOfSpeechSensitivity: 'START_SENSITIVITY_LOW', endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', prefixPaddingMs: 120, silenceDurationMs: 700 } },
-        tools: [{ functionDeclarations: [{ name: 'do_task', description: 'Hand a job to your full agent on the Debian machine (shell, files, code, web). It starts right away while you keep talking. Give a complete, self-contained description.', parameters: { type: 'OBJECT', properties: { task: { type: 'STRING', description: 'Exactly what to do, with every detail needed' } }, required: ['task'] } }, { name: 'end_call', description: 'Hang up the call. Call it after a short goodbye when he asks you to hang up or end the call, or says goodbye and is done.' }] }],
+        tools: [{ functionDeclarations: [{ name: 'computer_quick', description: 'Run a short computer command on the desktop right now (about a second): open an app or website, search the web, switch window, scroll, type, press a shortcut. Pass his words as he said them. It returns what really happened, or NOT_QUICK if the job needs do_task.', parameters: { type: 'OBJECT', properties: { command: { type: 'STRING', description: 'His command, in his own words' } }, required: ['command'] } }, { name: 'do_task', description: 'Hand a job to your full agent on the Debian machine (shell, files, code, web). It starts right away while you keep talking. Give a complete, self-contained description.', parameters: { type: 'OBJECT', properties: { task: { type: 'STRING', description: 'Exactly what to do, with every detail needed' } }, required: ['task'] } }, { name: 'end_call', description: 'Hang up the call. Call it after a short goodbye when he asks you to hang up or end the call, or says goodbye and is done.' }] }],
         inputAudioTranscription: {}, outputAudioTranscription: {},
       } }));
       ws.onerror = () => { if (!ready) { clearTimeout(timer); fail('Could not reach the voice service.'); } };
@@ -160,8 +172,10 @@ export async function startAgentSession({ ctx = prepareAgentAudio(), chatId, cal
         }
         for (const fc of msg.toolCall?.functionCalls || []) {
           if (fc.name === 'end_call') hangUp();
-          const result = fc.name === 'do_task' ? startTask(String(fc.args?.task ?? '')) : 'ok';
-          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result } }] } }));
+          const respond = result => { if (!closed && ws?.readyState === 1) ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result } }] } })); };
+          // Not awaited: the message queue keeps playing audio and hearing interruptions while the command runs.
+          if (fc.name === 'computer_quick') { quick(String(fc.args?.command ?? '')).then(respond); continue; }
+          respond(fc.name === 'do_task' ? startTask(String(fc.args?.task ?? '')) : 'ok');
         }
         const sc = msg.serverContent;
         if (sc?.interrupted) stopPlayback();

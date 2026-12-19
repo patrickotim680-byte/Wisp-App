@@ -326,6 +326,40 @@ async function callSession(req: Request, body: any) {
   }
 }
 
+// A short computer command said on a call ("open the file manager"): ask the agent's quick line and wait for the answer, so the
+// voice can say what really happened. { handled:false } means it is not a quick command and the voice should use call_task.
+async function callQuick(req: Request, body: any) {
+  const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: u } = await db.auth.getUser(jwt);
+  const owner = u?.user?.id;
+  if (!owner) return json({ error: 'Please sign in again.' }, 401);
+  const chatId = String(body.chat_id ?? '');
+  const command = String(body.command ?? '').trim().slice(0, 200);
+  if (!chatId || !command) return json({ error: 'nothing to do' }, 400);
+  const { data: members } = await db.from('chat_members').select('user_id').eq('chat_id', chatId);
+  const ids = (members ?? []).map((x: any) => x.user_id);
+  const { data: agent } = await db.from('agents').select('id, owner_id, profile_id, name, endpoint, fallback_endpoint')
+    .eq('owner_id', owner).eq('enabled', true).in('profile_id', ids).maybeSingle();
+  if (!agent || !ids.includes(owner)) return json({ error: 'This chat has no agent you own.' }, 404);
+  const base = safeEndpoint(agent.endpoint);
+  const { data: secret } = await db.from('agent_secrets').select('token').eq('agent_id', agent.id).maybeSingle();
+  if (!base || !secret) return json({ error: `${agent.name} isn't configured correctly.` }, 500);
+  try {
+    const bases = [base, safeEndpoint(agent.fallback_endpoint ?? '')].filter(Boolean) as URL[];
+    const r = await fetchFailover(bases.map((b) => new URL('/quick', b)), () => ({
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${secret.token}` },
+      body: JSON.stringify({ command, bridge_url: `${SUPABASE_URL}/functions/v1/agent-bridge` }),
+    }), 25_000);
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) return json({ handled: false });
+    return json({ handled: !!out.handled, reply: typeof out.reply === 'string' ? out.reply : '' });
+  } catch (e) {
+    console.error('call quick failed', e);
+    return json({ handled: false });
+  }
+}
+
 // A job he asked for during a live call: start the agent on it NOW, while the call goes on. Its reply
 // (and any files) land in the chat like any other, and the call screen reads the reply out to him.
 async function callTask(req: Request, body: any) {
@@ -441,6 +475,7 @@ Deno.serve(async (req) => {
   if (body?.action === 'call_session') return callSession(req, body);
   if (body?.action === 'call_ended') return callEnded(req, body);
   if (body?.action === 'call_task') return callTask(req, body);
+  if (body?.action === 'call_quick') return callQuick(req, body);
   if (body?.action === 'push') return push(req, body);
   if (body?.action === 'status') return status(req);
   if (body?.action === 'screen_frame') return screenOpen(req, body);
